@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Added
+- The website has a help page on why a Mac keeps dragging after you lift your finger, and every way to fix it.
+
 ## [2.13.0] - 2026-12-20
 ### Added
 - "Show TouchSnap in the menu bar" on the General page: turn it off to hide the hand icon. TouchSnap keeps working; open it again from Applications to get its window back.
