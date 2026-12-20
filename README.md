@@ -120,19 +120,21 @@ Each app shows only on what it can open. Works in Finder windows on your Mac and
 
 ## The TouchSnap window
 
-Open it from the menu-bar icon → **Open TouchSnap…** Each page does one job, and starts with what it's for and how to use it.
+Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job, and starts with what it's for and how to use it.
 
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
 
 | | Pages |
 |---|---|
-| | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login and Reset to Defaults |
+| | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
 **Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
+
+**Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications.
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
@@ -168,6 +170,11 @@ Touch again quickly after the tap (within 0.14 s), a tap-*tap* rhythm. Or choose
 TouchSnap must be in Applications. On its **Right-Click Menu** page, click **Turn On in System Settings…** and switch TouchSnap on under Finder. Already on? Switch the menu off and on again on TouchSnap's page: updates up to 2.11.0 could stop it. The menu works in Finder windows, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 
 In iCloud Drive, macOS leaves them out, so TouchSnap shows its own menu there with the same items; **Finder Menu…** at the end opens Finder's. If an empty folder there shows only Finder's menu, turn on Finder's **View → Show Path Bar**. Other synced folders (Dropbox, OneDrive, Google Drive) may not show them at all. ⌘X and ⌘V don't use the menu.
+</details>
+
+<details><summary><b>There's a blue icon with a number in my menu bar</b></summary>
+
+That's macOS 27.3, not TouchSnap, whose icon is a small hand. Apple shows the blue one for apps that have **System & App Protection Override**, which TouchSnap needs to send clicks. Click it to see which apps have it. Apple has no setting to hide it, and it can stay after you remove TouchSnap if other apps have the permission. Turn off apps you don't use in System Settings → Privacy & Security → System & App Protection Override.
 </details>
 
 <details><summary><b>Return, Delete or ⌘X stopped working in Finder</b></summary>

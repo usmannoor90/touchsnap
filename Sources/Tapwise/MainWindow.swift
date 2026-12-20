@@ -156,10 +156,12 @@ struct PageScaffold<Content: View>: View {
 final class AppStatusModel: ObservableObject {
     @Published var status = StatusInfo.current
     @Published var login = Prefs.startAtLogin
+    @Published var menuIcon = Prefs.showMenuIcon
     @Published var paused = Engine.shared.paused
     func refresh() {
         status = StatusInfo.current
         login = Prefs.startAtLogin
+        menuIcon = Prefs.showMenuIcon
         paused = Engine.shared.paused
     }
 }
@@ -249,6 +251,15 @@ struct GeneralPage: View {
             }
             .toggleStyle(.switch)
             .accessibilityHint("Recommended, so tapping works right after you sign in.")
+            Toggle(isOn: Binding(get: { m.menuIcon }, set: { Prefs.setShowMenuIcon($0); m.menuIcon = $0 })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show TouchSnap in the menu bar")
+                    Text("When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .toggleStyle(.switch)
+            .accessibilityHint("When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
         }
     }
 

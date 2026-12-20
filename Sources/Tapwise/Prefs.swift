@@ -47,7 +47,7 @@ enum Prefs {
     static let all = gestures + system + cut
 
     static func load() {
-        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, true) }))
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey]).map { ($0, true) }))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
     }
@@ -59,8 +59,9 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + [menuIconKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
+        (NSApp.delegate as? AppDelegate)?.updateIcon()
         Engine.shared.restartPressGuard()
         Engine.shared.raiseDoubleClickNow()
     }
@@ -71,6 +72,14 @@ enum Prefs {
         if t.path == \Features.finderKeys || t.path == \Features.finderCut { Engine.shared.restartPressGuard() }
         if t.path == \Features.finderCut && !on { CutBoard.shared.clear() }
         if t.path == \Features.raiseDoubleClick && on { Engine.shared.raiseDoubleClickNow() }
+    }
+
+    private static let menuIconKey = "showMenuIcon"
+    static var showMenuIcon: Bool { UserDefaults.standard.bool(forKey: menuIconKey) }
+
+    static func setShowMenuIcon(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: menuIconKey)
+        (NSApp.delegate as? AppDelegate)?.updateIcon()
     }
 
     static func setStartAtLogin(_ on: Bool) {
