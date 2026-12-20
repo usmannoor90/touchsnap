@@ -107,7 +107,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         RightClickActions.shared.finishMoves()
     }
 
-    private func updateIcon() {
+    func updateIcon() {
+        if statusItem.isVisible != Prefs.showMenuIcon { statusItem.isVisible = Prefs.showMenuIcon }
         let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
         let tip = "TouchSnap: \(StatusInfo.current.title)"
         if tip != statusItem.button?.toolTip { statusItem.button?.toolTip = tip }

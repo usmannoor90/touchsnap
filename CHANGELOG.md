@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.13.0] - 2026-12-20
+### Added
+- "Show TouchSnap in the menu bar" on the General page: turn it off to hide the hand icon. TouchSnap keeps working; open it again from Applications to get its window back.
+- The README explains the blue icon macOS 27.3 adds to the menu bar.
+
 ## [2.12.1] - 2026-12-19
 ### Fixed
 - In iCloud Drive, the file or folder you right-click is now highlighted, so you can see what TouchSnap's menu will act on.
