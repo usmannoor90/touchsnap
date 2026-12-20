@@ -3,7 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.13.1] - 2026-12-21
+### Fixed
+- A hidden menu bar icon comes back while a setup step is undone, such as a missing permission, so its warning shows.
+- If a macOS update changes the trackpad functions TouchSnap uses, it now says so in Diagnostics instead of crashing at every launch.
+
 ### Added
 - The website has a help page on why a Mac keeps dragging after you lift your finger, and every way to fix it.
 

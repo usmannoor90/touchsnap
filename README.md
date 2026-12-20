@@ -134,7 +134,7 @@ Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSna
 
 **Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
-**Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications.
+**Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications. The icon comes back by itself while a setup step is undone, such as a missing permission, so you can see the warning.
 
 The window works with VoiceOver and the keyboard, and the demos hold still when Reduce Motion is on.
 
