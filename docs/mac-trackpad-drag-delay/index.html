@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why your Mac trackpad keeps dragging after you lift your finger, and how to fix it</title>
+<meta name="description" content="With tap to drag on, macOS keeps holding a dragged file or window for about half a second after you lift. Why it happens, and every way to fix it: press to drag, three-finger drag, BetterTouchTool and TouchSnap.">
+<meta name="theme-color" content="#1a422f">
+<link rel="canonical" href="https://usmannoor90.github.io/touchsnap/mac-trackpad-drag-delay/">
+<link rel="icon" href="../logo.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why your Mac trackpad keeps dragging after you lift your finger">
+<meta property="og:description" content="Why macOS holds a tap-drag for about half a second, and every way to fix it.">
+<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/og.png">
+<meta property="og:url" content="https://usmannoor90.github.io/touchsnap/mac-trackpad-drag-delay/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"Why your Mac trackpad keeps dragging after you lift your finger, and how to fix it","dateModified":"2026-12-21","author":{"@type":"Person","name":"usmannoor90","url":"https://github.com/usmannoor90"},"image":"https://usmannoor90.github.io/touchsnap/og.png","mainEntityOfPage":"https://usmannoor90.github.io/touchsnap/mac-trackpad-drag-delay/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Colors and type copied from ../index.html */
+:root{color-scheme:light dark;--bg:light-dark(#f3ebd6,#02110c);--soft:light-dark(#ebe1c8,#071c14);--ink:light-dark(#02110c,#f3ebd6);--mute:light-dark(#3a5245,#b9c2b4);--line:light-dark(#d8cdb0,#1d3328);--blue:#1a422f;--on:#f3ebd6;--sky:light-dark(#1a422f,#f3ebd6)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Instrument Sans",system-ui,-apple-system,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,64px);font-weight:800;margin:.3em 0 .4em}h2{font-size:clamp(26px,3.4vw,36px);margin:1.8em 0 .5em}h3{font-size:21px;margin:1.4em 0 .3em}
+a{color:inherit}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 20px "Bricolage Grotesque",sans-serif;text-decoration:none;margin-right:auto}nav .brand img{width:32px;height:32px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--blue);color:var(--on);font-weight:600;text-decoration:none;font-size:16px}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+main{max-width:720px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+.lead{font-size:clamp(19px,2vw,22px);color:var(--mute)}.meta{font-size:15px;color:var(--mute)}
+.box{background:var(--soft);border-radius:18px;padding:18px 22px;margin:1.4em 0;box-shadow:inset 0 0 0 1px var(--line)}.box p:last-child,.box ol:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:1em 0}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+.scroll{overflow-x:auto}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+footer{max-width:720px;margin:0 auto;padding:24px max(5vw,16px) 40px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="brand" href="../"><img src="../logo.png" alt="">TouchSnap</a>
+  <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
+</nav>
+<main>
+<article>
+<p class="meta">Mac trackpad help · Updated 21 December 2026</p>
+<h1>Why your Mac trackpad keeps dragging after you lift your finger</h1>
+<p class="lead">You tap twice, drag a file or window, and lift your finger. On a Mac, the item stays stuck to the pointer for a moment before it drops. Here’s why, and every way to fix it.</p>
+
+<div class="box">
+<p><strong>Short answer:</strong> it’s on purpose. When <em>Use trackpad for dragging</em> is on, macOS keeps holding the item for about half a second after you lift, in case you want to put your finger back and keep dragging. As far as we know, there’s no setting or Terminal command to shorten it. To get rid of it, drag a different way, or use an app that handles taps itself.</p>
+</div>
+
+<h2>Why macOS does this</h2>
+<p>A trackpad is small. If you’re dragging something across a big screen, you run out of trackpad before you get there. So when you tap-tap-drag, macOS doesn’t end the drag the moment your finger lifts. It waits a little, so you can put your finger back down and carry on.</p>
+<p>That helps for long drags, but most drags are short, and then you just wait. If you touch the trackpad again during that wait, the item picks up again and follows your pointer. People coming from Windows notice it most, because on a Windows Precision Touchpad a tap-drag ends the moment you lift.</p>
+<p>The same setting also slows down tap to click: after each tap, macOS waits briefly to see whether you’re starting a drag.</p>
+<p>The setting is in <strong>System Settings → Accessibility → Pointer Control → Trackpad Options</strong> (the exact names change between macOS versions). <em>Without Drag Lock</em> is the mode with the delay. <em>With Drag Lock</em> is the opposite: the item stays picked up until you tap again.</p>
+
+<h2>Ways to fix it</h2>
+<div class="scroll"><table>
+<thead><tr><th>Fix</th><th>Cost</th><th>Good for</th><th>Catch</th></tr></thead>
+<tbody>
+<tr><td>Press to drag</td><td>Built in</td><td>Anyone</td><td>You have to press the trackpad down the whole time</td></tr>
+<tr><td>Three-finger drag</td><td>Built in</td><td>People happy to learn a new gesture</td><td>Mission Control and switching spaces move to four fingers</td></tr>
+<tr><td>BetterTouchTool</td><td>Paid</td><td>People who want lots of customizing</td><td>A big app if this is all you need</td></tr>
+<tr><td>TouchSnap</td><td>Free, open source</td><td>People who tap-tap-drag with one finger</td><td>Not notarized by Apple, needs Accessibility permission</td></tr>
+</tbody></table></div>
+
+<h3>1. Press to drag (built in)</h3>
+<p>Turn off <em>Use trackpad for dragging</em>, then press the trackpad down, move, and let go. The item drops the moment you stop pressing. It’s the simplest fix, but holding a press for long drags gets tiring.</p>
+
+<h3>2. Three-finger drag (built in)</h3>
+<p>In Trackpad Options, turn on <em>Use trackpad for dragging</em> and choose <strong>Three Finger Drag</strong>. Put three fingers on a window or file and move them to drag. Apple’s guide: <a href="https://support.apple.com/102341">Turn on three finger drag for your Mac trackpad</a>.</p>
+<p>Many Mac users love it. If it suits you, you don’t need anything else. If your hands are used to tapping, it can take a while to get used to.</p>
+
+<h3>3. BetterTouchTool (paid)</h3>
+<p>BetterTouchTool can end a tap-drag the moment you lift. Its makers explain how in <a href="https://docs.folivora.ai/docs/trackpad-mouse/double-tap-drag/">Double-Tap Drag Without Delay</a>. It also does a huge amount besides, so it’s a good choice if you’ll use the rest.</p>
+
+<h3>4. TouchSnap (free)</h3>
+<p>TouchSnap is a small menu bar app that handles taps itself. You turn off macOS’s own <em>Tap to click</em> and <em>Use trackpad for dragging</em>, and TouchSnap does them instead:</p>
+<ul>
+<li>Tap-tap-drag drops the moment you lift.</li>
+<li>A tap clicks as soon as your finger lifts.</li>
+<li>Two-finger tap right-clicks.</li>
+<li>For a long drag, hold fn while you lift, put your finger back down to carry on, and let go of fn to drop.</li>
+</ul>
+<p>It’s free and open source, for macOS 13 or later. Two things to know first: it isn’t notarized by Apple, so macOS warns you the first time you open it, and it needs Accessibility permission (called System &amp; App Protection Override on macOS 27.3 and later) to send clicks.</p>
+<div class="cta"><a class="btn" href="../#try">Try the difference in your browser</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">Code on GitHub</a></div>
+<p>A few other small open-source apps on GitHub do the same job. Search for “drag release delay” to compare.</p>
+
+<h2>Which should you pick?</h2>
+<ul>
+<li><strong>Don’t want to install anything:</strong> try three-finger drag for a few days.</li>
+<li><strong>Already have BetterTouchTool:</strong> turn on its option.</li>
+<li><strong>Want tapping to feel like Windows:</strong> try TouchSnap.</li>
+</ul>
+</article>
+</main>
+<footer>
+<p>Written by the maker of TouchSnap, so we’re not neutral, but every option above works. Corrections are welcome as an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>.</p>
+<p><a href="../">TouchSnap home</a></p>
+</footer>
+</body>
+</html>
