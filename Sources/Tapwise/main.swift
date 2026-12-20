@@ -108,7 +108,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func updateIcon() {
-        if statusItem.isVisible != Prefs.showMenuIcon { statusItem.isVisible = Prefs.showMenuIcon }
+        // Hidden by the user, but back while setup is broken: its warning is the only sign.
+        let show = Prefs.showMenuIcon || !SetupCheck.allGood
+        if statusItem.isVisible != show { statusItem.isVisible = show }
         let symbol = engine.paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark.triangle" : "hand.tap"
         let tip = "TouchSnap: \(StatusInfo.current.title)"
         if tip != statusItem.button?.toolTip { statusItem.button?.toolTip = tip }

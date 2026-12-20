@@ -37,7 +37,8 @@ typealias MTContactCallback = @convention(c) (
     UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Double, Int32) -> Int32  // fingers: MTFinger*
 
 private let mtHandle = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_NOW)
-private func mt<T>(_ name: String, _: T.Type) -> T { unsafeBitCast(dlsym(mtHandle, name)!, to: T.self) }
+// nil when a macOS update renamed or removed it: then no trackpad is attached, instead of a crash at every launch.
+private func mt<T>(_ name: String, _: T.Type) -> T? { mtHandle.flatMap { dlsym($0, name) }.map { unsafeBitCast($0, to: T.self) } }
 private let MTDeviceCreateList = mt("MTDeviceCreateList", (@convention(c) () -> Unmanaged<CFArray>?).self)
 private let MTRegisterContactFrameCallback = mt("MTRegisterContactFrameCallback",
     (@convention(c) (UnsafeMutableRawPointer, MTContactCallback) -> Void).self)
@@ -48,6 +49,11 @@ private let MTDeviceStop = mt("MTDeviceStop", (@convention(c) (UnsafeMutableRawP
 private let MTDeviceGetFamilyID = mt("MTDeviceGetFamilyID",
     (@convention(c) (UnsafeMutableRawPointer, UnsafeMutablePointer<Int32>) -> Int32).self)
 private let MTDeviceIsBuiltIn = mt("MTDeviceIsBuiltIn", (@convention(c) (UnsafeMutableRawPointer) -> Bool).self)
+/// Every function above was found. The `!` on them below is safe: they only run on devices
+/// from createDeviceList, which returns none unless this is true.
+let multitouchAvailable = MTDeviceCreateList != nil && MTRegisterContactFrameCallback != nil
+    && MTUnregisterContactFrameCallback != nil && MTDeviceStart != nil && MTDeviceStop != nil
+    && MTDeviceGetFamilyID != nil && MTDeviceIsBuiltIn != nil
 
 // Device pointer -> Gestures. Each trackpad gets its own state so two
 // trackpads (built-in + Magic Trackpad) can't confuse each other.
@@ -80,7 +86,7 @@ var builtInTrackpads = 0, externalTrackpads = 0
 private var activeDevices: [UnsafeMutableRawPointer] = []
 
 /// A fresh device list; the array owns the device refs, so keep it alive while using them.
-func createDeviceList() -> CFArray? { MTDeviceCreateList()?.takeRetainedValue() }
+func createDeviceList() -> CFArray? { multitouchAvailable ? MTDeviceCreateList!()?.takeRetainedValue() : nil }
 
 func devices(in list: CFArray?) -> [UnsafeMutableRawPointer] {
     guard let list else { return [] }
@@ -89,16 +95,16 @@ func devices(in list: CFArray?) -> [UnsafeMutableRawPointer] {
 
 func describe(_ dev: UnsafeMutableRawPointer) -> (family: Int32, builtIn: Bool, isMouse: Bool) {
     var family: Int32 = 0
-    _ = MTDeviceGetFamilyID(dev, &family)
-    return (family, MTDeviceIsBuiltIn(dev), MOUSE_FAMILY_IDS.contains(family))
+    _ = MTDeviceGetFamilyID!(dev, &family)
+    return (family, MTDeviceIsBuiltIn!(dev), MOUSE_FAMILY_IDS.contains(family))
 }
 
 func stopDevices() {
     deviceLock.lock()
     defer { deviceLock.unlock() }
     for dev in activeDevices {
-        MTUnregisterContactFrameCallback(dev, touchCallback)
-        _ = MTDeviceStop(dev)
+        MTUnregisterContactFrameCallback!(dev, touchCallback)
+        _ = MTDeviceStop!(dev)
     }
     activeDevices.removeAll()
     builtInTrackpads = 0
@@ -128,8 +134,8 @@ func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
                 stateLock.lock()
                 gestures[dev] = Gestures()
                 stateLock.unlock()
-                MTRegisterContactFrameCallback(dev, touchCallback)
-                _ = MTDeviceStart(dev, 0)
+                MTRegisterContactFrameCallback!(dev, touchCallback)
+                _ = MTDeviceStart!(dev, 0)
                 activeDevices.append(dev)
                 if d.builtIn { builtInTrackpads += 1 } else { externalTrackpads += 1 }
                 log.info("attached to \(d.builtIn ? "built-in" : "external", privacy: .public) trackpad (family \(d.family))")
@@ -276,6 +282,7 @@ public final class Engine {
             ("Version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"),
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             ("Accessibility", AXIsProcessTrusted() ? "granted" : "NOT granted"),
+            ("Trackpad access", multitouchAvailable ? "ok" : "MISSING: this macOS changed MultitouchSupport"),
             ("Press guard", pressGuard.port != nil ? "active" : "off"),
             ("Click path", postCheck.verified ? "verified (macOS accepts TouchSnap clicks)" : "not verified yet (tap once)"),
         ]
