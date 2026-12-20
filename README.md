@@ -122,7 +122,7 @@ Each app shows only on what it can open. Works in Finder windows on your Mac and
 
 Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job, and starts with what it's for and how to use it.
 
-<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause and Start at Login, and the three setup steps, each ticked off"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
+<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: how to use it, then a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: three steps, then switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
 
 | | Pages |
