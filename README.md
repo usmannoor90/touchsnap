@@ -86,7 +86,7 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 ## Finder
 
 ### Keys
-**Return opens** the selected file or folder and **Delete goes back**, like Windows Explorer. Renaming, search and ⌘Delete work as normal. Delete does nothing on keyboards where `[` needs Option, such as German.
+**Return opens** the selected file or folder and **Delete goes back**, like Windows Explorer. Delete goes back in other apps’ upload and save windows too, and Return opens the selected folder in upload windows (in a save window it still saves). Renaming, search and ⌘Delete work as normal. Delete does nothing on keyboards where `[` needs Option, such as German.
 
 ### Cut & Paste
 
