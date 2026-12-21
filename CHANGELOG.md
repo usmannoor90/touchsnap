@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- The website tells search engines its name, a shorter title and which picture to show, so results read "TouchSnap".
+
 ## [2.13.1] - 2026-12-21
 ### Fixed
 - A hidden menu bar icon comes back while a setup step is undone, such as a missing permission, so its warning shows.
