@@ -49,6 +49,32 @@ extension Engine_ {
             #expect(code(ev) == 0 && !hasCmd(ev), "letters untouched")
         }
 
+        // Upload and save windows in other apps: Delete goes back in both; Return opens
+        // the folder in open windows only (in a save window it must still save). No cut there.
+        @Test func filePickerKeys() {
+            let fk = FinderKeys()
+            fk.pickerNow = "open-panel"
+            var ev = fk.handle(.keyDown, key(KEY_RETURN))
+            #expect(code(ev) == KEY_DOWN_ARROW && hasCmd(ev), "Return in an open window -> Cmd+Down")
+            _ = fk.handle(.keyUp, key(KEY_RETURN, down: false))
+            ev = fk.handle(.keyDown, key(KEY_DELETE))
+            #expect(code(ev) == KEY_LEFT_BRACKET && hasCmd(ev), "Delete -> Cmd+[ (Back)")
+            _ = fk.handle(.keyUp, key(KEY_DELETE, down: false))
+            ev = fk.handle(.keyDown, key(KEY_X, flags: .maskCommand))
+            #expect(code(ev) == KEY_X, "⌘X is not a file cut in a picker")
+
+            fk.pickerNow = "save-panel"
+            ev = fk.handle(.keyDown, key(KEY_RETURN))
+            #expect(code(ev) == KEY_RETURN && !hasCmd(ev), "Return in a save window still saves")
+            ev = fk.handle(.keyDown, key(KEY_DELETE))
+            #expect(code(ev) == KEY_LEFT_BRACKET && hasCmd(ev), "Delete goes back in a save window too")
+            _ = fk.handle(.keyUp, key(KEY_DELETE, down: false))
+
+            fk.pickerNow = nil
+            ev = fk.handle(.keyDown, key(KEY_DELETE))
+            #expect(code(ev) == KEY_DELETE && !hasCmd(ev), "a list in any other window is untouched")
+        }
+
         // Cut A, then ⌘C on B and ⌘V at once: the ⌘C must pause the cut inside the
         // tap, before the ⌘V arrives, or the ⌘V moves B instead of copying it.
         @Test func commandCPausesTheCutBeforeCommandV() {

@@ -4,7 +4,10 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+
+## [2.14.0] - 2026-12-21
 ### Added
+- In other apps’ upload and save windows, Delete goes back, and in upload windows Return opens the selected folder, like in Finder.
 - The website has a help page on cutting and pasting files in Finder.
 
 ### Changed

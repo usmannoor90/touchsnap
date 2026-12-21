@@ -5,6 +5,7 @@ import CoreGraphics
 // Finder, Windows style: Return opens the selection, Delete/Backspace goes back.
 // Only when Finder is frontmost, no modifier is held, and keyboard focus is on
 // a file view (never while renaming, in the search box, or in a dialog).
+// The same in other apps' open and save windows (see PICKER_PANEL_IDS).
 let KEY_RETURN: Int64 = 36
 let KEY_DELETE: Int64 = 51  // the Mac "delete" key = Backspace
 let KEY_DOWN_ARROW: Int64 = 125
@@ -24,6 +25,9 @@ let FINDER_POLL_SECONDS = 0.1
 // a panel owned by "Siri".
 let LAUNCHER_PANEL_OWNERS: Set<String> = ["Spotlight", "Siri", "Raycast", "Alfred"]
 let LAUNCHER_PANEL_MIN_HEIGHT = 40.0  // skips their menu bar icons
+// Open and save windows (file pickers) in any app carry these accessibility
+// identifiers on their window or sheet (Apple's UI tests find them by these names).
+let PICKER_PANEL_IDS: Set<String> = ["open-panel", "save-panel"]
 // If macOS reports the tap as too slow this many times within the window, we
 // stop intercepting keys (and then clicks) instead of re-arming it, so it can
 // never make the keyboard or trackpad laggy.
@@ -82,6 +86,10 @@ final class FinderKeys {
     var active: [Int64: Int64] = [:]  // original keycode -> remapped keycode, while held
     var cutActive: [Int64: (Int64, CGEventFlags)] = [:]  // ⌘X / ⌘V remaps, while held
     var remapNow = false  // written by the poll thread, read by the tap
+    /// "open-panel" or "save-panel" while a file picker's file list has focus in the front app; same threads.
+    var pickerNow: String?
+    private var pickerApp: (pid: pid_t, el: AXUIElement)?
+    private var lastFocused: AXUIElement?, lastPanel: String?
     private var stopped = false
     private var app: AXUIElement?
     private var nextLookup = 0.0
@@ -89,7 +97,9 @@ final class FinderKeys {
     func start() {
         let t = Thread { [self] in
             while !stopped {
-                remapNow = shouldRemap()
+                let finderView = shouldRemap()
+                remapNow = finderView
+                pickerNow = finderView ? nil : pickerPanel()
                 Thread.sleep(forTimeInterval: FINDER_POLL_SECONDS)
             }
         }
@@ -100,6 +110,7 @@ final class FinderKeys {
     func stop() {
         stopped = true
         remapNow = false
+        pickerNow = nil
     }
 
     private func finder() -> AXUIElement? {
@@ -140,6 +151,48 @@ final class FinderKeys {
                 if role == "AXGroup", attr(f, "AXSubrole").1 as? String == "AXDesktop" { return "AXDesktop" }
                 return role
             })
+    }
+
+    /// In another app's open or save window with its file list focused: which kind, else nil.
+    /// Runs on the poll thread; the same focused list is answered from memory.
+    private func pickerPanel() -> String? {
+        guard features.finderKeys, let front = NSWorkspace.shared.frontmostApplication,
+              front.bundleIdentifier != "com.apple.finder", front.processIdentifier != getpid() else { return nil }
+        let pid = front.processIdentifier
+        if pickerApp?.pid != pid {
+            let a = AXUIElementCreateApplication(pid)
+            AXUIElementSetMessagingTimeout(a, 0.1)
+            pickerApp = (pid, a)
+            lastFocused = nil
+        }
+        let (err, value) = attr(pickerApp!.el, "AXFocusedUIElement")
+        guard err == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+        let focused = value as! AXUIElement
+        if let last = lastFocused, CFEqual(last, focused) { return lastPanel }
+        var panel: String?
+        if let role = attr(focused, "AXRole").1 as? String, FINDER_FILE_VIEW_ROLES.contains(role) {
+            var el = focused
+            for _ in 0..<30 {  // up to the window or sheet the list is in
+                guard let up = attr(el, "AXParent").1, CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
+                el = up as! AXUIElement
+                let r = attr(el, "AXRole").1 as? String
+                if r == "AXWindow" || r == "AXSheet" {
+                    panel = (attr(el, "AXIdentifier").1 as? String).flatMap { PICKER_PANEL_IDS.contains($0) ? $0 : nil }
+                    break
+                }
+            }
+        }
+        lastFocused = focused
+        lastPanel = panel
+        return panel.flatMap { FinderKeys.launcherOpen() ? nil : $0 }
+    }
+
+    /// What Return or Delete becomes in a file picker. Return opens the selected folder
+    /// only in open windows: in a save window it must keep saving.
+    static func pickerKey(_ keycode: Int64, panel: String?, back: Int64?) -> Int64? {
+        guard let panel else { return nil }
+        if keycode == KEY_DELETE { return back }
+        return keycode == KEY_RETURN && panel == "open-panel" ? KEY_DOWN_ARROW : nil
     }
 
     /// The remap decision, evaluated lazily in order (cheapest first).
@@ -226,9 +279,10 @@ final class FinderKeys {
         } else if let t = active[keycode] {
             target = t  // key repeat keeps the decision
         } else {
-            guard features.finderKeys, let t = keycode == KEY_RETURN ? KEY_DOWN_ARROW : keycode == KEY_DELETE ? backKeycode : nil,
-                  event.flags.intersection(MODIFIER_MASK).isEmpty,  // Cmd+Delete etc. untouched
-                  remapNow else { return event }
+            let finderKey = keycode == KEY_RETURN ? KEY_DOWN_ARROW : keycode == KEY_DELETE ? backKeycode : nil
+            guard features.finderKeys, event.flags.intersection(MODIFIER_MASK).isEmpty,  // Cmd+Delete etc. untouched
+                  let t = remapNow ? finderKey : FinderKeys.pickerKey(keycode, panel: pickerNow, back: backKeycode)
+            else { return event }
             target = t
             active[keycode] = t
         }
