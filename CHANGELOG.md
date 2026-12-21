@@ -4,6 +4,8 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+### Added
+- The website has a help page on opening files with Return and going back with Delete in Finder.
 
 ## [2.14.0] - 2026-12-21
 ### Added
