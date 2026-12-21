@@ -4,6 +4,9 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+### Added
+- The website has a help page on cutting and pasting files in Finder.
+
 ### Changed
 - The website tells search engines its name, a shorter title and which picture to show, so results read "TouchSnap".
 

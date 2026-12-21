@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Cut and Paste Files in Finder on a Mac</title>
+<meta name="description" content="Mac Finder has no Cut for files: ⌘X does nothing. Here's the built-in way to move files (⌘C then ⌥⌘V), the other ways, and how to get Windows-style ⌘X and ⌘V.">
+<meta name="theme-color" content="#1a422f">
+<link rel="canonical" href="https://usmannoor90.github.io/touchsnap/cut-and-paste-files-mac/">
+<link rel="icon" href="../logo.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TouchSnap">
+<meta property="og:title" content="How to cut and paste files in Finder on a Mac">
+<meta property="og:description" content="⌘X doesn't cut files in Finder. Here's how to move them instead, built in or Windows-style.">
+<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/og.png">
+<meta property="og:url" content="https://usmannoor90.github.io/touchsnap/cut-and-paste-files-mac/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How to cut and paste files in Finder on a Mac","dateModified":"2026-12-21","author":{"@type":"Person","name":"usmannoor90","url":"https://github.com/usmannoor90"},"image":"https://usmannoor90.github.io/touchsnap/og.png","mainEntityOfPage":"https://usmannoor90.github.io/touchsnap/cut-and-paste-files-mac/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Colors and type copied from ../index.html */
+:root{color-scheme:light dark;--bg:light-dark(#f3ebd6,#02110c);--soft:light-dark(#ebe1c8,#071c14);--ink:light-dark(#02110c,#f3ebd6);--mute:light-dark(#3a5245,#b9c2b4);--line:light-dark(#d8cdb0,#1d3328);--blue:#1a422f;--on:#f3ebd6;--sky:light-dark(#1a422f,#f3ebd6)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Instrument Sans",system-ui,-apple-system,sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,64px);font-weight:800;margin:.3em 0 .4em}h2{font-size:clamp(26px,3.4vw,36px);margin:1.8em 0 .5em}h3{font-size:21px;margin:1.4em 0 .3em}
+a{color:inherit}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
+nav .brand{display:flex;align-items:center;gap:10px;font:700 20px "Bricolage Grotesque",sans-serif;text-decoration:none;margin-right:auto}nav .brand img{width:32px;height:32px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--blue);color:var(--on);font-weight:600;text-decoration:none;font-size:16px}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+main{max-width:720px;margin:0 auto;padding:24px max(5vw,16px) 64px}
+.lead{font-size:clamp(19px,2vw,22px);color:var(--mute)}.meta{font-size:15px;color:var(--mute)}
+.box{background:var(--soft);border-radius:18px;padding:18px 22px;margin:1.4em 0;box-shadow:inset 0 0 0 1px var(--line)}.box p:last-child,.box ol:last-child{margin-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:1em 0}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600}
+.scroll{overflow-x:auto}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}
+footer{max-width:720px;margin:0 auto;padding:24px max(5vw,16px) 40px;font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+img.shot{display:block;max-width:100%;height:auto;border-radius:14px;margin:1em 0;box-shadow:0 0 0 1px var(--line)}
+kbd{white-space:nowrap;font:600 15px ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:6px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line)}
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="brand" href="../"><img src="../logo.png" alt="">TouchSnap</a>
+  <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
+</nav>
+<main>
+<article>
+<p class="meta">Mac Finder help · Updated 21 December 2026</p>
+<h1>How to cut and paste files in Finder on a Mac</h1>
+<p class="lead">On Windows you press Ctrl+X, then Ctrl+V, and the file moves. On a Mac, <kbd>⌘X</kbd> on a file in Finder does nothing. Here’s how to move files on a Mac, and how to get Windows-style cut and paste if you want it.</p>
+
+<div class="box">
+<p><strong>Short answer:</strong> select the files and press <kbd>⌘C</kbd> to copy them. Open the folder you want them in and press <kbd>⌥⌘V</kbd> (Option-Command-V). Finder moves them instead of copying, and <kbd>⌘Z</kbd> undoes it.</p>
+</div>
+
+<h2>Why ⌘X doesn’t work on files</h2>
+<p>In Finder, Cut only works on text, like a file’s name while you rename it. For files, Apple chose a different idea: you always copy, and you decide when you paste whether to copy or move. That way, a file is never “cut” and left in limbo if you forget to paste it.</p>
+<p>It makes sense once you know it, but nothing in Finder tells you, so most people coming from Windows think moving files with the keyboard is impossible.</p>
+
+<h2>Ways to move files on a Mac</h2>
+
+<h3>1. Copy, then Move Item Here (built in)</h3>
+<ol>
+<li>Select the files and press <kbd>⌘C</kbd>.</li>
+<li>Open the folder you want them in.</li>
+<li>Press <kbd>⌥⌘V</kbd>. Or open the <strong>Edit</strong> menu, hold <kbd>⌥ Option</kbd>, and choose <strong>Move Item Here</strong>.</li>
+</ol>
+<p>The same works on the right-click menu: right-click inside the folder, hold <kbd>⌥ Option</kbd>, and <strong>Paste Item</strong> turns into <strong>Move Item Here</strong>.</p>
+
+<h3>2. Drag them (built in)</h3>
+<p>Dragging files to another folder on the same drive moves them. Dragging to another drive copies them; hold <kbd>⌘</kbd> while you drop to move them instead. Dragging is easy when both folders are on screen, and awkward when they aren’t.</p>
+
+<h3>3. ⌘X and ⌘V with TouchSnap (free)</h3>
+<p>TouchSnap is a free, open-source Mac app that adds Windows-style cut and paste to Finder:</p>
+<ol>
+<li>Select files and press <kbd>⌘X</kbd>. A small pill at the top of the screen shows what you cut.</li>
+<li>Open another folder and press <kbd>⌘V</kbd> to move them. <kbd>⌘Z</kbd> undoes it, like any Finder move.</li>
+<li>Changed your mind? Press <kbd>Esc</kbd> to cancel, or click × on one file to leave just that one.</li>
+</ol>
+<img class="shot" src="../media/cut-paste.gif" width="800" height="500" loading="lazy" alt="Recorded in Finder: three photos cut with ⌘X show a pill at the top of the screen, and ⌘V moves them">
+<p>Behind the scenes it uses Finder’s own Move Item Here, so Finder still shows its progress and asks before replacing anything. While you rename a file or type in the search box, <kbd>⌘X</kbd> and <kbd>⌘V</kbd> work on text as usual.</p>
+<p>TouchSnap also fixes the Mac trackpad drag delay and can add New File, Copy Path and Open in Terminal to the right-click menu, all optional. It’s for macOS 13 or later. It isn’t notarized by Apple, so macOS warns you the first time you open it, and it needs Accessibility permission to handle the keys.</p>
+<div class="cta"><a class="btn" href="../">See TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">Code on GitHub</a></div>
+
+<h2>Which should you pick?</h2>
+<ul>
+<li><strong>Don’t want to install anything:</strong> learn <kbd>⌘C</kbd> then <kbd>⌥⌘V</kbd>. It takes a day to get used to.</li>
+<li><strong>Your hands keep pressing ⌘X:</strong> try TouchSnap.</li>
+</ul>
+</article>
+</main>
+<footer>
+<p>Written by the maker of TouchSnap, so we’re not neutral, but the built-in ways above work fine. Corrections are welcome as an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>.</p>
+<p><a href="../">TouchSnap home</a> · <a href="../mac-trackpad-drag-delay/">Fix the Mac trackpad drag delay</a></p>
+</footer>
+</body>
+</html>
