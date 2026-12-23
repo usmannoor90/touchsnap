@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.15.0] - 2026-12-23
 ### Added
 - The website has a help page on opening files with Return and going back with Delete in Finder.
 - TouchSnap looks for a new version once a day and shows it in its menu and in the window's sidebar. Nothing installs by itself, and you can switch this off in About & Help.
