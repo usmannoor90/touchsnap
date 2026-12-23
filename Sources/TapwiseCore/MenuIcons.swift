@@ -3,17 +3,25 @@ import AppKit
 /// How TouchSnap's own icons look in Finder's right-click menu. Apps keep their own icons.
 public struct RCIconLook: Codable, Equatable {
     public enum Style: String, Codable, CaseIterable {
+        /// `symbol`: just the lines, no background.
         case symbol, tile, circle, none
         public var title: String {
             switch self {
-            case .symbol: return "Symbol"
+            case .symbol: return "Lines"
             case .tile: return "Tile"
             case .circle: return "Circle"
             case .none: return "No icons"
             }
         }
     }
+    /// How thick the lines are in the `symbol` style.
+    public enum Lines: String, Codable, CaseIterable {
+        case thin, regular, bold
+        public var title: String { rawValue.capitalized }
+        var weight: NSFont.Weight { self == .thin ? .light : self == .regular ? .medium : .heavy }
+    }
     public var style = Style.symbol
+    public var lines = Lines.regular
     /// 0xRRGGBB for every icon; nil: like the menu's own text, dark or light with it.
     public var color: Int?
     /// Each icon in a color of its own; `color` is not used.
@@ -27,6 +35,7 @@ public struct RCIconLook: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         style = (try? c.decodeIfPresent(Style.self, forKey: .style)) ?? .symbol
+        lines = (try? c.decodeIfPresent(Lines.self, forKey: .lines)) ?? .regular
         color = (try? c.decodeIfPresent(Int.self, forKey: .color)) ?? nil
         colorful = (try? c.decodeIfPresent(Bool.self, forKey: .colorful)) ?? false
         items = (try? c.decodeIfPresent([String: Int].self, forKey: .items)) ?? [:]
@@ -54,7 +63,7 @@ public struct RCIconLook: Codable, Equatable {
     public func icon(_ symbol: String, for a: RCAction, type: Int? = nil) -> NSImage? {
         guard style != .none else { return nil }
         let dark = UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
-        return rcIcon(symbol, style, shown(color(for: a, type: type), dark: dark), dark: dark)
+        return rcIcon(symbol, style, shown(color(for: a, type: type), dark: dark), dark: dark, lines: lines)
     }
 }
 
@@ -62,8 +71,8 @@ private var icons: [String: NSImage] = [:]
 
 /// A menu icon, the size of the app icons beside it. A finished picture, not a template: Finder copies menu
 /// items across processes and loses that flag, which drew plain symbols black on a dark menu.
-func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bool) -> NSImage {
-    let key = "\(symbol) \(style) \(color ?? -1) \(dark)"
+func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bool, lines: RCIconLook.Lines = .regular) -> NSImage {
+    let key = "\(symbol) \(style) \(color ?? -1) \(dark) \(lines)"
     if let i = icons[key] { return i }
     let rgb = { (hex: Int) in NSColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1) }
     let side = 16.0, scale = 4.0  // sharp on every screen
@@ -80,7 +89,7 @@ func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bo
         ink = OKLCH(back).l > 0.75 ? rgb(0x1C1C1C) : .white  // readable on a pale color too
         room = style == .circle ? 10 : 11
     }
-    let look = NSImage.SymbolConfiguration(pointSize: style == .symbol ? 13 : 9, weight: style == .symbol ? .medium : .semibold)
+    let look = NSImage.SymbolConfiguration(pointSize: style == .symbol ? 13 : 9, weight: style == .symbol ? lines.weight : .semibold)
         .applying(.init(paletteColors: [ink]))
     if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
         let fit = min(1, room / max(glyph.size.width, glyph.size.height))

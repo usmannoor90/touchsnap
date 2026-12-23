@@ -117,7 +117,7 @@ To set it up:
 1. Click the folder, the file or the empty space in the sample window to see that menu.
 2. Click an item for its options; **×** takes it off that menu.
 3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
-4. Under **Menu icons**, pick the icons’ style and color: like the menu’s own text, colorful, one color for all, or a color for each item.
+4. Under **Menu icons**, pick the icons’ style and color: plain lines, a tile, a circle or no icons at all, in white, black, any color, or a color for each item.
 
 Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 

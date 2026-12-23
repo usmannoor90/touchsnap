@@ -5,7 +5,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ## [Unreleased]
 ### Added
-- Right-Click Menu: choose how TouchSnap's icons look in Finder's menu. Four styles (symbol, tile, circle, no icons), eight colors, a different color for each item, or any color of your own, also for a single item.
+- Right-Click Menu: choose how TouchSnap's icons look in Finder's menu. Plain lines without a background (thin, regular or bold), a tile, a circle or no icons; white, black, eight colors, a different color for each item, or any color of your own, also for a single item.
 
 ### Changed
 - The icons in Finder's menu are no longer green tiles: they match the menu's own text, light or dark, until you choose otherwise.

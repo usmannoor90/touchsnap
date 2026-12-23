@@ -12,15 +12,21 @@ struct MenuIconSection: View {
         Section {
             HStack(spacing: 8) { ForEach(RCIconLook.Style.allCases, id: \.self, content: style) }
                 .padding(.vertical, 4)
+            if look.style == .symbol {
+                Picker("Line thickness", selection: $look.lines) { ForEach(RCIconLook.Lines.allCases, id: \.self) { Text($0.title) } }
+                    .pickerStyle(.segmented)
+            }
             if look.style != .none {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 6), spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 12) {
                     Swatch(title: "Match menu", fill: AnyShapeStyle(LinearGradient(colors: [Color(white: 0.85), Color(white: 0.25)], startPoint: .topLeading, endPoint: .bottomTrailing)),
                            picked: !look.colorful && look.color == nil, help: "Dark or light, like the menu\u{2019}s own text") { set(nil) }
                     Swatch(title: "Colorful", fill: AnyShapeStyle(AngularGradient(colors: (Self.named.prefix(7) + [.green]).map { Self.shade(RCIconLook.named($0)) }, center: .center)),
                            picked: look.colorful, help: "A different color for each item") { look.colorful = true }
+                    Swatch(title: "White", fill: AnyShapeStyle(.white), picked: isPicked(0xFFFFFF), help: "Best on dark menus", check: .black) { set(0xFFFFFF) }
+                    Swatch(title: "Black", fill: AnyShapeStyle(.black), picked: isPicked(0), help: "Best on light menus") { set(0) }
                     ForEach(Self.named, id: \.self) { c in
                         let hex = RCIconLook.named(c)
-                        Swatch(title: c.title, fill: AnyShapeStyle(Self.shade(hex)), picked: !look.colorful && look.color == hex) { set(hex) }
+                        Swatch(title: c.title, fill: AnyShapeStyle(Self.shade(hex)), picked: isPicked(hex)) { set(hex) }
                     }
                     OwnSwatch(hex: Binding(get: { own }, set: { set($0) }), picked: ownPicked) { set(own) }
                 }
@@ -43,7 +49,9 @@ struct MenuIconSection: View {
     /// The picker's color: the one in use, else the last one of the user's own.
     @AppStorage("menuIconOwnColor") private var lastOwn = 0x3D7BFF
     private var own: Int { ownPicked ? look.color! : lastOwn }
-    private var ownPicked: Bool { !look.colorful && look.color.map { hex in !Self.named.contains { RCIconLook.named($0) == hex } } ?? false }
+    private var ownPicked: Bool { !look.colorful && look.color.map { hex in hex != 0 && hex != 0xFFFFFF && !Self.named.contains { RCIconLook.named($0) == hex } } ?? false }
+
+    private func isPicked(_ hex: Int) -> Bool { !look.colorful && look.color == hex }
 
     private func set(_ hex: Int?) {
         look.colorful = false

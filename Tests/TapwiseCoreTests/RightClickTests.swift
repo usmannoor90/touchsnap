@@ -535,6 +535,7 @@ private final class Handler: NSObject, RCMenuHandler {
         #expect(odd.icons.style == .symbol && odd.icons.color == 255 && !odd.showChooseApp)
         var s = RCSettings.default
         s.icons.style = .circle
+        s.icons.lines = .bold
         s.icons.colorful = true
         s.icons.items = ["cut": 0xFF0000]
         #expect(try JSONDecoder().decode(RCSettings.self, from: JSONEncoder().encode(s)) == s)

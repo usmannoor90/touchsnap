@@ -102,14 +102,15 @@ struct Swatch: View {
     let fill: AnyShapeStyle
     let picked: Bool
     var help: String?
+    var check = Color.white
     let pick: () -> Void
 
     var body: some View {
         Button(action: pick) {
             VStack(spacing: 6) {
                 Circle().fill(fill).frame(width: 34, height: 34)
-                    .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
-                    .overlay { if picked { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(.white).shadow(radius: 1) } }
+                    .overlay { Circle().strokeBorder(check == .white ? Color.white.opacity(0.35) : .primary.opacity(0.2)) }
+                    .overlay { if picked { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(check).shadow(radius: check == .white ? 1 : 0) } }
                     .padding(4)
                     .overlay { Circle().strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
                 SwatchName(title: title, picked: picked)

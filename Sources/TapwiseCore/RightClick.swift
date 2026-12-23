@@ -43,7 +43,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         switch self {
         case .newFile: return "doc.badge.plus"
         case .newFolder: return "folder.badge.plus"
-        case .copyPath: return "doc.on.clipboard"
+        case .copyPath: return "doc.on.doc"
         case .copyName: return "textformat"
         case .cut: return "scissors"
         case .paste: return "arrow.down.doc"
