@@ -88,18 +88,25 @@ enum Prefs {
         (NSApp.delegate as? AppDelegate)?.updateIcon()
     }
 
-    static func setStartAtLogin(_ on: Bool) {
+    /// `closeMenu`: an alert or System Settings can’t show over an open menu.
+    static func setStartAtLogin(_ on: Bool, closeMenu: () -> Void = {}) {
         let service = SMAppService.mainApp
         do {
             if on { try service.register() } else { try service.unregister() }
         } catch {
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.messageText = "Couldn't change Start at Login"
-            alert.informativeText = "\(error.localizedDescription)\n\nMove TouchSnap to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
-            alert.runModal()
+            closeMenu()
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.messageText = "Couldn't change Start at Login"
+                alert.informativeText = "\(error.localizedDescription)\n\nMove TouchSnap to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
+                alert.runModal()
+            }
         }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        if service.status == .requiresApproval {
+            closeMenu()
+            SMAppService.openSystemSettingsLoginItems()
+        }
     }
 
     static var startAtLogin: Bool { SMAppService.mainApp.status == .enabled }

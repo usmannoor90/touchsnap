@@ -646,12 +646,12 @@ final class PlaygroundView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         for col in 0..<Int(bounds.width / square) + 1 {
             for row in 0..<Int(bounds.height / square) + 1 {
-                Theme.rgb((col + row) % 2 == 0 ? 0xEFE5CB : 0x4C8C6B).setFill()
+                Theme.rgb((col + row) % 2 == 0 ? 0xF3EBD6 : 0x3E9A70).setFill()
                 NSRect(x: Double(col) * square, y: Double(row) * square, width: square, height: square).fill()
             }
         }
         let text = NSAttributedString(string: "\u{265E}", attributes: [.font: NSFont.systemFont(ofSize: moved ? 46 : 40),
-                                                                   .foregroundColor: Theme.rgb(0x0A2318)])
+                                                                   .foregroundColor: Theme.rgb(0x04261A)])
         let size = text.size()
         text.draw(at: CGPoint(x: knight.x - size.width / 2, y: knight.y - size.height / 2))
     }
@@ -697,7 +697,7 @@ final class PlaygroundView: NSView {
         r.path = CGPath(ellipseIn: CGRect(x: -30, y: -30, width: 60, height: 60), transform: nil)
         r.position = p
         r.fillColor = nil
-        r.strokeColor = Theme.rgb(0x0D2E20).cgColor
+        r.strokeColor = Theme.rgb(0x06291C).cgColor
         r.lineWidth = 4
         r.opacity = 0
         let fade = CABasicAnimation(keyPath: "opacity")

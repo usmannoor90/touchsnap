@@ -124,7 +124,7 @@ Each app shows only on what it can open. Works in Finder windows on your Mac and
 
 Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job. A small demo shows the gesture and what it does, and **How to use it** by the title has the steps.
 
-The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
+The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. Point at a tile to see what it does; click it and the menu says what changed. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
 
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>

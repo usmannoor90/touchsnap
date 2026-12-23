@@ -13,7 +13,11 @@ All notable changes. Each version's section becomes its GitHub release notes
 - The pill opens and closes without the bounce.
 - Demos show the gesture and what the Mac does with it, side by side. They play twice, then rest; point at one to play it again. Keys and Cut & Paste have demos too.
 - Shorter explanations, and "Raise double-click speed" is now "More time for double-clicks".
-- A ring spreads on the status card with each tap, and on the Try It board where you tapped.
+- A fresher green: livelier in light and dark, on mint-white pages, with cream kept for the trackpad. The app icon matches.
+- The status card is green glass that ripples when you tap.
+- The menu explains the switch you point at, and says what changed when you click one. Start at login no longer closes the menu.
+- The website has the same green glass, and ripples wherever you click or tap.
+- A ring spreads on the Try It board where you tapped.
 
 ### Fixed
 - Help text has more contrast, and follows Increase Contrast.

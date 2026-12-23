@@ -7,7 +7,7 @@
 <title>TouchSnap: Fix the Mac Trackpad Drag Delay (Free App)</title>
 <meta name="description" content="TouchSnap is a free macOS menu-bar app for MacBook and Magic Trackpad that fixes the MacBook trackpad drag delay: tap-and-drag lets go the instant you lift your finger, taps click instantly, two-finger tap right-clicks, plus an optional Finder right-click menu with New File, Cut and Paste and Open in Terminal or VS Code. Windows Precision Touchpad behaviour for Mac.">
 <meta name="keywords" content="mac trackpad drag delay, macbook drag lock, tap to click delay mac, windows precision touchpad mac, tap and drag mac, trackpad dragging lag macOS, touchsnap mac app, touchsnap macos, finder right click menu, new file finder, open in terminal finder, cut and paste finder">
-<meta name="theme-color" content="#1a422f">
+<meta name="theme-color" content="#0d6243">
 <meta name="google-site-verification" content="FDu923JfsPHqXFuKMqMtTLFjd9vKgakT1RBy21qVJUk" />
 <link rel="canonical" href="https://usmannoor90.github.io/touchsnap/">
 <link rel="icon" href="logo.png">
@@ -66,7 +66,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--emerald:#02110c;--olive:#1a422f;--cream:#f3ebd6;--navy:#1a422f;--blue:#1a422f;--on:#f3ebd6;--sky:light-dark(#1a422f,#f3ebd6);--red:#f3ebd6;--bg:light-dark(#f3ebd6,#02110c);--soft:light-dark(#ebe1c8,#071c14);--ink:light-dark(#02110c,#f3ebd6);--mute:light-dark(#3a5245,#b9c2b4);--line:light-dark(#d8cdb0,#1d3328);--win:light-dark(#fbf6ea,#0b2219);--alu:light-dark(linear-gradient(160deg,#ece3cb,#e0d5b8 55%,#e7ddc3),linear-gradient(160deg,#0b2219,#051710 55%,#0a1f17))}
+:root{color-scheme:light dark;--emerald:#04160f;--olive:#0d6243;--cream:#f3ebd6;--navy:#0d6243;--blue:#0d6243;--on:#f3ebd6;--sky:light-dark(#0d6243,#f3ebd6);--red:#f3ebd6;--bg:light-dark(#f4f9f6,#04160f);--soft:light-dark(#e3f0e8,#082318);--ink:light-dark(#04160f,#f3ebd6);--mute:light-dark(#355044,#b4c6bb);--line:light-dark(#c9ddd1,#17392b);--win:light-dark(#ffffff,#08271c);--alu:light-dark(linear-gradient(160deg,#ece3cb,#e0d5b8 55%,#e7ddc3),linear-gradient(160deg,#08271c,#061d14 55%,#08251a))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,-apple-system,sans-serif;overflow-x:clip}
@@ -91,7 +91,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .hero{padding-top:clamp(40px,7vw,96px)}
 .hero .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(24px,4vw,64px);align-items:end;margin-top:clamp(20px,3vw,36px)}
 .hero .lead{color:var(--mute);margin:0}.hero .meta{font-size:14px;color:var(--mute);margin:14px 0 0}
-.stage{margin-top:clamp(36px,5vw,64px);padding:clamp(14px,2.2vw,28px);border-radius:clamp(22px,3vw,40px);background:var(--alu);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #02110c14,0 40px 80px -40px #02110c55}
+.stage{margin-top:clamp(36px,5vw,64px);padding:clamp(14px,2.2vw,28px);border-radius:clamp(22px,3vw,40px);background:var(--alu);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #04160f14,0 40px 80px -40px #04160f55}
 .brew{display:flex;align-items:center;gap:8px;margin-top:14px;background:var(--win);border-radius:99px;padding:6px 6px 6px 18px;max-width:460px;box-shadow:inset 0 0 0 1px var(--line)}
 .brew code{flex:1;overflow-x:auto;white-space:nowrap}.brew button{min-height:36px;border-radius:8px;border:0;background:var(--soft);color:var(--ink);padding:0 14px;border-radius:99px;cursor:pointer;font:600 14px "Instrument Sans",sans-serif}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
@@ -105,7 +105,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 /* drag demo */
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .pane{position:relative;height:clamp(240px,28vw,380px);border-radius:clamp(14px,1.6vw,22px);overflow:hidden;background:#24272e;box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.pane.mac{background:light-dark(#02110c,#0d2a1e)}.pane.tw{background:#1a422f}
+.pane.mac{background:light-dark(#04160f,#0a3324)}.pane.tw{background:#0d6243}
 .pane .tag{position:absolute;left:12px;top:10px;font:600 13px "Instrument Sans",sans-serif;padding:4px 10px;border-radius:99px;background:#0006}
 .pane .stat{position:absolute;left:12px;bottom:10px;right:12px;font-size:14px;color:#dfe7ff;min-height:22px}
 .pane.mac .stat b{color:var(--red)}.pane.tw .stat b{color:#f3ebd6}
@@ -130,14 +130,14 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
 .seg button{border:0;background:none;font:600 15px "Instrument Sans",sans-serif;color:var(--mute);padding:8px 16px;border-radius:99px;cursor:pointer;min-height:40px}
 .seg button[aria-checked="true"]{background:var(--blue);color:var(--on)}
-.pad{position:relative;border-radius:clamp(18px,2.4vw,30px);background:var(--alu);padding:clamp(14px,2vw,24px);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #02110c14;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:default}
+.pad{position:relative;border-radius:clamp(18px,2.4vw,30px);background:var(--alu);padding:clamp(14px,2vw,24px);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #04160f14;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:default}
 .pad:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 .board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:12px;overflow:hidden;aspect-ratio:5/3}
-.board .sq{background:#e7dcc0}.board .sq.d{background:#1a422f}
-.knight{position:absolute;left:0;top:0;width:20%;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(34px,5vw,58px);line-height:1;color:#02110c;text-shadow:0 1px 0 #f3ebd6,0 0 6px #f3ebd6aa;cursor:grab;touch-action:none;transition:transform .12s ease-out}
-.knight.held{cursor:grabbing;transition:none;filter:drop-shadow(0 10px 10px #02110c66)}
+.board .sq{background:#e7dcc0}.board .sq.d{background:#0d6243}
+.knight{position:absolute;left:0;top:0;width:20%;aspect-ratio:1;display:grid;place-items:center;font-size:clamp(34px,5vw,58px);line-height:1;color:#04160f;text-shadow:0 1px 0 #f3ebd6,0 0 6px #f3ebd6aa;cursor:grab;touch-action:none;transition:transform .12s ease-out}
+.knight.held{cursor:grabbing;transition:none;filter:drop-shadow(0 10px 10px #04160f66)}
 .knight.lag{outline:2px dashed #f3ebd6;outline-offset:-6px;border-radius:12px}
-.pad .rip{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #f3ebd6;box-shadow:0 0 0 2px #02110c55;pointer-events:none;animation:ring .5s ease-out forwards}
+.pad .rip{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #f3ebd6;box-shadow:0 0 0 2px #04160f55;pointer-events:none;animation:ring .5s ease-out forwards}
 .pad .rip.r{border-style:double;border-width:6px}
 .readout h3{margin:4px 0 10px}.readout h3+.bars{margin-bottom:10px}
 .log{list-style:none;margin:0 0 22px;padding:0;font-size:15px}
@@ -157,7 +157,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .facts{margin-top:clamp(32px,4vw,56px);max-width:none;font-size:clamp(18px,1.6vw,22px);color:var(--mute)}.facts b{color:var(--ink);font-weight:600}
 /* finder */
 .finderband{background:var(--soft)}
-.win{background:var(--win);border-radius:14px;box-shadow:0 30px 60px -20px #02110c33,0 0 0 1px var(--line);overflow:hidden;user-select:none;-webkit-user-select:none}
+.win{background:var(--win);border-radius:14px;box-shadow:0 30px 60px -20px #04160f33,0 0 0 1px var(--line);overflow:hidden;user-select:none;-webkit-user-select:none}
 .bar{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
 .bar i{width:12px;height:12px;border-radius:50%;display:inline-block}.bar span{margin-left:12px}
 .wbody{display:grid;grid-template-columns:150px minmax(0,1fr);min-height:330px}
@@ -168,7 +168,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .grid{position:relative;display:flex;flex-wrap:wrap;align-content:flex-start;gap:14px;padding:20px}
 .item{width:96px;padding:8px 4px;border-radius:8px;text-align:center;font-size:13px;cursor:default}
 .item.sel{background:color-mix(in srgb,var(--blue) 18%,transparent)}.item.cut{opacity:.4}
-.item .ic{margin:0 auto 6px}.item .doc{width:40px;height:50px;background:#fff;border-radius:3px 12px 3px 3px;box-shadow:0 0 0 1px #c9d4e6,0 4px 10px #0002;position:relative}
+.item .ic{margin:0 auto 6px}.item .doc,.item .fold{margin-inline:auto}.item .doc{width:40px;height:50px;background:#fff;border-radius:3px 12px 3px 3px;box-shadow:0 0 0 1px #c9d4e6,0 4px 10px #0002;position:relative}
 .item .doc::after{content:attr(data-ext);position:absolute;bottom:6px;left:0;right:0;font:700 9px "Instrument Sans",sans-serif;color:#5a6a8f;text-transform:uppercase}
 .item .fold{width:56px;height:42px;background:linear-gradient(#7cc0ff,#3d93f5);border-radius:5px;position:relative;margin-top:8px}
 .item .fold::before{content:"";position:absolute;left:0;top:-7px;width:22px;height:10px;background:#7cc0ff;border-radius:4px 4px 0 0}
@@ -185,7 +185,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .toast[hidden]{display:block;opacity:0;pointer-events:none}
 .win{position:relative}
 .pill{position:absolute;z-index:5;left:50%;top:0;width:min(400px,92%);transform:translate(-50%,-110%);transition:transform .28s cubic-bezier(.2,.9,.3,1.1);background:#000;color:#fff;border-radius:0 0 20px 20px;padding:10px 14px 12px;font-size:13px;box-shadow:0 12px 30px #0006}
-.pill.on{transform:translate(-50%,0)}
+.pill.on{transform:translate(-50%,0)}.pill:not(.on){box-shadow:none}
 .pill .hd{display:flex;align-items:center;gap:8px;font-weight:600}.pill .hd .k{margin-left:auto;font-weight:400;opacity:.6;font-size:11px}
 .pill .cards{display:flex;gap:6px;margin-top:8px}
 .pill .card{position:relative;width:76px;padding:6px 4px;border-radius:9px;background:#ffffff14;text-align:center;font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -214,7 +214,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .chips span{padding:6px 12px;border-radius:99px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
 @media(max-width:600px){.wbody{grid-template-columns:minmax(0,1fr)}.side{display:none}}
 /* video, install, faq */
-.video{border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -24px #02110c40;background:#000}
+.video{border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -24px #04160f40;background:#000}
 .video video{display:block;width:100%}
 #recorded .split+.split{margin-top:56px}
 .shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
@@ -224,7 +224,6 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .steps li{list-style:none;padding:22px;border-radius:16px;background:var(--bg);counter-increment:s}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:var(--on);font-weight:700;margin-bottom:12px}
 .steps{padding:0}
-.kicker{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);opacity:.72;margin:0 0 10px}
 .steps.plain li::before{content:none}.steps.plain h3 span{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
 .steps.plain ol{margin:10px 0 0;padding-left:20px}.steps.plain ol li{list-style:decimal;padding:0;background:none;border-radius:0;margin:4px 0}
 @media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
@@ -235,16 +234,12 @@ summary{cursor:pointer;font-weight:600;font-size:18px}details p{margin:10px 0 0;
 .final .btn:not(.ghost){background:var(--cream);color:var(--emerald)}.final .cta+p{margin-top:24px}
 footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;max-width:1240px;margin:0 auto}
 /* v3: shine, numbers strip, bento cards with live demos, recordings, screenshot row */
-.shine{background:linear-gradient(100deg,var(--ink) 42%,color-mix(in srgb,var(--ink) 30%,var(--bg)) 50%,var(--ink) 58%) 0 0/260% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s ease-in-out infinite}
-@keyframes shine{0%,35%{background-position:100% 0}75%,100%{background-position:0 0}}
 .factstrip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
 .factstrip div{background:var(--bg);padding:clamp(18px,2.4vw,30px) 12px;text-align:center}
 .factstrip b{display:block;font:800 clamp(30px,3.6vw,48px)/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin-bottom:6px}
 .factstrip span{font-size:14px;color:var(--mute)}
 @media(max-width:900px){.factstrip{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.factstrip{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.js .rv{opacity:0;transform:translateY(18px);filter:blur(6px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1),filter .7s ease;transition-delay:calc(var(--i,0)*70ms)}
-.js .rv.on{opacity:1;transform:none;filter:none}
 .bento{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:clamp(28px,4vw,48px)}
 .bcard{grid-column:span 2;position:relative;border-radius:26px;padding:12px 12px 22px;background:var(--win);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;isolation:isolate}
 .bcard.w3{grid-column:span 3}.bcard.w4{grid-column:span 4}
@@ -256,29 +251,29 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 @media(max-width:980px){.bcard,.bcard.w3,.bcard.w4{grid-column:span 3}.bento>.bcard:last-child:nth-child(odd){grid-column:span 6}}
 @media(max-width:640px){.bento{grid-template-columns:minmax(0,1fr)}.bcard,.bcard.w3,.bcard.w4,.bento>.bcard:last-child:nth-child(odd){grid-column:auto}}
 /* the live demos: drawn in HTML, looping, paused off screen */
-.demo{position:relative;height:210px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 95% at 50% 0%,#215238,#0b2219 72%);color:#f3ebd6;font-size:13px;--T:3s}
+.demo{position:relative;height:210px;border-radius:18px;overflow:hidden;background:radial-gradient(120% 95% at 50% 0%,#0f7a50,#08271c 72%);color:#f3ebd6;font-size:13px;--T:3s}
 .w3 .demo,.w4 .demo{height:240px}
 .demo *{animation-duration:var(--T);animation-iteration-count:infinite;animation-timing-function:cubic-bezier(.45,0,.2,1);animation-fill-mode:both}
 .bcard:not(.live) .demo *{animation-play-state:paused}
-.b-tp{position:absolute;inset:22px 20% 52px;border-radius:14px;background:linear-gradient(160deg,#2f6047,#173c2b);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 1px #ffffff14,0 14px 30px -14px #000a}
+.b-tp{position:absolute;inset:22px 20% 52px;border-radius:14px;background:linear-gradient(160deg,#1c8259,#0a4a33);box-shadow:inset 0 1px 0 #ffffff26,inset 0 0 0 1px #ffffff14,0 14px 30px -14px #000a}
 .b-dot{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fffdf6,#f3ebd6 55%,#cfc29e);box-shadow:0 4px 14px #0007;opacity:0;z-index:3}
 .b-ring{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid #f3ebd6;opacity:0}
-.b-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:#02110cb3;box-shadow:inset 0 0 0 1px #ffffff26;font-weight:600;white-space:nowrap;font-size:12.5px}
+.b-chip{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:99px;background:#04160fb3;box-shadow:inset 0 0 0 1px #ffffff26;font-weight:600;white-space:nowrap;font-size:12.5px}
 .b-res{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:0 8px}
 .b-file,.b-fold{position:absolute;width:64px;margin-left:-32px;text-align:center;font-size:11px;color:#f3ebd6}
 .b-file i{display:block;width:30px;height:38px;margin:0 auto 4px;background:#fffdf6;border-radius:3px 10px 3px 3px;box-shadow:0 4px 10px #0006}
 .b-fold i{display:block;width:44px;height:33px;margin:7px auto 4px;background:linear-gradient(#8cc8ff,#3d93f5);border-radius:4px;position:relative;box-shadow:0 4px 10px #0005}
 .b-fold i::before{content:"";position:absolute;left:0;top:-6px;width:18px;height:8px;background:#8cc8ff;border-radius:3px 3px 0 0}
-.b-menu{position:absolute;min-width:132px;padding:4px;border-radius:9px;background:#f7f2e4f5;color:#02110c;box-shadow:0 12px 30px #000a,0 0 0 1px #0002;font-size:12px;transform-origin:0 0;z-index:4}
+.b-menu{position:absolute;min-width:132px;padding:4px;border-radius:9px;background:#f7f2e4f5;color:#04160f;box-shadow:0 12px 30px #000a,0 0 0 1px #0002;font-size:12px;transform-origin:0 0;z-index:4}
 .b-menu i{display:flex;align-items:center;gap:6px;font-style:normal;padding:3px 8px;border-radius:5px;white-space:nowrap}
 .b-menu i.off{opacity:.45}.b-menu hr{border:0;border-top:1px solid #0002;margin:3px 6px}
-.b-menu i.tw::before{content:"";width:5px;height:5px;border-radius:50%;background:#1a422f;flex:none}
+.b-menu i.tw::before{content:"";width:5px;height:5px;border-radius:50%;background:#0d6243;flex:none}
 .b-menu i .k{margin-left:auto;opacity:.55}
-.b-key{display:inline-grid;place-items:center;min-width:32px;height:28px;padding:0 9px;border-radius:7px;background:#f3ebd6;color:#02110c;font-weight:700;font-size:12px;box-shadow:0 3px 0 #a99d7c}
-.b-win{position:absolute;inset:18px 14px 50px;border-radius:12px;background:#fbf6ea;color:#02110c;box-shadow:0 16px 34px -12px #000c;overflow:hidden}
+.b-key{display:inline-grid;place-items:center;min-width:32px;height:28px;padding:0 9px;border-radius:7px;background:#f3ebd6;color:#04160f;font-weight:700;font-size:12px;box-shadow:0 3px 0 #a99d7c}
+.b-win{position:absolute;inset:18px 14px 50px;border-radius:12px;background:#fbf6ea;color:#04160f;box-shadow:0 16px 34px -12px #000c;overflow:hidden}
 .b-win>header{height:26px;display:flex;align-items:center;gap:5px;padding:0 10px;border-bottom:1px solid #0001;font-size:11px;font-weight:600;position:relative}
 .b-win>header u{width:8px;height:8px;border-radius:50%;background:#ff5f57}.b-win>header u+u{background:#febc2e}.b-win>header u+u+u{background:#28c840;margin-right:6px}
-.b-win .b-file,.b-win .b-fold{color:#02110c}
+.b-win .b-file,.b-win .b-fold{color:#04160f}
 .b-keys{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:8px}
 /* tap: TouchSnap clicks on lift, macOS 0.3 s later */
 .d-tap .b-dot{animation-name:tapdot}.d-tap .b-ring{animation-name:tapring}
@@ -302,7 +297,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 @keyframes rcdot{0%,10%{opacity:0;transform:scale(1.7)}20%,27%{opacity:1;transform:scale(1)}34%,100%{opacity:0;transform:scale(1.3)}}
 @keyframes rcmenu{0%,29%{opacity:0;transform:scale(.85)}35%,84%{opacity:1;transform:none}92%,100%{opacity:0;transform:scale(.96)}}
 /* drawing and screenshot tools: tap, tap and drag draws the selection */
-.d-draw{background:linear-gradient(135deg,#0b2219,#1a422f)}
+.d-draw{background:linear-gradient(135deg,#08271c,#0d6243)}
 .d-draw::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#ffffff08 0 1px,transparent 1px 22px),repeating-linear-gradient(90deg,#ffffff08 0 1px,transparent 1px 22px)}
 .d-draw .sel{position:absolute;left:18%;top:20%;border:1.5px dashed #f3ebd6;background:#f3ebd614;animation-name:drect}
 .d-draw .b-dot{animation-name:ddraw}.d-draw .b-chip{position:absolute;right:12px;top:12px;animation-name:dsize}
@@ -322,7 +317,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 .d-keys .va,.d-keys .vb{position:absolute;inset:26px 0 0;display:flex;gap:6px;padding:14px 10px}
 .d-keys .va{animation-name:ka}.d-keys .vb{animation-name:kb}
 .d-keys .va>*,.d-keys .vb>*{position:relative;margin:0;left:0}
-.d-keys .va .b-fold{background:#1a422f2b;border-radius:8px}
+.d-keys .va .b-fold{background:#0d62432b;border-radius:8px}
 .d-keys header span{position:absolute;left:70px}.d-keys header .pa{animation-name:ka}.d-keys header .pb{animation-name:kb}
 .d-keys .b-keys .b-key:first-child{animation-name:kret}.d-keys .b-keys .b-key:last-child{animation-name:kdel}
 @keyframes ka{0%,22%{opacity:1;transform:none}26%,66%{opacity:0;transform:translateX(-14px)}70%,100%{opacity:1;transform:none}}
@@ -351,31 +346,32 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 .d-menu .made{left:22%;top:70px;animation-name:mmade}
 @keyframes mm{0%,10%{opacity:0;transform:scale(.88)}15%,52%{opacity:1;transform:none}56%,100%{opacity:0;transform:scale(.96)}}
 @keyframes ms{0%,31%{opacity:0;transform:translateX(-6px)}35%,52%{opacity:1;transform:none}56%,100%{opacity:0}}
-@keyframes mhi1{0%,26%,53%,100%{background:transparent;color:inherit}29%,52%{background:#1a422f;color:#f3ebd6}}
-@keyframes mhi2{0%,41%,53%,100%{background:transparent;color:inherit}44%,52%{background:#1a422f;color:#f3ebd6}}
+@keyframes mhi1{0%,26%,53%,100%{background:transparent;color:inherit}29%,52%{background:#0d6243;color:#f3ebd6}}
+@keyframes mhi2{0%,41%,53%,100%{background:transparent;color:inherit}44%,52%{background:#0d6243;color:#f3ebd6}}
 @keyframes mmade{0%,55%{opacity:0;transform:scale(.5)}60%,90%{opacity:1;transform:none}96%,100%{opacity:0}}
 /* upload and save windows: the same menu inside an Open panel */
 .d-up .b-win{inset:16px 16px 16px}
 .d-up .row{display:flex;align-items:center;gap:8px;padding:5px 12px;font-size:11.5px;border-bottom:1px solid #0000000d}
-.d-up .row b{width:12px;height:15px;border-radius:2px 5px 2px 2px;background:#c9bfa3;flex:none}.d-up .row.on{background:#1a422f22}
+.d-up .row b{width:12px;height:15px;border-radius:2px 5px 2px 2px;background:#c9bfa3;flex:none}.d-up .row.on{background:#0d624322}
 .d-up .b-menu{left:38%;top:62px;animation-name:um}.d-up .b-menu .cp{animation-name:uhi}
 .d-up .b-chip{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);animation-name:uchip}
 @keyframes um{0%,14%{opacity:0;transform:scale(.88)}19%,50%{opacity:1;transform:none}54%,100%{opacity:0}}
-@keyframes uhi{0%,34%,51%,100%{background:transparent;color:inherit}38%,50%{background:#1a422f;color:#f3ebd6}}
+@keyframes uhi{0%,34%,51%,100%{background:transparent;color:inherit}38%,50%{background:#0d6243;color:#f3ebd6}}
 @keyframes uchip{0%,52%{opacity:0;transform:translate(-50%,6px)}56%,88%{opacity:1;transform:translate(-50%,0)}95%,100%{opacity:0}}
 /* recordings */
 .vtabs{margin-top:22px}.seg button[aria-selected="true"]{background:var(--blue);color:var(--on)}
-.screen{margin-top:18px;padding:clamp(8px,1.2vw,14px);border-radius:clamp(18px,2.4vw,30px);background:linear-gradient(#202421,#0a0c0b);box-shadow:inset 0 0 0 1px #ffffff1a,0 50px 90px -40px #02110c99}
+.screen{margin-top:18px;padding:clamp(8px,1.2vw,14px);border-radius:clamp(18px,2.4vw,30px);background:linear-gradient(#202421,#0a0c0b);box-shadow:inset 0 0 0 1px #ffffff1a,0 50px 90px -40px #04160f99}
 .screen video{display:block;width:100%;height:auto;background:#000;border-radius:clamp(10px,1.4vw,18px)}
 .vcap{margin:14px 4px 0;color:var(--mute);max-width:none}
 /* screenshot row */
 .shotrow{display:flex;gap:clamp(14px,2vw,28px);overflow-x:auto;scroll-snap-type:x mandatory;padding:28px max(5vw,16px) 36px;margin:0 calc(-1*max(5vw,16px));scrollbar-width:thin}
 .shotrow figure{flex:0 0 min(80vw,620px);margin:0;scroll-snap-align:center}
-.shotrow img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 30px 60px -28px #02110c80,0 0 0 1px var(--line)}
+.shotrow img{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 30px 60px -28px #04160f80,0 0 0 1px var(--line)}
 .shotrow figcaption{font-size:14px;color:var(--mute);margin:12px 4px 0}
 @supports (animation-timeline:view()){.shotrow figure{animation:tilt linear both;animation-timeline:view(inline)}@keyframes tilt{0%{transform:perspective(1400px) rotateY(16deg) scale(.9);opacity:.6}50%{transform:none;opacity:1}100%{transform:perspective(1400px) rotateY(-16deg) scale(.9);opacity:.6}}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}:not(.demo *){animation:none!important}.demo *{animation-play-state:paused!important;animation-delay:calc(var(--T)*-.7)!important}} /* demos hold still on their result */
 </style>
+<link rel="stylesheet" href="glass.css">
 </head>
 <body>
 <nav aria-label="Main">
@@ -387,7 +383,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <header class="band hero" id="top">
   <div class="in">
     <div class="hrow">
-      <h1>Your trackpad, <span class="shine">without the wait.</span></h1>
+      <h1>Your trackpad, without the wait.</h1>
       <div class="icon3d" id="icon3d" title="Drag to turn it, click to tap"><img src="logo.png" width="256" height="256" alt="TouchSnap app icon: a hand tapping a trackpad"></div>
     </div>
     <div class="top">
@@ -424,7 +420,6 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="play">
   <div class="in">
     <div>
-      <p class="kicker">Trackpad</p>
       <h2>Every tap waits. Every drag lingers.</h2>
       <p class="lead">With “Use trackpad for dragging” on, macOS holds back each tap to see if a drag is coming, and keeps holding whatever you dragged after your finger is gone.</p>
       <p>TouchSnap takes over tapping and does it the Windows Precision Touchpad way: a tap clicks when your finger lifts, tap-tap-drag drops the instant you lift, and two-finger tap right-clicks. Try every gesture on the pad, then switch to macOS and feel the wait.</p>
@@ -463,7 +458,6 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band finderband" id="finder">
   <div class="in split">
     <div>
-      <p class="kicker">Finder</p>
       <h2>A better right&#8209;click in Finder</h2>
       <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac, on external drives, and in upload and save windows.</p>
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
@@ -502,7 +496,6 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <section class="band" id="recorded">
   <div class="in">
-    <p class="kicker">Recorded on a MacBook</p>
     <h2>See it in the real app</h2>
     <p class="lead">No mock-ups here: real taps on a real trackpad, real files in Finder.</p>
     <div class="seg vtabs" role="tablist" aria-label="Recordings">
@@ -515,7 +508,6 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 
 <section class="band" id="settings">
   <div class="in">
-    <p class="kicker">The TouchSnap window</p>
     <h2>One job per page, with how to use it</h2>
     <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and TouchSnap (About &amp; Help). Tapping and Dragging let you adjust the timing and pick the long-drag key, and General can reset everything. Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
   </div>
@@ -530,9 +522,8 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   </div>
 </section>
 
-<section class="band" id="install" style="background:var(--soft)">
+<section class="band" id="install">
   <div class="in">
-    <p class="kicker">Get started</p>
     <h2>Up and running in a minute</h2>
     <ol class="steps">
       <li><h3>Download</h3>Unzip TouchSnap and move it to Applications, or run the Homebrew command above.</li>
@@ -797,5 +788,6 @@ showClip(tabs[0]);
 tabs.forEach((b,i)=>{b.tabIndex=i?-1:0;b.addEventListener('click',()=>showClip(b));b.addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d)return;e.preventDefault();const n=tabs[(i+d+tabs.length)%tabs.length];n.focus();showClip(n)})});
 }
 </script>
+<script src="ripple.js" defer></script>
 </body>
 </html>

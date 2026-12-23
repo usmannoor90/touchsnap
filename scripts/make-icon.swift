@@ -25,12 +25,12 @@ func vertical(_ path: CGPath, _ top: UInt32, _ bottom: UInt32) {
 func shadow(_ dx: CGFloat, _ dy: CGFloat, _ blur: CGFloat, _ a: CGFloat) {
     ctx.setShadow(offset: CGSize(width: dx, height: -dy), blur: blur, color: rgb(0, a))
 }
-let dark = 0x0d2e20 as UInt32
+let dark = 0x06291c as UInt32
 
 // Body on Apple's 824 pt icon grid, with a soft drop shadow and a faint inner edge.
 let body = CGPath(roundedRect: CGRect(x: 100, y: 100, width: 824, height: 824), cornerWidth: 185, cornerHeight: 185, transform: nil)
-ctx.saveGState(); shadow(0, 12, 28, 0.3); ctx.addPath(body); ctx.setFillColor(rgb(0x05201a)); ctx.fillPath(); ctx.restoreGState()
-vertical(body, 0x2d7352, 0x05201a)
+ctx.saveGState(); shadow(0, 12, 28, 0.3); ctx.addPath(body); ctx.setFillColor(rgb(0x04261a)); ctx.fillPath(); ctx.restoreGState()
+vertical(body, 0x0f7d52, 0x04261a)
 ctx.addPath(CGPath(roundedRect: CGRect(x: 102, y: 102, width: 820, height: 820), cornerWidth: 183, cornerHeight: 183, transform: nil))
 ctx.setStrokeColor(rgb(0xffffff, 0.16)); ctx.setLineWidth(4); ctx.strokePath()
 
