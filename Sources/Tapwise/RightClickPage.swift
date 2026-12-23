@@ -66,11 +66,14 @@ struct RightClickPage: View {
     @StateObject private var refused = Box(false)
     @StateObject private var place = Box(RCPlace.folder)
     @StateObject private var selected = Box<String?>(nil)
+    @StateObject private var hovered = Box<String?>(nil)
     @StateObject private var note = Box<String?>(nil)
     @StateObject private var newType = Box("")
     @StateObject private var typeError = Box(false)
     /// What the user is typing in each file-types box, by item id (saved parsed, shown as typed).
     @StateObject private var typesText = Box([String: String]())
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let openCheck = RCOpenCheck()
 
@@ -95,20 +98,16 @@ struct RightClickPage: View {
                             "Add your own apps from \u{201C}Add to this menu\u{201D}; pinned ones show on the main menu."]) {
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("TouchSnap in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
-                        Text("Adds handy items to the menu you get when you right-click in a Finder window on any drive, and in other apps\u{2019} upload and save windows.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
+                    RowText("TouchSnap in Finder\u{2019}s right-click menu", "Adds handy items to the menu you get when you right-click in a Finder window on any drive, and in other apps\u{2019} upload and save windows.")
                 }
-                .toggleStyle(.switch)
+                .greenSwitch()
                 if !registered.value {
                     Text("macOS can\u{2019}t see TouchSnap\u{2019}s Finder extension yet. Move TouchSnap to the Applications folder and open it from there.")
-                        .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
                 } else if refused.value {
                     HStack {
                         Text("macOS didn\u{2019}t turn it on. Switch TouchSnap on under Finder in System Settings, then come back here.")
-                            .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Open System Settings", action: openExtensionSettings)
                     }
@@ -155,7 +154,7 @@ struct RightClickPage: View {
             HStack(spacing: 6) {
                 ForEach([Color.red, .yellow, .green], id: \.self) { Circle().fill($0.opacity(0.75)).frame(width: 9, height: 9) }
                 Spacer()
-                Text("Documents").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                Text("Documents").font(.caption).foregroundStyle(Theme.quiet).lineLimit(1).fixedSize()
                 Spacer()
             }
             .padding(8)
@@ -167,12 +166,13 @@ struct RightClickPage: View {
             }
             .padding(14)
             Spacer(minLength: 0)
-            Text("Empty space")
-                .font(.caption).foregroundStyle(place.value == .empty ? Color.accentColor : .secondary)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            Button { pick(.empty) } label: { Text("Empty space")
+                .font(.caption).foregroundStyle(place.value == .empty ? Theme.green : Theme.quiet)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(10).contentShape(Rectangle()) }
+                .buttonStyle(.plain).accessibilityAddTraits(place.value == .empty ? .isSelected : [])
         }
         .frame(width: 180, height: 230)
-        .background(place.value == .empty ? Color.accentColor.opacity(0.10) : Color(nsColor: .textBackgroundColor))
+        .background(place.value == .empty ? Theme.green.opacity(0.12) : Color(nsColor: .textBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.15)))
         .contentShape(Rectangle())
@@ -183,18 +183,18 @@ struct RightClickPage: View {
 
     private func target(_ p: RCPlace, _ name: String, _ image: NSImage) -> some View {
         let on = place.value == p
-        return VStack(spacing: 4) {
+        return Button { pick(p) } label: { VStack(spacing: 4) {
             Image(nsImage: image).resizable().frame(width: 46, height: 46)
                 .padding(4)
                 .background(on ? Color.primary.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
             Text(name).font(.caption)
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background(on ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .background(on ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: 4))
                 .foregroundStyle(on ? Color.white : .primary)
         }
-        .contentShape(Rectangle())
-        .onTapGesture { pick(p) }
-        .accessibilityAddTraits(.isButton)
+        .contentShape(Rectangle()) }
+        .buttonStyle(PressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityLabel(p == .folder ? "A folder" : "A file")
     }
 
@@ -204,20 +204,20 @@ struct RightClickPage: View {
         let kinds = sampleKinds
         let m = settings.value.menu(at: place.value) { Self.openCheck.canOpen($0, kinds: kinds) }
         return VStack(alignment: .leading, spacing: 1) {
-            Text("Finder\u{2019}s own items\u{2026}").font(.callout).foregroundStyle(.tertiary)
+            Text("Finder\u{2019}s own items\u{2026}").font(.callout).foregroundStyle(Theme.quiet)
                 .padding(.horizontal, 8).padding(.vertical, 3)
             Divider().padding(.vertical, 3)
             if m.main.isEmpty && m.more.isEmpty {
-                Text("Nothing from TouchSnap here yet.").foregroundStyle(.secondary).padding(.horizontal, 8).padding(.vertical, 4)
+                Text("Nothing from TouchSnap here yet.").foregroundStyle(Theme.quiet).padding(.horizontal, 8).padding(.vertical, 4)
             }
             ForEach(m.main, id: \.id) { item in
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
             }
             HStack(spacing: 8) {
-                Image(systemName: RCAction.openIn.symbol).frame(width: 18)
+                Image(nsImage: rcTile(RCAction.openIn.symbol)).frame(width: 18)
                 Text("Open in")
                 Spacer()
-                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.quiet)
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .foregroundStyle(m.more.isEmpty ? .secondary : .primary)
@@ -240,12 +240,12 @@ struct RightClickPage: View {
             addAppMenu(shown: shown)
             restoreMenu(shown: shown)
             if let n = note.value {
-                Text(n).font(.caption).foregroundStyle(.orange).padding(.horizontal, 8).padding(.bottom, 4)
+                Text(n).font(.caption).foregroundStyle(Theme.amber).padding(.horizontal, 8).padding(.bottom, 4)
             }
         }
         .padding(5)
         .frame(minWidth: 250, maxWidth: 340)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
     }
@@ -253,36 +253,50 @@ struct RightClickPage: View {
     private func menuRow(_ item: RCItem, title: String, group: [String], indent: Bool) -> some View {
         let isSel = selected.value == item.id
         let i = group.firstIndex(of: item.id) ?? 0
+        // Quiet until pointed at or selected; always there for the keyboard and VoiceOver.
+        let showTools = isSel || hovered.value == item.id || needsPlainControls
         return HStack(spacing: 8) {
-            icon(item).frame(width: 18, height: 18)
-            Text(title).lineLimit(1)
-            if item == .action(.newFile) {
-                Image(systemName: "chevron.right").font(.caption)
+            Button { withAnimation(motion) { selected.value = isSel ? nil : item.id } } label: {
+                HStack(spacing: 8) {
+                    icon(item).frame(width: 18, height: 18)
+                    Text(title).lineLimit(1)
+                    if item == .action(.newFile) {
+                        Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
+                    }
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows its options").accessibilityAddTraits(isSel ? .isSelected : [])
             Spacer(minLength: 8)
-            if case .app(let app) = item {
-                Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
-                    .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
-                    .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
+            Group {
+                if case .app(let app) = item {
+                    Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
+                        .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
+                        .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
+                }
+                Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
+                    .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
+                Button { swap(group, i, i + 1) } label: { Image(systemName: "chevron.down") }
+                    .disabled(i == group.count - 1).help("Move down").accessibilityLabel("Move down")
+                Button { hide(item.id) } label: { Image(systemName: "xmark") }
+                    .help("Take off this menu").accessibilityLabel("Take \(title) off this menu")
             }
-            Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
-                .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
-            Button { swap(group, i, i + 1) } label: { Image(systemName: "chevron.down") }
-                .disabled(i == group.count - 1).help("Move down").accessibilityLabel("Move down")
-            Button { hide(item.id) } label: { Image(systemName: "xmark") }
-                .help("Take off this menu").accessibilityLabel("Take \(title) off this menu")
+            .frame(minWidth: 20, minHeight: 22).opacity(showTools ? 1 : 0)
+            .animation(.easeOut(duration: 0.12), value: showTools)
         }
         .buttonStyle(.borderless)
         .foregroundStyle(isSel ? Color.white : .primary)
         .padding(.leading, indent ? 30 : 8).padding(.trailing, 8).padding(.vertical, 4)
-        .background(isSel ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 5))
+        .background(isSel ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: 5))
         .contentShape(Rectangle())
-        .onTapGesture { selected.value = isSel ? nil : item.id }
+        .onHover { hovered.value = $0 ? item.id : hovered.value == item.id ? nil : hovered.value }
+        .onTapGesture { withAnimation(motion) { selected.value = isSel ? nil : item.id } }
     }
 
     @ViewBuilder private func icon(_ item: RCItem) -> some View {
         switch item {
-        case .action(let a): Image(systemName: a.symbol)
+        case .action(let a): Image(nsImage: rcTile(a.symbol)).resizable()
         case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable()
         }
     }
@@ -378,10 +392,10 @@ struct RightClickPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     icon(item).frame(width: 18, height: 18)
-                    Text(item.title).font(.headline)
+                    Text(item.title).fontWeight(.semibold)
                 }
                 if case .action(let a) = item, let h = Self.help[a] {
-                    Text(h).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(h).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                 }
                 if item == .action(.newFile) { newFileKinds }
                 if place.value == .file {
@@ -395,7 +409,7 @@ struct RightClickPage: View {
                             }), prompt: Text("All files"))
                             .labelsHidden().textFieldStyle(.roundedBorder).frame(maxWidth: 220)
                     }
-                    Text("Leave empty for every file, or list types like png, jpg.").font(.caption).foregroundStyle(.secondary)
+                    Text("Leave empty for every file, or list types like png, jpg.").font(.caption).foregroundStyle(Theme.quiet)
                 }
                 if case .app(let app) = item {
                     Toggle("Only where it can open the item", isOn: Binding(
@@ -404,7 +418,7 @@ struct RightClickPage: View {
                         .toggleStyle(.checkbox)
                         .help("Uses what macOS knows about the app. Terminals always show on folders.")
                     Text(FileManager.default.fileExists(atPath: app.path) ? app.path : "Not found: \(app.path)")
-                        .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                        .font(.caption).foregroundStyle(Theme.quiet).textSelection(.enabled)
                     Button("Remove \(app.name) from TouchSnap") {
                         update { $0.removeApp(app.id) }
                         selected.value = nil
@@ -413,7 +427,7 @@ struct RightClickPage: View {
             }
             .padding(.vertical, 4)
         } else {
-            Text("Click an item in the menu to see its options.").foregroundStyle(.secondary)
+            Text("Click an item in the menu to see its options.").foregroundStyle(Theme.quiet)
         }
     }
 
@@ -422,7 +436,7 @@ struct RightClickPage: View {
             customTypes
             ForEach(RCFileGroup.allCases, id: \.self) { g in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(g.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(g.title).font(.subheadline).foregroundStyle(Theme.quiet)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 3), alignment: .leading, spacing: 4) {
                         ForEach(g.types, id: \.self) { t in
                             Toggle(isOn: Binding(get: { !settings.value.hiddenFileTypes.contains(t) },
@@ -440,14 +454,14 @@ struct RightClickPage: View {
     /// The user's own New File types: chips to remove, a box to add.
     private var customTypes: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Your types").font(.subheadline).foregroundStyle(.secondary)
+            Text("Your types").font(.subheadline).foregroundStyle(Theme.quiet)
             if !settings.value.customFileTypes.isEmpty {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: 4), alignment: .leading, spacing: 6) {
                     ForEach(settings.value.customFileTypes, id: \.self) { e in
                         HStack(spacing: 4) {
                             Text("." + e).font(.callout.monospaced())
                             Button { update { $0.removeCustomType(e) } } label: { Image(systemName: "xmark.circle.fill") }
-                                .buttonStyle(.borderless).foregroundStyle(.secondary)
+                                .buttonStyle(.borderless).foregroundStyle(Theme.quiet)
                                 .help("Remove .\(e)").accessibilityLabel("Remove .\(e)")
                         }
                         .padding(.horizontal, 8).padding(.vertical, 3)
@@ -464,7 +478,7 @@ struct RightClickPage: View {
             }
             if typeError.value {
                 Text("Type one extension, like yaml or json. Letters and numbers only, not one New File already has.")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
             }
             Divider().padding(.vertical, 2)
         }
@@ -484,8 +498,11 @@ struct RightClickPage: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private var motion: Animation { Theme.motion(reduced: reduceMotion) }
+
     private func update(_ change: (inout RCSettings) -> Void) {
-        change(&settings.value)
+        // Rows slide to their new place.
+        withAnimation(motion) { change(&settings.value) }
         RCStore.save(settings.value)
     }
 
@@ -583,7 +600,7 @@ struct KeysPage: View {
                             "Press Delete to go back, like the back button.",
                             "Renaming, the search box and \u{2318}Delete (Move to Trash) work as usual."]) {
             Section {
-                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+                FeatureCard(Prefs.system[0]) { FinderKeysDemo() }
             }
         }
     }
@@ -602,42 +619,20 @@ struct CutPastePage: View {
     }
 }
 
-/// Return opens, Delete goes back: the two keys, drawn as keycaps.
-struct FinderKeysDemo: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            keyRow("\u{23CE}", "Return", "opens")
-            keyRow("\u{232B}", "Delete", "goes back")
-        }
-        .frame(width: 180)
-    }
-
-    private func keyRow(_ glyph: String, _ name: String, _ action: String) -> some View {
-        HStack(spacing: 8) {
-            Text("\(glyph) \(name)")
-                .font(.system(.body, design: .rounded).bold())
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.15)))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.4)))
-            Text(action).foregroundStyle(.secondary)
-        }
-    }
-}
-
 /// Cut and Paste: the keys, the pill, and what is cut right now.
 struct CutSection: View {
     @ObservedObject private var board = CutBoard.shared
 
     var body: some View {
         Section {
-            FeatureRow(Prefs.cut[0]) { EmptyView() }
-            FeatureRow(Prefs.cut[1]) { EmptyView() }
-            FeatureRow(Prefs.cut[2]) { EmptyView() }
+            FeatureCard(Prefs.cut[0]) { FinderKeysDemo(kind: .cutPaste) }
+            FeatureRow(Prefs.cut[1])
+            FeatureRow(Prefs.cut[2])
             HStack(spacing: 10) {
                 Image(systemName: board.items.isEmpty ? "scissors" : "scissors.circle.fill")
-                    .foregroundStyle(board.items.isEmpty ? Color.secondary : Color.orange)
+                    .foregroundStyle(board.items.isEmpty ? Theme.quiet : Theme.amber)
                 if board.items.isEmpty {
-                    Text("Nothing is cut right now.").foregroundStyle(.secondary)
+                    Text("Nothing is cut right now.").foregroundStyle(Theme.quiet)
                 } else {
                     let names = board.items.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
                     Text("Cut: \(names)\(board.items.count > 3 ? " and \(board.items.count - 3) more" : "")")
@@ -649,7 +644,7 @@ struct CutSection: View {
             .padding(.vertical, 2)
         } footer: {
             Text("Nothing is ever replaced without Finder asking you first. The \u{00D7} on one file in the pill leaves just that file where it is.")
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -35,7 +35,7 @@ export default function mountIcon3D(canvas) {
   const BODY_D = 0.34, BEV = 0.09;
   const bodyGeo = new THREE.ExtrudeGeometry(roundedRect(2.2, 2.2, 0.52), { depth: BODY_D, bevelEnabled: true, bevelThickness: BEV, bevelSize: BEV, bevelSegments: 8, curveSegments: 32 });
   bodyGeo.translate(0, 0, -BODY_D);
-  const body = new THREE.Mesh(bodyGeo, new THREE.MeshPhysicalMaterial({ color: 0x0e3a28, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12 }));
+  const body = new THREE.Mesh(bodyGeo, new THREE.MeshPhysicalMaterial({ color: 0x0a5439, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12 }));
   body.receiveShadow = true; icon.add(body);
   const FACE = BEV;
 
@@ -47,7 +47,7 @@ export default function mountIcon3D(canvas) {
   const PAD_TOP = 0.09, contact = new THREE.Vector3(0, 0.02, PAD_TOP);
 
   // Click rays: three short strokes fanning up from the fingertip.
-  const markMat = new THREE.MeshPhysicalMaterial({ color: 0x0d2e20, roughness: 0.4, clearcoat: 0.6 });
+  const markMat = new THREE.MeshPhysicalMaterial({ color: 0x06291c, roughness: 0.4, clearcoat: 0.6 });
   const marks = [];
   for (const deg of [45, 90, 135]) {
     const a = deg * Math.PI / 180, out = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
@@ -66,7 +66,7 @@ export default function mountIcon3D(canvas) {
   const handGeo = o => new THREE.ExtrudeGeometry(handShape, { depth: 0.05, bevelEnabled: true, bevelThickness: o, bevelSize: o, bevelSegments: 6, curveSegments: 24 });
   const pointer = new THREE.Group(); pointer.position.set(contact.x, contact.y, contact.z + 0.3); pad.add(pointer);
   const face = new THREE.Mesh(handGeo(0.012), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.2, clearcoat: 1 }));
-  const rim = new THREE.Mesh(handGeo(0.028), new THREE.MeshPhysicalMaterial({ color: 0x0d2e20, roughness: 0.35, clearcoat: 0.5 }));
+  const rim = new THREE.Mesh(handGeo(0.028), new THREE.MeshPhysicalMaterial({ color: 0x06291c, roughness: 0.35, clearcoat: 0.5 }));
   face.position.z = 0.022; face.castShadow = rim.castShadow = true; pointer.add(rim, face);
   // knuckle creases between the folded fingers
   for (const x of [11.3, 13.8]) {
@@ -81,7 +81,7 @@ export default function mountIcon3D(canvas) {
   const flash = new THREE.PointLight(0xfff1cc, 0, 2.5); flash.position.set(contact.x, contact.y, contact.z + 0.35); pad.add(flash);
   // Tap ripples: two thin rings that spread across the pad from the fingertip and fade, so each tap is visible.
   const ripples = [0, 0.12].map(delay => {
-    const r = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.085, 72), new THREE.MeshBasicMaterial({ color: 0x0d2e20, transparent: true, opacity: 0, depthWrite: false }));
+    const r = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.085, 72), new THREE.MeshBasicMaterial({ color: 0x06291c, transparent: true, opacity: 0, depthWrite: false }));
     r.position.set(contact.x, contact.y, contact.z + 0.004); pad.add(r); return { r, delay };
   });
 

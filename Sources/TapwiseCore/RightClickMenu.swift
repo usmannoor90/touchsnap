@@ -49,11 +49,11 @@ public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, 
         case .action(let a):
             let i = NSMenuItem(title: a.title, action: selectors[a], keyEquivalent: "")
             i.target = target
-            i.image = NSImage(systemSymbolName: a.symbol, accessibilityDescription: nil)
+            i.image = rcTile(a.symbol)
             if a == .paste, cutCount > 1 { i.title = "Paste \(cutCount) Items Here" }
             if a == .hiddenFiles {
                 i.title = rcHiddenFilesTitle(showing: showingHidden)
-                i.image = NSImage(systemSymbolName: showingHidden ? "eye.slash" : "eye", accessibilityDescription: nil)
+                i.image = rcTile(showingHidden ? "eye.slash" : "eye")
             }
             if a == .newFile {
                 guard let sub = newFileMenu(settings, target) else { continue }
@@ -67,7 +67,7 @@ public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, 
     }
     if settings.enabled, !tooMany, !more.isEmpty || settings.showChooseApp {
         let i = NSMenuItem(title: "Open in", action: nil, keyEquivalent: "")
-        i.image = NSImage(systemSymbolName: RCAction.openIn.symbol, accessibilityDescription: nil)
+        i.image = rcTile(RCAction.openIn.symbol)
         let sub = NSMenu(title: "")
         for app in more { sub.addItem(appItem(app, title: app.name, settings, target)) }
         if settings.showChooseApp {
@@ -102,6 +102,35 @@ private func icon(_ path: String) -> NSImage {
     return i
 }
 
+private var tiles: [String: NSImage] = [:]
+
+/// TouchSnap's own icon for a menu item: a white symbol on a green tile, the size of the app icons beside it.
+/// A finished picture, not a template: Finder copies menu items across processes and loses that flag,
+/// which drew plain symbols black on a dark menu.
+public func rcTile(_ symbol: String) -> NSImage {
+    if let i = tiles[symbol] { return i }
+    let side = 16.0, scale = 4.0  // sharp on every screen
+    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale), bitsPerSample: 8,
+                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+    rep.size = NSSize(width: side, height: side)
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    // Theme.fill's greens, top to bottom.
+    NSGradient(starting: NSColor(srgbRed: 0.09, green: 0.55, blue: 0.37, alpha: 1), ending: NSColor(srgbRed: 0.04, green: 0.42, blue: 0.27, alpha: 1))!
+        .draw(in: NSBezierPath(roundedRect: NSRect(x: 1, y: 1, width: side - 2, height: side - 2), xRadius: 3.5, yRadius: 3.5), angle: -90)
+    let look = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold).applying(.init(paletteColors: [.white]))
+    if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
+        let fit = min(1, 11 / max(glyph.size.width, glyph.size.height))
+        let w = glyph.size.width * fit, h = glyph.size.height * fit
+        glyph.draw(in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+    }
+    NSGraphicsContext.restoreGraphicsState()
+    let image = NSImage(size: rep.size)
+    image.addRepresentation(rep)
+    tiles[symbol] = image
+    return image
+}
+
 /// New File tags from here on are the user's own types, by position.
 private let customTag = 1000
 
@@ -117,7 +146,7 @@ private func newFileMenu(_ settings: RCSettings, _ target: RCMenuHandler?) -> NS
     func type(_ title: String, _ symbol: String, _ tag: Int) {
         let i = NSMenuItem(title: title, action: #selector(RCMenuHandler.newFile(_:)), keyEquivalent: "")
         i.target = target
-        i.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        i.image = rcTile(symbol)
         i.tag = tag  // Finder copies menu items across processes: only the tag survives.
         sub.addItem(i)
     }

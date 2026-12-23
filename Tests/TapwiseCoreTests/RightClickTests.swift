@@ -498,6 +498,8 @@ private final class Handler: NSObject, RCMenuHandler {
         let yml = items.first { $0.title == "YML File (.yml)" }
         #expect(yml.flatMap { rcNewFileOption(tag: $0.tag, s) } == "ext:yml")
         #expect(rcNewFileOption(tag: 999, s) == nil)
+        // Finder copies the menu and loses the template flag: every icon must be a finished picture.
+        #expect(items.compactMap(\.image).count > 5 && items.compactMap(\.image).allSatisfy { !$0.isTemplate })
     }
 
     @MainActor @Test func leavesOutWhatCantBeSentForTooManyItems() {

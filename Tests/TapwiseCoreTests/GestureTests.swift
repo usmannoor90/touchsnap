@@ -141,6 +141,18 @@ extension Engine_ {
         @Test func tapRightAfterScrollIgnored() {
             #expect(run { f, g in f.frames(g, 2, 0.4, travel: 0.2); f.gap(0.1); f.frames(g, 1, 0.08) } == [])
         }
+        /// The ripple needs each gesture once, where the pointer is; a scroll is none.
+        @Test func gesturesAreReported() {
+            var seen: [GestureKind] = [], at: CGPoint?
+            onGesture = { seen.append($0); at = $1 }
+            defer { onGesture = nil }
+            _ = run { f, g in
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.08); f.gap(1)
+                f.frames(g, 2, 0.4, travel: 0.2); f.gap(1); f.frames(g, 2, 0.08)
+            }
+            #expect(seen == [.click, .doubleClick, .rightClick] && at == CGPoint(x: 100, y: 100))
+            #expect(!Features().tapRipple, "off until the user asks for it")
+        }
         @Test func physicalClickNotDoubled() { #expect(run { f, g in f.btn = true; f.frames(g, 1, 0.1) } == []) }
         // Sizes recorded on a MacBook trackpad: fingertip taps size 0.5-1.3 and
         // density 1.15-1.5; a palm size 1.6-10.5 (density ~2); a palm's faint edge

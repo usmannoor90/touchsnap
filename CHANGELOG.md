@@ -3,6 +3,34 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.16.0] - 2026-12-23
+### Changed
+- A new look in the icon's green and cream, for light and dark mode, with Liquid Glass on macOS 26 and later. The app no longer follows the Mac's accent color.
+- Each settings page starts with its controls. The how-to steps moved behind the ? by the title, and finished setup takes one line on General.
+- The menu bar menu shows the status on a green card with a Pause button, and the quick switches as tiles. With Full Keyboard Access or VoiceOver on, they stay plain menu items.
+- Try It shows what TouchSnap saw next to the board.
+- In Right-Click Menu, an item's arrows and × show when you point at it or select it.
+- The pill opens and closes without the bounce.
+- Demos show the gesture and what the Mac does with it, side by side. They play twice, then rest; point at one to play it again. Keys and Cut & Paste have demos too.
+- Shorter explanations, and "Raise double-click speed" is now "More time for double-clicks".
+- A fresher green: livelier in light and dark, on mint-white pages, with cream kept for the trackpad. The app icon matches.
+- The status card is green glass that ripples when you tap.
+- The menu explains the switch you point at, and says what changed when you click one. Start at login no longer closes the menu.
+- The website has the same green glass, and ripples wherever you click or tap.
+- A ring spreads on the Try It board where you tapped.
+- Each gesture has its own ripple in the green glass: a tap spreads out, a double-tap sends two, a two-finger tap makes two that cross, and a drop closes in.
+- The light in the glass follows your day: warm in the morning, bright at noon, amber in the evening, moonlit at night. The website does the same.
+- New Tap Ripple page: show a ripple wherever you tap on the Mac, your way. Pick from eight colors, a new color with every tap or any color of your own; eight animations, from water, prism and aurora, drawn by the graphics chip at your screen's full refresh rate, to rings, glass drop, spark, bubbles and glow; and its size, speed, thickness and strength. It is off at first, with a pad to try it.
+
+### Fixed
+- A tap on some parts of TouchSnap's own window could crash it.
+- TouchSnap's icons in Finder's right-click menu were black and hard to see in dark mode. They are now green tiles that match the app.
+- Help text has more contrast, and follows Increase Contrast.
+- Switches in the menu say On or Off, and the status has its own symbol, so nothing depends on color alone.
+- The pill's small buttons are easier to hit.
+- The Right-Click Menu page's sample window and menu items work from the keyboard and VoiceOver.
+- VoiceOver says what TouchSnap saw on the Try It board.
+
 ## [2.15.0] - 2026-12-23
 ### Added
 - The website has a help page on opening files with Return and going back with Delete in Finder.

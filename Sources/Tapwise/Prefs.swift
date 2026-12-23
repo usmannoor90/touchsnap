@@ -7,47 +7,57 @@ let repoURL = "https://github.com/usmannoor90/touchsnap"
 
 /// One user-facing switch, shared by the menu and the window.
 struct Toggle_ {
-    let key: String, title: String, detail: String, symbol: String
+    let key: String, title: String
+    let short: String  // on the menu's tiles
+    let detail: String, symbol: String
     let path: WritableKeyPath<Features, Bool>
 }
 
 enum Prefs {
     static let gestures = [
-        Toggle_(key: "tapToClick", title: "Tap to click", detail: "A light one-finger tap clicks instantly, with no macOS delay.",
+        Toggle_(key: "tapToClick", title: "Tap to click", short: "Tap to click",
+                detail: "One light tap clicks at once. No pressing, no delay.",
                 symbol: "hand.tap", path: \.tapToClick),
-        Toggle_(key: "multiTap", title: "Double and triple tap",
-                detail: "Two or three quick taps on the same spot double-click (open a folder, select a word) or triple-click (select a line).",
+        Toggle_(key: "multiTap", title: "Double and triple tap", short: "Double tap",
+                detail: "Two taps open a folder or select a word. Three select a line.",
                 symbol: "hand.tap.fill", path: \.multiTap),
-        Toggle_(key: "tapDrag", title: "Tap, tap and drag",
-                detail: "Tap, put your finger straight back down and slide. The item drops the moment you lift. Tapping something and moving the cursor later never drags it.",
+        Toggle_(key: "tapDrag", title: "Tap, tap and drag", short: "Tap and drag",
+                detail: "Tap, put your finger straight back down and slide. The item drops the moment you lift.",
                 symbol: "hand.draw", path: \.tapDrag),
-        Toggle_(key: "rightClick", title: "Two-finger tap to right-click",
-                detail: "Tap with two fingers to open the context menu. Ignored at the end of a scroll.",
+        Toggle_(key: "rightClick", title: "Two-finger tap to right-click", short: "Right-click",
+                detail: "Tap with two fingers to open the menu. Ignored at the end of a scroll.",
                 symbol: "hand.point.up.left.and.text", path: \.rightClick),
     ]
     static let system = [
-        Toggle_(key: "finderKeys", title: "Finder: Return opens, Delete goes back",
-                detail: "Like Windows Explorer. Renaming, the search box and \u{2318}Delete (Move to Trash) still work as usual.",
+        Toggle_(key: "finderKeys", title: "Return opens, Delete goes back", short: "Return, Delete",
+                detail: "As in Windows Explorer. Renaming, search and \u{2318}Delete still work as usual.",
                 symbol: "folder", path: \.finderKeys),
-        Toggle_(key: "raiseDoubleClick", title: "Raise double-click speed to 0.5 s",
-                detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on. Turning it off later keeps the 0.5 s; change it in System Settings.",
+        Toggle_(key: "raiseDoubleClick", title: "More time for double-clicks", short: "Easy double-click",
+                detail: "Finder then accepts double-taps up to 0.5 s apart. Restart Finder once after turning it on. Turning it off keeps the 0.5 s; change that in System Settings.",
                 symbol: "cursorarrow.click.2", path: \.raiseDoubleClick),
     ]
     static let cut = [
-        Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files in Finder",
-                detail: "\u{2318}X cuts the selected files and \u{2318}V moves them into the folder you\u{2019}re in. Finder does the move, so \u{2318}Z undoes it. While you rename a file or search, \u{2318}X and \u{2318}V cut and paste text as usual.",
+        Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files", short: "\u{2318}X and \u{2318}V",
+                detail: "Finder does the move, so \u{2318}Z undoes it. In text, both keys work as usual.",
                 symbol: "scissors", path: \.finderCut),
-        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen",
-                detail: "A small pill under the notch names what\u{2019}s waiting to be pasted. Its \u{00D7} cancels the cut. Cut files also get a scissors badge in Finder.",
+        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen", short: "Cut pill",
+                detail: "A small pill under the notch lists the files waiting to be pasted. Its \u{00D7} cancels the cut.",
                 symbol: "rectangle.topthird.inset.filled", path: \.cutPill),
-        Toggle_(key: "cutPillFull", title: "Open the pill full size",
-                detail: "Turn off to start it small, showing just how many items are cut, so it hides less of the window below. Click the small pill or its arrow to see every file, and the arrow again to make it small.",
+        Toggle_(key: "cutPillFull", title: "Open the pill full size", short: "Full-size pill",
+                detail: "Off: it starts small, showing only how many items are cut. Its arrow switches between the two.",
                 symbol: "arrow.up.left.and.arrow.down.right", path: \.cutPillFull),
     ]
-    static let all = gestures + system + cut
+    static let ripple = Toggle_(key: "tapRipple", title: "Show a ripple where you tap", short: "Tap ripple",
+                                detail: "It spreads from the pointer in any app. A two-finger tap makes two.",
+                                symbol: "dot.radiowaves.left.and.right", path: \.tapRipple)
+    static let all = gestures + system + cut + [ripple]
+    /// The menu's tiles, by heading; the pill's switches stay on its page.
+    static let trackpadTiles = gestures, finderTiles = [system[0], cut[0]], macTiles = [system[1]]
+    static let quick = trackpadTiles + finderTiles + macTiles
 
     static func load() {
-        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey, Updater.dailyKey]).map { ($0, true) }))
+        let standard = Features()
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, standard[keyPath: $0.path]) } + [(menuIconKey, true), (Updater.dailyKey, true)]))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
     }
@@ -55,6 +65,17 @@ enum Prefs {
     static func set(_ c: Choice, _ value: Double) {
         UserDefaults.standard.set(value, forKey: c.key)
         c.apply(value)
+        if Choice.ripple.contains(where: { $0.key == c.key }) { TapRipple.shared.preview() }
+    }
+
+    /// The user's own ripple color, 0xRRGGBB.
+    static var ownRippleColor: Int {
+        get { UserDefaults.standard.object(forKey: "rippleOwnColor") as? Int ?? 0xE0457B }
+        set { UserDefaults.standard.set(newValue, forKey: "rippleOwnColor") }
+    }
+    static func resetRipple() {
+        for c in Choice.ripple { UserDefaults.standard.removeObject(forKey: c.key); c.apply(nil) }
+        TapRipple.shared.preview()
     }
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
@@ -82,18 +103,25 @@ enum Prefs {
         (NSApp.delegate as? AppDelegate)?.updateIcon()
     }
 
-    static func setStartAtLogin(_ on: Bool) {
+    /// `closeMenu`: an alert or System Settings can’t show over an open menu.
+    static func setStartAtLogin(_ on: Bool, closeMenu: () -> Void = {}) {
         let service = SMAppService.mainApp
         do {
             if on { try service.register() } else { try service.unregister() }
         } catch {
-            NSApp.activate(ignoringOtherApps: true)
-            let alert = NSAlert()
-            alert.messageText = "Couldn't change Start at Login"
-            alert.informativeText = "\(error.localizedDescription)\n\nMove TouchSnap to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
-            alert.runModal()
+            closeMenu()
+            DispatchQueue.main.async {
+                NSApp.activate(ignoringOtherApps: true)
+                let alert = NSAlert()
+                alert.messageText = "Couldn't change Start at Login"
+                alert.informativeText = "\(error.localizedDescription)\n\nMove TouchSnap to the Applications folder and try again, or add it in System Settings \u{203A} General \u{203A} Login Items."
+                alert.runModal()
+            }
         }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        if service.status == .requiresApproval {
+            closeMenu()
+            SMAppService.openSystemSettingsLoginItems()
+        }
     }
 
     static var startAtLogin: Bool { SMAppService.mainApp.status == .enabled }
@@ -153,10 +181,10 @@ struct StatusInfo {
                              color: .systemOrange)
             }
             guard let last = engine.lastGesture else {
-                return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
+                return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: Theme.nsGreen)
             }
             return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} last: \(name(last.kind)) \(ago(last.secondsAgo))",
-                         color: .systemGreen)
+                         color: Theme.nsGreen)
         }
     }
 
@@ -166,6 +194,11 @@ struct StatusInfo {
     static var needsAttention: Bool {
         let s = Engine.shared.status
         return s == .otherCopyRunning || s == .noTrackpad || s == .unsupported || !SetupCheck.allGood || Engine.shared.finderKeysPaused
+    }
+
+    /// The state as a shape, so it never depends on color alone.
+    static var symbol: String {
+        Engine.shared.paused ? "pause.circle.fill" : needsAttention ? "exclamationmark.triangle.fill" : "checkmark.circle.fill"
     }
 
     private static func name(_ kind: GestureKind) -> String {

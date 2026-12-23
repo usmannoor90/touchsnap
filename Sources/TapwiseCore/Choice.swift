@@ -36,7 +36,26 @@ public struct Choice {
         symbol: "arrow.left.and.right",
         options: [("Off", 0), ("fn (\u{1F310})", flag(.maskSecondaryFn)), ("\u{21E7} Shift", flag(.maskShift)),
                   ("\u{2325} Option", flag(.maskAlternate)), ("\u{2318} Command", flag(.maskCommand))], path: \.keepDragKey)
-    public static let all = [doubleTap, typing, dragTiming, keepDragKey]
+    public static let rippleColor = Choice(
+        key: "rippleColor", title: "Color", detail: "", symbol: "paintpalette",
+        options: RippleColor.allCases.map { ($0.title, Double($0.rawValue)) }, path: \.rippleColor)
+    public static let rippleStyle = Choice(
+        key: "rippleStyle", title: "Animation", detail: "What spreads from the pointer.", symbol: "circle.circle",
+        options: [("Water", 0), ("Prism", 1), ("Aurora", 2), ("Rings", 3), ("Glass drop", 4), ("Spark", 5), ("Bubbles", 6), ("Glow", 7)], path: \.rippleStyle)
+    public static let rippleSize = Choice(
+        key: "rippleSize", title: "Size", detail: "How far it spreads.", symbol: "arrow.up.left.and.arrow.down.right",
+        options: [("Small", 38), ("Medium", 60), ("Large", 92)], path: \.rippleSize)
+    public static let rippleTime = Choice(
+        key: "rippleTime", title: "Speed", detail: "How long it stays. Your tap always clicks at once.", symbol: "timer",
+        options: [("Quick", 0.5), ("Normal", 0.85), ("Calm", 1.4)], path: \.rippleTime)
+    public static let rippleWidth = Choice(
+        key: "rippleWidth", title: "Thickness", detail: "Of its lines and bubbles.", symbol: "lineweight",
+        options: [("Thin", 0.55), ("Normal", 1), ("Bold", 1.8)], path: \.rippleWidth)
+    public static let rippleStrength = Choice(
+        key: "rippleStrength", title: "Strength", detail: "Soft lets what\u{2019}s behind show through.", symbol: "circle.lefthalf.filled",
+        options: [("Soft", 0.45), ("Medium", 0.7), ("Full", 1)], path: \.rippleStrength)
+    public static let ripple = [rippleColor, rippleStyle, rippleSize, rippleTime, rippleWidth, rippleStrength]
+    public static let all = [doubleTap, typing, dragTiming, keepDragKey] + ripple
 
     private static func flag(_ f: CGEventFlags) -> Double { Double(f.rawValue) }
 }

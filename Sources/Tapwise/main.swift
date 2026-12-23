@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Self.retireOldCopy()
         Self.finishLoginMove()
         Prefs.load()
+        if features.tapRipple { RippleGPU.prepare() }
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false
@@ -26,6 +27,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.beforeExit = { RightClickActions.shared.finishMoves() }
+        onGesture = { kind, p in
+            guard features.tapRipple else { return }
+            DispatchQueue.main.async { TapRipple.shared.show(kind, at: p) }
+        }
         engine.start()
         // killall sends SIGTERM, which skips applicationWillTerminate: let go of a
         // tap-drag's mouse button first, or it would stay down after we're gone.
@@ -138,6 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             w.setContentSize(NSSize(width: 820, height: 640))
             w.isReleasedWhenClosed = false
+            w.titleVisibility = .hidden  // each page shows its own; the Window menu and VoiceOver still read it
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) {
                 [weak self] _ in
                 self?.window = nil  // frees the SwiftUI views and their animations
@@ -159,8 +165,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         actions.removeAll()
+        // Arrow keys and VoiceOver can't step through the tiles: they get plain items below.
+        let plain = needsPlainControls
         let header = NSMenuItem()
-        header.view = headerView(StatusInfo.current)
+        if plain {
+            header.view = headerView(StatusInfo.current)
+        } else {
+            let panel = NSHostingView(rootView: MenuPanel { [weak menu] in menu?.cancelTracking() }.tint(Theme.green))
+            panel.frame.size = panel.fittingSize
+            header.view = panel
+        }
         menu.addItem(header)
 
         var fixes: [NSMenuItem] = []
@@ -196,24 +210,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(openItem)
         menu.addItem(item("Try Your Gestures\u{2026}", nil, "sparkles") { [weak self] in self?.open(.tryIt) })
 
-        menu.addItem(.separator())
-        menu.addItem(sectionHeader("Quick Switches"))
-        for t in Prefs.all where !t.key.hasPrefix("cutPill") {
-            let it = item(t.title, nil, t.symbol) { Prefs.set(t, !UserDefaults.standard.bool(forKey: t.key)) }
-            it.state = UserDefaults.standard.bool(forKey: t.key) ? .on : .off
-            it.isEnabled = !engine.paused
-            menu.addItem(it)
-        }
+        if plain {
+            menu.addItem(.separator())
+            menu.addItem(sectionHeader("Quick Switches"))
+            for t in Prefs.quick {
+                let it = item(t.title, nil, t.symbol) { Prefs.set(t, !UserDefaults.standard.bool(forKey: t.key)) }
+                it.state = UserDefaults.standard.bool(forKey: t.key) ? .on : .off
+                it.isEnabled = !engine.paused
+                menu.addItem(it)
+            }
 
-        menu.addItem(.separator())
-        menu.addItem(item(engine.paused ? "Resume TouchSnap" : "Pause TouchSnap", nil,
-                          engine.paused ? "play.circle" : "pause.circle") { [weak self] in
-            self?.engine.paused.toggle()
-            self?.updateIcon()
-        })
-        let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
-        login.state = Prefs.startAtLogin ? .on : .off
-        menu.addItem(login)
+            menu.addItem(.separator())
+            menu.addItem(item(engine.paused ? "Resume TouchSnap" : "Pause TouchSnap", nil,
+                              engine.paused ? "play.circle" : "pause.circle") { [weak self] in
+                self?.engine.paused.toggle()
+                self?.updateIcon()
+            })
+            let login = item("Start at Login", nil, "power") { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
+            login.state = Prefs.startAtLogin ? .on : .off
+            menu.addItem(login)
+        }
         menu.addItem(item("About TouchSnap", nil, "info.circle") { [weak self] in self?.open(.about) })
         menu.addItem(.separator())
         let quit = item("Quit TouchSnap", nil, nil) { NSApp.terminate(nil) }
@@ -221,15 +237,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(quit)
     }
 
-    /// Status block at the top: colored dot, headline, one line of detail.
+    /// Status block at the top: a hand on a disc in the status color, headline, one line of detail.
     private func headerView(_ s: StatusInfo) -> NSView {
-        let dot = NSView()
-        dot.wantsLayer = true
-        dot.layer?.backgroundColor = s.color.cgColor
-        dot.layer?.cornerRadius = 5
-        dot.translatesAutoresizingMaskIntoConstraints = false
-        NSLayoutConstraint.activate([dot.widthAnchor.constraint(equalToConstant: 10),
-                                     dot.heightAnchor.constraint(equalToConstant: 10)])
+        let disc = NSView()
+        disc.wantsLayer = true
+        NSApp.effectiveAppearance.performAsCurrentDrawingAppearance { disc.layer?.backgroundColor = s.color.cgColor }
+        disc.layer?.cornerRadius = 15
+        let hand = NSImageView(image: NSImage(systemSymbolName: engine.paused ? "hand.raised.slash" : "hand.tap", accessibilityDescription: nil) ?? NSImage())
+        hand.symbolConfiguration = .init(pointSize: 15, weight: .medium)
+        hand.contentTintColor = .white
+        disc.addSubview(hand)
+        for v in [disc, hand] { v.translatesAutoresizingMaskIntoConstraints = false }
+        NSLayoutConstraint.activate([disc.widthAnchor.constraint(equalToConstant: 30), disc.heightAnchor.constraint(equalToConstant: 30),
+                                     hand.centerXAnchor.constraint(equalTo: disc.centerXAnchor),
+                                     hand.centerYAnchor.constraint(equalTo: disc.centerYAnchor)])
         let title = NSTextField(labelWithString: s.title)
         title.font = .boldSystemFont(ofSize: NSFont.systemFontSize)
         let detail = NSTextField(labelWithString: s.detail)
@@ -239,9 +260,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         text.orientation = .vertical
         text.alignment = .leading
         text.spacing = 2
-        let row = NSStackView(views: [dot, text])
+        let row = NSStackView(views: [disc, text])
         row.alignment = .centerY
-        row.spacing = 8
+        row.spacing = 10
         row.edgeInsets = NSEdgeInsets(top: 6, left: 14, bottom: 6, right: 14)
         row.frame.size = NSSize(width: max(row.fittingSize.width, 300), height: row.fittingSize.height)
         return row

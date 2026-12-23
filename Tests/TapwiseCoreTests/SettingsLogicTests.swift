@@ -29,4 +29,15 @@ struct SettingsLogicTests {
         #expect(setupIssues(granted: false, macTapToClickOn: true, macDraggingOn: true) == [.accessibility, .macTapToClick, .macDragging])
         #expect(setupIssues(granted: true, macTapToClickOn: false, macDraggingOn: true) == [.macDragging])
     }
+
+    /// Every ripple color keeps its light, middle and dark shades apart, so it shows on any background.
+    @Test func rippleColorsKeepTheirDepth() {
+        #expect(RippleColor.green.tint(0x0B7148) == 0x0B7148 && RippleColor.ocean.tint(0x0B7148) == 0x0D61A8)
+        for own in [0xFF0000, 0x0000FF, 0xFFFF00, 0x000000, 0xFFFFFF, 0x808080, 0xE0457B] {
+            for c in RippleColor.allCases {
+                let l = [0x054A2D, 0x1F9A68, 0xA5F3CB].map { OKLCH(c.tint($0, own: own)).l }
+                #expect(l[0] < 0.42 && (0.5...0.7).contains(l[1]) && l[2] > 0.85, "\(c.title) \(String(own, radix: 16)) \(l)")
+            }
+        }
+    }
 }
