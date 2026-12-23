@@ -22,6 +22,7 @@ Use it once per screen and keep everything around it quiet.
 - **Before macOS 26:** the same layout with plain materials and standard buttons.
 - **Motion:** one spring without bounce, because everything here starts with a click or a key. Reduce Motion gets a short fade or a still picture.
 - **Menu:** a status card, one line that explains the tile under the pointer and says what a click changed, and solid tiles on the menu's own glass. The keyboard and VoiceOver get plain items.
+- **Finder's right-click menu:** white symbols on green tiles (`rcTile`), beside the apps' own icons. Finished pictures, because Finder draws plain symbols black.
 - **Demos:** the hand on the left, what the Mac does on the right. Play twice, then rest on the result.
 - **Reading:** text is at least 4.5:1 (`Theme.quiet` for help text, not `.secondary`), and state is never color alone.
 - **Pill:** black, so it joins the notch.

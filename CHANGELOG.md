@@ -20,6 +20,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - A ring spreads on the Try It board where you tapped.
 
 ### Fixed
+- TouchSnap's icons in Finder's right-click menu were black and hard to see in dark mode. They are now green tiles that match the app.
 - Help text has more contrast, and follows Increase Contrast.
 - Switches in the menu say On or Off, and the status has its own symbol, so nothing depends on color alone.
 - The pill's small buttons are easier to hit.

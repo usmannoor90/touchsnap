@@ -214,7 +214,7 @@ struct RightClickPage: View {
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
             }
             HStack(spacing: 8) {
-                Image(systemName: RCAction.openIn.symbol).frame(width: 18)
+                Image(nsImage: rcTile(RCAction.openIn.symbol)).frame(width: 18)
                 Text("Open in")
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.quiet)
@@ -296,7 +296,7 @@ struct RightClickPage: View {
 
     @ViewBuilder private func icon(_ item: RCItem) -> some View {
         switch item {
-        case .action(let a): Image(systemName: a.symbol)
+        case .action(let a): Image(nsImage: rcTile(a.symbol)).resizable()
         case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable()
         }
     }
