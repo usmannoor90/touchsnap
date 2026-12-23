@@ -18,6 +18,7 @@ extension SettingsPage: Identifiable {
         case .tapping: return "hand.tap"
         case .dragging: return "hand.draw"
         case .rightClick: return "cursorarrow.click.2"
+        case .ripple: return "circle.circle"
         case .tryIt: return "sparkles"
         case .keys: return "keyboard"
         case .cutPaste: return "scissors"
@@ -82,6 +83,7 @@ struct RootView: View {
                 case .tapping: TappingPage()
                 case .dragging: DraggingPage()
                 case .rightClick: RightClickGesturePage()
+                case .ripple: RipplePage()
                 case .tryIt: TryItPage()
                 case .keys: KeysPage()
                 case .cutPaste: CutPastePage()
@@ -508,7 +510,6 @@ struct TappingPage: View {
                 ChoiceRow(.doubleTap)
                 ChoiceRow(.typing)
             }
-            Section("Look") { FeatureRow(Prefs.ripple) }
         }
     }
 }

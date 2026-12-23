@@ -3,7 +3,7 @@ import Foundation
 /// The TouchSnap window's pages, one job each. The raw value is the sidebar title.
 public enum SettingsPage: String, CaseIterable {
     case general = "General"
-    case tapping = "Tapping", dragging = "Dragging", rightClick = "Right-Click", tryIt = "Try It"
+    case tapping = "Tapping", dragging = "Dragging", rightClick = "Right-Click", ripple = "Tap Ripple", tryIt = "Try It"
     case keys = "Keys", cutPaste = "Cut & Paste", rightClickMenu = "Right-Click Menu"
     case about = "About & Help"
 
@@ -28,7 +28,7 @@ public enum SettingsGroup: String, CaseIterable {
     public var pages: [SettingsPage] {
         switch self {
         case .start: return [.general]
-        case .trackpad: return [.tapping, .dragging, .rightClick, .tryIt]
+        case .trackpad: return [.tapping, .dragging, .rightClick, .ripple, .tryIt]
         case .finder: return [.keys, .cutPaste, .rightClickMenu]
         case .app: return [.about]
         }

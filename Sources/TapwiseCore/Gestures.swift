@@ -85,6 +85,8 @@ public struct Features {
     public var raiseDoubleClick = true
     /// A ripple on screen where you tap.
     public var tapRipple = false
+    // How it looks (see Choice): sizes in points, times in seconds.
+    public var rippleColor = 0.0, rippleStyle = 0.0, rippleSize = 60.0, rippleTime = 0.7, rippleWidth = 1.0, rippleStrength = 1.0
     // The user's choices (see Choice); the defaults are the measured values above.
     var dragWindow = DRAG_ARM_WINDOW
     var doubleTapGap = DOUBLE_TAP_MAX_GAP

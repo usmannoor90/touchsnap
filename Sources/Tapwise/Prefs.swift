@@ -48,7 +48,7 @@ enum Prefs {
                 symbol: "arrow.up.left.and.arrow.down.right", path: \.cutPillFull),
     ]
     static let ripple = Toggle_(key: "tapRipple", title: "Show a ripple where you tap", short: "Tap ripple",
-                                detail: "A ring of green glass spreads from the pointer with every tap. A two-finger tap makes two.",
+                                detail: "It spreads from the pointer in any app. A two-finger tap makes two.",
                                 symbol: "dot.radiowaves.left.and.right", path: \.tapRipple)
     static let all = gestures + system + cut + [ripple]
     /// The menu's tiles, by heading; the pill's switches stay on its page.
@@ -65,6 +65,17 @@ enum Prefs {
     static func set(_ c: Choice, _ value: Double) {
         UserDefaults.standard.set(value, forKey: c.key)
         c.apply(value)
+        if Choice.ripple.contains(where: { $0.key == c.key }) { TapRipple.shared.preview() }
+    }
+
+    /// The user's own ripple color, 0xRRGGBB.
+    static var ownRippleColor: Int {
+        get { UserDefaults.standard.object(forKey: "rippleOwnColor") as? Int ?? 0xE0457B }
+        set { UserDefaults.standard.set(newValue, forKey: "rippleOwnColor") }
+    }
+    static func resetRipple() {
+        for c in Choice.ripple { UserDefaults.standard.removeObject(forKey: c.key); c.apply(nil) }
+        TapRipple.shared.preview()
     }
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
