@@ -47,7 +47,7 @@ enum Prefs {
     static let all = gestures + system + cut
 
     static func load() {
-        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey]).map { ($0, true) }))
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey, Updater.dailyKey]).map { ($0, true) }))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
     }
@@ -59,7 +59,7 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + [menuIconKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
         (NSApp.delegate as? AppDelegate)?.updateIcon()
         Engine.shared.restartPressGuard()
@@ -101,7 +101,7 @@ enum Prefs {
 
 /// The three things that must be right for Tapwise to work, read live.
 enum SetupCheck {
-    static var accessibilityGranted: Bool { AXIsProcessTrusted() }
+    static var accessibilityGranted: Bool { AXIsProcessTrusted() && Engine.shared.trusted }
     /// macOS's own "Tap to click" is on: every tap would click twice.
     static var macTapToClickOn: Bool { trackpadPref("Clicking") }
     /// macOS "Use trackpad for dragging" (with or without drag lock) delays
@@ -133,6 +133,9 @@ struct StatusInfo {
         let engine = Engine.shared
         if engine.paused { return .init(title: "Paused", detail: "macOS handles the trackpad as usual", color: .systemGray) }
         switch engine.status {
+        case .unsupported:
+            return .init(title: "This macOS isn\u{2019}t supported yet",
+                         detail: "It changed how apps read the trackpad, so taps are off. A TouchSnap update may fix it", color: .systemRed)
         case .starting, .paused: return .init(title: "Starting\u{2026}", detail: "Looking for your trackpad", color: .systemGray)
         case .otherCopyRunning:
             return .init(title: "Off: another copy of TouchSnap is running",
@@ -157,9 +160,12 @@ struct StatusInfo {
         }
     }
 
+    /// Taps click right now: not paused, and nothing in the way.
+    static var tapsWork: Bool { !Engine.shared.paused && Engine.shared.status == .running }
+
     static var needsAttention: Bool {
         let s = Engine.shared.status
-        return s == .otherCopyRunning || s == .noTrackpad || !SetupCheck.allGood || Engine.shared.finderKeysPaused
+        return s == .otherCopyRunning || s == .noTrackpad || s == .unsupported || !SetupCheck.allGood || Engine.shared.finderKeysPaused
     }
 
     private static func name(_ kind: GestureKind) -> String {

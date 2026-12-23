@@ -3,9 +3,26 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.15.0] - 2026-12-23
 ### Added
 - The website has a help page on opening files with Return and going back with Delete in Finder.
+- TouchSnap looks for a new version once a day and shows it in its menu and in the window's sidebar. Nothing installs by itself, and you can switch this off in About & Help.
+- The pill says "Moving…" while right-click Paste Here moves files, so a big move to another drive no longer looks like nothing is happening.
+- Try It says why taps are off (paused, or a missing permission) and has a button to fix it.
+- If a macOS update breaks trackpad access, TouchSnap says that macOS isn't supported yet and offers to check for an update, instead of "No trackpad found".
+
+### Fixed
+- Tap-tap-drag moves windows in Mission Control and App Exposé. The first tap used to pick the window and close the view.
+- Check for Updates no longer says "up to date" when it couldn't read GitHub's answer or the new version's download isn't ready.
+- The Finder right-click menu switch no longer shows on when macOS left it off; it says so and opens System Settings.
+- General says "You're all set" only while taps really work, not while paused, with no trackpad or with Tap to click switched off.
+- Quitting during a big Paste Here move waits for it without freezing.
+- Taking away TouchSnap's permission while it runs should no longer be able to block clicks and typing: it stops listening to them at once.
+- Delete and Return work normally in Spotlight, Raycast and Alfred when they open over an upload or save window.
+- Every right-click item says so when TouchSnap can't use it in a system folder. Cut, Open in and Show Hidden Files did nothing there.
+- Quitting TouchSnap ends a cut, so Finder no longer keeps the scissors badges and a Paste Here that does nothing.
+- If the right-click menu's settings can't be saved, TouchSnap says so, and a damaged settings file is kept instead of overwritten.
+- Right-click Cut and Open in are left out with more than 1,000 items selected, instead of only beeping. ⌘X still works.
 
 ## [2.14.0] - 2026-12-21
 ### Added

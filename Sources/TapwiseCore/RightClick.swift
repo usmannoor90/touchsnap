@@ -312,6 +312,20 @@ public struct RCSettings: Codable, Equatable {
     }
 }
 
+/// Saves the settings file. One that's there but can't be read is kept beside it as
+/// "right-click-unreadable.json", not written over: it holds the user's apps and menu order.
+public func rcSaveSettings(_ s: RCSettings, to url: URL, fm: FileManager = .default) throws {
+    try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    let data = try JSONEncoder().encode(s)
+    let readable = (try? Data(contentsOf: url)).map { (try? JSONDecoder().decode(RCSettings.self, from: $0)) != nil }
+    if fm.fileExists(atPath: url.path), readable != true {
+        let aside = url.deletingLastPathComponent().appendingPathComponent("right-click-unreadable.json")
+        try? fm.removeItem(at: aside)
+        try fm.moveItem(at: url, to: aside)
+    }
+    try data.write(to: url, options: .atomic)
+}
+
 /// Open in: which app, and what to open. nil unless the request names an app
 /// the user added (requests can come from any local program).
 public func rcOpenPlan(_ req: RCRequest, _ settings: RCSettings,

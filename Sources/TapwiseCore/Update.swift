@@ -25,17 +25,26 @@ public func updateIsNewer(_ a: String, than b: String) -> Bool {
     return false
 }
 
-/// Reads GitHub's "latest release" answer. Offers it only when it is newer
-/// and has the app zip on GitHub over HTTPS.
-public func updateOffer(fromRelease json: Data, current: String, asset: String = "TouchSnap.zip") -> UpdateOffer? {
+/// Whether the app may ask GitHub by itself now: only when switched on, and once a day.
+/// `last` in the future (the clock was changed) counts by its distance, so checks don't stop.
+public func updateCheckDue(daily: Bool, last: Date?, now: Date = Date()) -> Bool {
+    daily && abs(now.timeIntervalSince(last ?? .distantPast)) >= 86400
+}
+
+/// Why GitHub's answer says neither "up to date" nor "here is an update".
+public enum UpdateProblem: Error { case unreadable, nothingToInstall }
+
+/// Reads GitHub's "latest release" answer: nil when it isn't newer. A newer one
+/// without the app zip on GitHub over HTTPS throws, so it never reads as "up to date".
+public func updateOffer(fromRelease json: Data, current: String, asset: String = "TouchSnap.zip") throws -> UpdateOffer? {
     struct Asset: Decodable { let name: String; let browser_download_url: URL }
     struct Release: Decodable { let tag_name: String; let body: String?; let html_url: URL; let assets: [Asset] }
-    guard let r = try? JSONDecoder().decode(Release.self, from: json),
-          updateIsNewer(r.tag_name, than: current),
-          let zip = r.assets.first(where: { $0.name == asset })?.browser_download_url,
+    guard let r = try? JSONDecoder().decode(Release.self, from: json), numbers(r.tag_name) != nil else { throw UpdateProblem.unreadable }
+    guard updateIsNewer(r.tag_name, than: current) else { return nil }
+    guard let zip = r.assets.first(where: { $0.name == asset })?.browser_download_url,
           zip.scheme == "https", let host = zip.host,
           host == "github.com" || host.hasSuffix(".githubusercontent.com")
-    else { return nil }
+    else { throw UpdateProblem.nothingToInstall }
     let version = r.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
     return UpdateOffer(version: version, zip: zip, notes: r.body ?? "", page: r.html_url)
 }

@@ -57,9 +57,10 @@ final class RightClickActions {
         let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
         guard rcRequestAllowed(req, home: home) else {
             // Say so: a silent refusal looks like a broken menu.
-            if [.newFile, .newFolder, .paste].contains(req.action) {
-                Self.alert("TouchSnap can\u{2019}t do that here", "TouchSnap doesn\u{2019}t create or move files in system folders like Library.")
-            }
+            Self.alert("TouchSnap can\u{2019}t do that here", "TouchSnap leaves system folders, like Library, and apps\u{2019} own iCloud folders alone.")
+            // The extension already counted on these: tell it what is really so.
+            if req.action == .cut { CutBoard.shared.post() }
+            if req.action == .hiddenFiles { postHidden() }
             return
         }
         let inFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
@@ -166,15 +167,28 @@ final class RightClickActions {
     /// shortcut: the app doesn't respond meanwhile; show progress if long moves turn out common.
     func finishMoves() { queue.sync {} }
 
+    /// Paste Here moves not finished yet. Main thread only.
+    private var movesRunning = 0
+
+    /// Runs `done` once no move is running. False, and never runs it, when none is.
+    func whenMovesFinish(_ done: @escaping () -> Void) -> Bool {
+        guard movesRunning > 0 else { return false }
+        queue.async { DispatchQueue.main.async(execute: done) }
+        return true
+    }
+
     private func paste(into dir: URL) {
         let items = CutBoard.shared.takeForPaste()
         guard !items.isEmpty else { return }
+        movesRunning += 1
+        CutBoard.shared.movingByPasteHere(items.count)
         queue.async {
             // Across drives this copies then deletes, so it can take a while: off the main thread.
             let r = rcMove(items, into: dir)
             DispatchQueue.main.async {
+                self.movesRunning -= 1
                 if !r.moved.isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
-                CutBoard.shared.movedByPasteHere(r.moved.count)
+                CutBoard.shared.movedByPasteHere(r.moved.count, moreRunning: self.movesRunning > 0)
                 guard !r.failed.isEmpty else { return }
                 let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
                 Self.alert(r.failed.count == 1 ? "Couldn\u{2019}t move 1 item" : "Couldn\u{2019}t move \(r.failed.count) items",
@@ -183,7 +197,7 @@ final class RightClickActions {
         }
     }
 
-    private static func alert(_ title: String, _ text: String) {
+    static func alert(_ title: String, _ text: String) {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = text

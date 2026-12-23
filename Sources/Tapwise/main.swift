@@ -30,11 +30,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // killall sends SIGTERM, which skips applicationWillTerminate: let go of a
         // tap-drag's mouse button first, or it would stay down after we're gone.
         signal(SIGTERM, SIG_IGN)
-        Self.termSource.setEventHandler { [engine] in engine.shutdown(); RightClickActions.shared.finishMoves(); exit(0) }
+        Self.termSource.setEventHandler { [engine] in engine.shutdown(); RightClickActions.shared.finishMoves(); CutBoard.shared.clear(); exit(0) }
         Self.termSource.resume()
         RightClickActions.shared.start()
         CutBoard.shared.start()
         CloudMenu.shared.start()
+        Updater.shared.startDailyCheck()
         // First launch, or something still needs doing: open General (setup).
         if !UserDefaults.standard.bool(forKey: "welcomed") || !SetupCheck.allGood {
             UserDefaults.standard.set(true, forKey: "welcomed")
@@ -102,9 +103,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return false
     }
 
+    /// Quit waits for a running move without freezing, so the pill still shows it.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        RightClickActions.shared.whenMovesFinish { sender.reply(toApplicationShouldTerminate: true) } ? .terminateLater : .terminateNow
+    }
+
     func applicationWillTerminate(_ note: Notification) {
         engine.shutdown()
         RightClickActions.shared.finishMoves()
+        CutBoard.shared.clear()  // or Finder keeps the badges and a Paste Here that does nothing
     }
 
     func updateIcon() {
@@ -176,6 +183,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(.separator())
             menu.addItem(sectionHeader("Needs Your Attention"))
             fixes.forEach(menu.addItem)
+        }
+
+        if case .available(let offer) = Updater.shared.state {
+            menu.addItem(.separator())
+            menu.addItem(item("Update to TouchSnap \(offer.version)\u{2026}", nil, "arrow.down.circle") { [weak self] in self?.open(.about) })
         }
 
         menu.addItem(.separator())

@@ -13,9 +13,19 @@ enum RCStore {
         (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(RCSettings.self, from: $0) } ?? .default
     }
 
+    private static var alerting = false
+
     static func save(_ s: RCSettings) {
-        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        guard let data = try? JSONEncoder().encode(s), (try? data.write(to: url, options: .atomic)) != nil else { return }
+        do { try rcSaveSettings(s, to: url) } catch {
+            // Later, not inside a SwiftUI update, and one at a time: typing saves on every key.
+            guard !alerting else { return }
+            alerting = true
+            DispatchQueue.main.async {
+                RightClickActions.alert("Couldn\u{2019}t save the right-click menu", "Your last change wasn\u{2019}t kept. \(error.localizedDescription)")
+                alerting = false
+            }
+            return
+        }
         DistributedNotificationCenter.default().postNotificationName(.init(RCNames.settingsChanged), object: nil, userInfo: nil, deliverImmediately: true)
     }
 }
@@ -52,6 +62,8 @@ private let suggestedApps = [
 struct RightClickPage: View {
     @StateObject private var settings = Box(RCStore.load())
     @StateObject private var registered = Box(true)
+    /// Switched on here, but macOS left the extension off.
+    @StateObject private var refused = Box(false)
     @StateObject private var place = Box(RCPlace.folder)
     @StateObject private var selected = Box<String?>(nil)
     @StateObject private var note = Box<String?>(nil)
@@ -93,6 +105,13 @@ struct RightClickPage: View {
                 if !registered.value {
                     Text("macOS can\u{2019}t see TouchSnap\u{2019}s Finder extension yet. Move TouchSnap to the Applications folder and open it from there.")
                         .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                } else if refused.value {
+                    HStack {
+                        Text("macOS didn\u{2019}t turn it on. Switch TouchSnap on under Finder in System Settings, then come back here.")
+                            .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Open System Settings", action: openExtensionSettings)
+                    }
                 }
             }
 
@@ -114,15 +133,15 @@ struct RightClickPage: View {
                 HStack {
                     Button("Reset to defaults") { reset() }
                     Spacer()
-                    Button("Turn On in System Settings\u{2026}") {
-                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
-                    }
+                    Button("Turn On in System Settings\u{2026}", action: openExtensionSettings)
                 }
             } footer: {
                 footerText("Works in Finder windows on every drive, in other apps\u{2019} upload and save windows, and on the Desktop on recent macOS. If nothing shows, click Turn On in System Settings and switch TouchSnap on under Finder.")
             }
         }
         .onAppear(perform: syncWithSystem)
+        // Back from System Settings: show what was switched there.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in syncWithSystem() }
         // "Choose App…" in Finder can add an app while this page is open: keep it current.
         .onReceive(DistributedNotificationCenter.default().publisher(for: .init(RCNames.settingsChanged))) { _ in
             settings.value = RCStore.load()
@@ -536,14 +555,21 @@ struct RightClickPage: View {
 
     private func setEnabled(_ on: Bool) {
         RCExtension.set(on)
-        update { $0.enabled = on }
-        registered.value = RCExtension.isOn != nil
+        let now = RCExtension.isOn
+        registered.value = now != nil
+        refused.value = on && now == false
+        update { $0.enabled = now ?? on }
+    }
+
+    private func openExtensionSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.LoginItems-Settings.extension")!)
     }
 
     /// The user may have switched the extension in System Settings: show that.
     private func syncWithSystem() {
         guard let on = RCExtension.isOn else { registered.value = false; return }
         registered.value = true
+        if on { refused.value = false }
         if on != settings.value.enabled { update { $0.enabled = on } }
     }
 }

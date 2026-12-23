@@ -36,6 +36,11 @@ public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, 
     if place == .folder, selected.count > 1 {
         items.removeAll { $0 == .action(.newFile) || $0 == .action(.newFolder) || $0 == .action(.paste) }
     }
+    // The extension can't send more than this to the app; the app's own menu (`target` set) has no limit.
+    let tooMany = target == nil && selected.count > RCRequest.maxItems
+    if tooMany {
+        items.removeAll { if case .app = $0 { return true } else { return $0 == .action(.cut) } }
+    }
     if cutCount == 0 { items.removeAll { $0 == .action(.paste) } }
 
     let m = NSMenu(title: "")
@@ -60,7 +65,7 @@ public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, 
             m.addItem(appItem(app, title: item.title, settings, target))
         }
     }
-    if settings.enabled, !more.isEmpty || settings.showChooseApp {
+    if settings.enabled, !tooMany, !more.isEmpty || settings.showChooseApp {
         let i = NSMenuItem(title: "Open in", action: nil, keyEquivalent: "")
         i.image = NSImage(systemSymbolName: RCAction.openIn.symbol, accessibilityDescription: nil)
         let sub = NSMenu(title: "")

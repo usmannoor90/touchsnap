@@ -48,6 +48,7 @@ final class SetupState: ObservableObject {
 struct RootView: View {
     @StateObject private var nav: Box<SettingsPage?>
     @StateObject private var setup = SetupState()
+    @ObservedObject private var updater = Updater.shared
     /// nil: the page viewed last.
     init(page: SettingsPage?) {
         if let page { SettingsPage.last = page }  // onChange skips the first value
@@ -102,6 +103,10 @@ struct RootView: View {
             Label(p.rawValue, systemImage: p.symbol).tag(p)
                 .badge(left)
                 .accessibilityLabel("General, \(left) setup \(left == 1 ? "step" : "steps") left")
+        } else if p == .about, case .available = updater.state {
+            Label(p.rawValue, systemImage: p.symbol).tag(p)
+                .badge("Update")
+                .accessibilityLabel("\(p.rawValue), update available")
         } else {
             Label(p.rawValue, systemImage: p.symbol).tag(p)
         }
@@ -158,11 +163,13 @@ final class AppStatusModel: ObservableObject {
     @Published var login = Prefs.startAtLogin
     @Published var menuIcon = Prefs.showMenuIcon
     @Published var paused = Engine.shared.paused
+    @Published var tapsWork = StatusInfo.tapsWork
     func refresh() {
         status = StatusInfo.current
         login = Prefs.startAtLogin
         menuIcon = Prefs.showMenuIcon
         paused = Engine.shared.paused
+        tapsWork = StatusInfo.tapsWork
     }
 }
 
@@ -184,7 +191,7 @@ struct GeneralPage: View {
             if left > 0 { setupSection }
             statusSection
             if left == 0 { setupSection }
-            if left == 0 {
+            if left == 0 && m.tapsWork && features.tapToClick {
                 Section {
                     HStack {
                         Label("You\u{2019}re all set. Try your new taps on the practice board.", systemImage: "checkmark.seal.fill")
@@ -229,20 +236,13 @@ struct GeneralPage: View {
 
     private var statusSection: some View {
         Section("Status") {
-            HStack(spacing: 10) {
-                Circle().fill(Color(nsColor: m.status.color)).frame(width: 12, height: 12)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(m.status.title).font(.headline)
-                    Text(m.status.detail).foregroundStyle(.secondary)
-                }
-                .accessibilityElement(children: .combine)
-                Spacer()
+            StatusRow(status: m.status) {
                 Button(m.paused ? "Resume" : "Pause") {
                     Engine.shared.paused.toggle()
-                    m.paused = Engine.shared.paused
+                    m.refresh()
                 }
             }
+            if Engine.shared.status == .unsupported { UpdateRow() }
             Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Start TouchSnap at login")
@@ -295,6 +295,25 @@ struct GeneralPage: View {
             if !done { Button(button) { SetupCheck.open(pane) } }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// The status dot, title and detail, with a button after them.
+struct StatusRow<Action: View>: View {
+    let status: StatusInfo
+    @ViewBuilder let action: Action
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Circle().fill(Color(nsColor: status.color)).frame(width: 12, height: 12).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status.title).font(.headline)
+                Text(status.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            action
+        }
     }
 }
 
@@ -426,10 +445,12 @@ struct RightClickGesturePage: View {
 struct TryItPage: View {
     @StateObject private var log = Box<[(id: Int, symbol: String, text: String, fromTap: Bool)]>([])
     @StateObject private var counter = Box(0)
+    @StateObject private var m = AppStatusModel()
 
     var body: some View {
         PageScaffold(page: .tryIt,
                      summary: "A practice board. Use your trackpad on it and TouchSnap shows what it understood.") {
+            if !m.tapsWork { tapsOffSection }
             Section {
                 Text("Tap anywhere \u{2022} double-tap \u{2022} two-finger tap \u{2022} tap-tap-drag the knight \u{2022} tap the knight, wait, then move the cursor: it must stay put.")
                     .foregroundStyle(.secondary)
@@ -444,7 +465,7 @@ struct TryItPage: View {
             }
             Section("What TouchSnap saw") {
                 if log.value.isEmpty {
-                    Text("Nothing yet. Give the board a tap.").foregroundStyle(.secondary)
+                    Text(emptyText).foregroundStyle(.secondary)
                 }
                 ForEach(log.value, id: \.id) { e in
                     LabeledContent {
@@ -452,6 +473,25 @@ struct TryItPage: View {
                     } label: {
                         Label(e.text, systemImage: e.symbol)
                     }
+                }
+            }
+        }
+        .onReceive(SetupState.tick) { _ in m.refresh() }
+    }
+
+    private var emptyText: String {
+        if !m.tapsWork { return "Nothing yet. Taps are off right now; see the top of this page." }
+        return features.tapToClick ? "Nothing yet. Give the board a tap." : "Nothing yet. Tap to click is off; turn it on in Tapping."
+    }
+
+    /// Why taps do nothing on the board, with the button that fixes it when there is one.
+    private var tapsOffSection: some View {
+        Section {
+            StatusRow(status: m.status) {
+                if m.paused {
+                    Button("Resume") { Engine.shared.paused = false; m.refresh() }
+                } else if Engine.shared.status == .needsAccessibility {
+                    Button("Open Settings") { SetupCheck.open(SetupCheck.accessibilityPane) }
                 }
             }
         }
@@ -646,6 +686,7 @@ final class PlaygroundView: NSView {
 // MARK: TouchSnap
 
 struct AboutPage: View {
+    @AppStorage(Updater.dailyKey) private var daily = true
     @StateObject private var diagnostics = Box(Engine.shared.diagnostics())
 
     var body: some View {
@@ -675,7 +716,17 @@ struct AboutPage: View {
                 }
             }
 
-            Section("Updates") { UpdateRow() }
+            Section("Updates") {
+                UpdateRow()
+                Toggle(isOn: $daily) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Check once a day")
+                        Text("Asks GitHub for the newest version. A new one shows in TouchSnap\u{2019}s menu and sidebar; nothing installs by itself.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .toggleStyle(.switch)
+            }
 
             // Permission, devices and settings at a glance, for bug reports.
             Section("Diagnostics") {

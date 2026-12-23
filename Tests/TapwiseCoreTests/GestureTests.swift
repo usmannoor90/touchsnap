@@ -14,6 +14,8 @@ final class Fake {
     var key = 99.0
     var ev: [String] = []
     var overlay = false
+    var holdTime = HELD_ARM_WINDOW
+    var timerDelay = 0.0  // of the last timer set
     /// The keep-dragging key is held.
     var dragKey = false
     /// What macOS says is under the finger: something already selected.
@@ -31,13 +33,13 @@ final class Fake {
         env.cursor = { [unowned self] in cur }
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
-        env.holdTapAt = { [unowned self] _ in overlay }
+        env.holdTapAt = { [unowned self] _ in overlay ? holdTime : 0 }
         env.keepDragKeyDown = { [unowned self] in dragKey }
         env.monotonic = { [unowned self] in T }
         env.askSelected = { [unowned self] _, done in
             if pending != nil { pending!.append(done) } else { done(selected) }
         }
-        env.after = { [unowned self] _, fn in timers.append(fn) }
+        env.after = { [unowned self] s, fn in timerDelay = s; timers.append(fn) }
         env.post = { [unowned self] type, _, _, clickState, _ in
             let names: [CGEventType: String] = [.leftMouseDown: "Ldown", .leftMouseUp: "Lup",
                                                 .rightMouseDown: "Rdown", .rightMouseUp: "Rup"]
@@ -394,6 +396,33 @@ extension Engine_ {
             #expect(!isDesktop([sapphire, finder, desktop], at: inFinder))
             #expect(!isDesktop([(layer: 0, owner: "Code", bounds: full), desktop], at: p))
             #expect(!isDesktop([backstop], at: p))
+        }
+        // Mission Control: a tap opens a window, so it waits only the usual drag rhythm.
+        @Test func missionControlTapWaitsLess() {
+            var delay = 0.0
+            #expect(run { f, g in
+                f.overlay = true; f.holdTime = DRAG_ARM_WINDOW
+                f.frames(g, 1, 0.08); delay = f.timerDelay
+                f.gap(0.1); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16); f.fireTimers()
+            } == DRAG)
+            #expect(delay > DRAG_ARM_WINDOW && delay < 0.17)
+            #expect(run { f, g in
+                f.overlay = true; f.holdTime = DRAG_ARM_WINDOW
+                f.frames(g, 1, 0.08); f.gap(0.2); f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2, hold: 0.16); f.fireTimers()
+            } == TAP, "too late to drag, as everywhere else")
+        }
+        // Windows seen on macOS 27.4 with Mission Control open.
+        @Test func missionControlHoldsTaps() {
+            let full = CGRect(x: 0, y: 0, width: 1512, height: 982), p = CGPoint(x: 400, y: 400)
+            let dock = (layer: 20, owner: "Dock", bounds: full)
+            let overview = (layer: 19, owner: "WindowManager", bounds: full)
+            let edge = (layer: 0, owner: "Microsoft Edge", bounds: CGRect(x: 366, y: 232, width: 1138, height: 714))
+            let desktop = (layer: -2147483603, owner: "Finder", bounds: full)
+            let backstop = (layer: -2147483624, owner: "WindowManager", bounds: full)
+            #expect(isWindowOverview([dock, overview, edge, backstop], at: p, screens: [full]))
+            #expect(!isWindowOverview([dock, overview, edge, desktop, backstop], at: p, screens: [full]), "a Mac that always shows it: taps stay instant")
+            #expect(!isWindowOverview([dock, edge, backstop], at: p, screens: [full]), "a full-screen app: no Desktop, but no overview")
+            #expect(!isWindowOverview([overview, edge], at: CGPoint(x: 2000, y: 400), screens: [full]), "another display")
         }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)

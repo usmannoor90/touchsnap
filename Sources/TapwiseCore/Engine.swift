@@ -120,6 +120,7 @@ func stopDevices() {
 @discardableResult
 func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
     stopDevices()
+    guard multitouchAvailable else { return false }  // no use waiting for a device
     for _ in 0..<DEVICE_WAIT_SECONDS {
         deviceLock.lock()
         deviceList = createDeviceList()
@@ -225,10 +226,33 @@ public func openAfterQuit(_ app: URL) {
     try? p.run()
 }
 
+/// Whether the permission is really there. An event tap left open after it is taken away can
+/// block clicks and typing on the whole Mac. AXIsProcessTrusted notices when the switch is
+/// turned off, but can keep saying yes when the app is removed from the list, so `recheck`
+/// also asks a fresh process.
+struct TrustWatch {
+    private var checks = 0
+    private(set) var revoked = false
+
+    /// macOS changed some app's permission, or turned one of our taps off. Asks a few times:
+    /// the answer can lag behind the news.
+    mutating func recheck() { checks = 3 }
+
+    /// `fresh`: a new process's answer, nil when it couldn't tell.
+    mutating func trusted(_ says: Bool, fresh: () -> Bool?) -> Bool {
+        guard says else { checks = 0; revoked = false; return false }
+        if checks > 0, !revoked {
+            checks -= 1
+            if fresh() == false { revoked = true }
+        }
+        return !revoked
+    }
+}
+
 public final class Engine {
     public static let shared = Engine()
 
-    public enum Status: Equatable { case starting, running, paused, needsAccessibility, otherCopyRunning, noTrackpad }
+    public enum Status: Equatable { case starting, running, paused, needsAccessibility, otherCopyRunning, noTrackpad, unsupported }
 
     /// Set from the menu; the supervisor applies it within a second.
     public var paused = false
@@ -239,6 +263,13 @@ public final class Engine {
     private var lockFD: Int32 = -1
     private var running = false
     private let pressGuard = PressGuard()
+    private var trust = TrustWatch()
+    private var trustRecheck = false  // set from any thread, read by the supervisor
+    /// The permission is there, as far as the supervisor knows.
+    public private(set) var trusted = AXIsProcessTrusted()
+    /// Set by the app: close its own event tap, the permission is gone.
+    public var trustLost: () -> Void = {}
+    public func recheckTrust() { trustRecheck = true }
 
     public func start() {
         if !AXIsProcessTrusted() {
@@ -247,6 +278,10 @@ public final class Engine {
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: nil) {
             [weak self] _ in self?.wakeRequested = true
+        }
+        // Sent whenever any app's Accessibility permission changes.
+        DistributedNotificationCenter.default().addObserver(forName: .init("com.apple.accessibility.api"), object: nil, queue: nil) {
+            [weak self] _ in self?.recheckTrust()
         }
         let t = Thread { [self] in loop() }
         t.qualityOfService = .userInteractive
@@ -346,14 +381,14 @@ public final class Engine {
     /// AXIsProcessTrusted can keep a stale answer for the life of a process
     /// (seen at login: denied for 11 minutes although granted). A child
     /// process asks macOS anew.
-    private func trustedInFreshProcess() -> Bool {
-        guard let exe = Bundle.main.executablePath else { return false }
+    private func trustedInFreshProcess() -> Bool? {
+        guard let exe = Bundle.main.executablePath else { return nil }
         let p = Process()
         p.executableURL = URL(fileURLWithPath: exe)
         p.arguments = ["--ax-trusted"]
-        guard (try? p.run()) != nil else { return false }
+        guard (try? p.run()) != nil else { return nil }
         p.waitUntilExit()
-        return p.terminationStatus == 0
+        return p.terminationStatus == 0 ? true : p.terminationStatus == 1 ? false : nil
     }
 
     /// Start a fresh copy of the app and quit this one.
@@ -368,13 +403,33 @@ public final class Engine {
     /// Set by the app: work to finish before the engine restarts it.
     public var beforeExit: () -> Void = {}
 
+    /// Closes every event tap as soon as the permission is gone.
+    private func checkTrust() {
+        if trustRecheck || pressGuard.turnedOff {
+            trustRecheck = false
+            pressGuard.turnedOff = false
+            trust.recheck()
+        }
+        let had = trusted
+        trusted = trust.trusted(AXIsProcessTrusted(), fresh: trustedInFreshProcess)
+        guard !trusted else { return }
+        if pressGuard.port != nil { pressGuard.stop() }
+        if had {
+            log.warning("the permission was taken away; event taps closed")
+            trustLost()
+        }
+    }
+
     private func loop() {
+        // Give up waiting for a trackpad when the permission goes: the taps must close now.
+        let keepWaiting = { !self.paused && (!self.trusted || AXIsProcessTrusted()) }
         var reattachBackoff = 30.0
         var nextReattach = 0.0
         var nextTrustCheck = env.monotonic() + 10
         var nextDeviceSearch = 0.0
         while true {
             Thread.sleep(forTimeInterval: running ? 1 : 0.25)
+            checkTrust()  // also while paused: the app's own tap stays open then
             if paused || !acquireLock() {
                 if running {
                     stopDevices()
@@ -389,8 +444,8 @@ public final class Engine {
                 running = true
                 log.info("TouchSnap engine started (pid \(getpid()))")
                 if features.raiseDoubleClick { ensureDoubleClickTime() }
-                startDevices { !self.paused }
-                if AXIsProcessTrusted() { pressGuard.start() }
+                startDevices(keepWaiting: keepWaiting)
+                if trusted { pressGuard.start() }
                 lastFrameAny = env.monotonic()
                 continue
             }
@@ -399,16 +454,16 @@ public final class Engine {
                 wakeRequested = false
                 log.info("wake from sleep, reattaching")
                 Thread.sleep(forTimeInterval: 1.5)
-                startDevices { !self.paused }
+                startDevices(keepWaiting: keepWaiting)
             } else if activeDevices.isEmpty {
                 if mono >= nextDeviceSearch {
-                    startDevices { !self.paused }
+                    startDevices(keepWaiting: keepWaiting)
                     nextDeviceSearch = env.monotonic() + NO_TRACKPAD_RETRY_SECONDS
                 }
             } else if let why = needsReattach(mono, nextReattach) {
                 log.warning("\(why, privacy: .public); reattaching")
                 reattachRequested = false
-                startDevices { !self.paused }
+                startDevices(keepWaiting: keepWaiting)
                 lastFrameAny = env.monotonic()
                 nextReattach = env.monotonic() + reattachBackoff
                 reattachBackoff = min(reattachBackoff * 2, REATTACH_MAX_BACKOFF)
@@ -427,10 +482,9 @@ public final class Engine {
             } else if pressGuard.port == nil {
                 postCheck.posted = 0  // can't verify without the tap
             }
-            let trusted = AXIsProcessTrusted()
             if mono >= nextTrustCheck && !trusted {
                 nextTrustCheck = mono + 10
-                if trustedInFreshProcess() { relaunch("Accessibility is granted but this process can't see it") }
+                if trustedInFreshProcess() == true { relaunch("Accessibility is granted but this process can't see it") }
             }
             if pressGuard.failed { pressGuard.recover() }
             if pressGuard.port == nil && mono >= pressGuard.retryAt && trusted {
@@ -439,7 +493,7 @@ public final class Engine {
                     relaunch("event tap can't be recreated after macOS turned it off")
                 }
             }
-            status = !trusted ? .needsAccessibility : activeDevices.isEmpty ? .noTrackpad : .running
+            status = !multitouchAvailable ? .unsupported : !trusted ? .needsAccessibility : activeDevices.isEmpty ? .noTrackpad : .running
         }
     }
 }

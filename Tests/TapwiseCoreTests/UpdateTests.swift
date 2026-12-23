@@ -23,22 +23,38 @@ struct UpdateTests {
     }
 
     @Test func offersANewerReleaseWithItsZip() throws {
-        let offer = try #require(updateOffer(fromRelease: release(), current: "2.2.0"))
+        let offer = try #require(try updateOffer(fromRelease: release(), current: "2.2.0"))
         #expect(offer.version == "2.3.0")
         #expect(offer.zip.absoluteString.hasSuffix("/v2.3.0/TouchSnap.zip"))
         #expect(offer.notes.contains("In-app updates"))
         #expect(offer.page.absoluteString.hasSuffix("/tag/v2.3.0"))
     }
 
-    @Test func noOfferWhenUpToDateOrNothingToInstall() {
-        #expect(updateOffer(fromRelease: release(), current: "2.3.0") == nil)
-        #expect(updateOffer(fromRelease: release(asset: "Other.zip"), current: "2.2.0") == nil)
-        #expect(updateOffer(fromRelease: Data("not json".utf8), current: "2.2.0") == nil)
+    @Test func noOfferWhenUpToDate() throws {
+        #expect(try updateOffer(fromRelease: release(), current: "2.3.0") == nil)
+        #expect(try updateOffer(fromRelease: release(asset: "Other.zip"), current: "2.3.0") == nil)
     }
 
-    @Test func downloadsOnlyOverHTTPSFromGitHub() {
-        #expect(updateOffer(fromRelease: release(url: "http://github.com/a/TouchSnap.zip"), current: "2.2.0") == nil)
-        #expect(updateOffer(fromRelease: release(url: "https://evil.example/TouchSnap.zip"), current: "2.2.0") == nil)
-        #expect(updateOffer(fromRelease: release(url: "https://objects.githubusercontent.com/x/TouchSnap.zip"), current: "2.2.0") != nil)
+    @Test func unusableAnswersAreNotUpToDate() {
+        #expect(throws: UpdateProblem.nothingToInstall) { try updateOffer(fromRelease: release(asset: "Other.zip"), current: "2.2.0") }
+        #expect(throws: UpdateProblem.unreadable) { try updateOffer(fromRelease: Data("not json".utf8), current: "2.2.0") }
+        #expect(throws: UpdateProblem.unreadable) { try updateOffer(fromRelease: release(tag: "nightly"), current: "2.2.0") }
+    }
+
+    @Test func checksByItselfOnlyWhenOnAndOnceADay() {
+        let now = Date()
+        #expect(updateCheckDue(daily: true, last: nil, now: now), "never checked")
+        #expect(updateCheckDue(daily: true, last: now - 86400, now: now))
+        #expect(!updateCheckDue(daily: true, last: now - 3600, now: now))
+        #expect(!updateCheckDue(daily: false, last: nil, now: now), "switched off: never")
+        #expect(!updateCheckDue(daily: false, last: now - 864000, now: now), "switched off: never")
+        #expect(updateCheckDue(daily: true, last: now + 864000, now: now), "a clock set back doesn't stop checks")
+    }
+
+    @Test func downloadsOnlyOverHTTPSFromGitHub() throws {
+        for url in ["http://github.com/a/TouchSnap.zip", "https://evil.example/TouchSnap.zip"] {
+            #expect(throws: UpdateProblem.nothingToInstall) { try updateOffer(fromRelease: release(url: url), current: "2.2.0") }
+        }
+        #expect(try updateOffer(fromRelease: release(url: "https://objects.githubusercontent.com/x/TouchSnap.zip"), current: "2.2.0") != nil)
     }
 }

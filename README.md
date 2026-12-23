@@ -18,7 +18,7 @@ And Finder gets the right-click menu it always needed.</p>
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
 
-It's a tiny native menu-bar app (a 2 MB download). No Dock icon and no analytics: it only contacts GitHub when you check for updates. Formerly LiftDrop, and Tapwise before that.
+It's a tiny native menu-bar app (a 2 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
 
 ## Install
 
@@ -49,7 +49,7 @@ Now tap something. It clicks instantly.
 <details>
 <summary><b>Updating, and coming from LiftDrop or Tapwise</b></summary>
 
-- **Update:** TouchSnap window → **About & Help** → **Check for Updates** → **Update and Restart**. Or `brew upgrade --cask touchsnap`.
+- **Update:** TouchSnap window → **About & Help** → **Check for Updates** → **Update and Restart**. TouchSnap also looks once a day and shows a new version in its menu and in the window’s sidebar; nothing installs by itself, and you can switch the daily check off on the same page. Or `brew upgrade --cask touchsnap`.
 - **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove TouchSnap in Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 and later) with **−** and allow it again.
 - **From LiftDrop:** Check for Updates as usual. The update renames the app to TouchSnap and keeps your settings, permission and Start at Login. With Homebrew, run `brew trust --cask usmannoor90/tap/touchsnap` once, then `brew upgrade --cask` moves you over.
 - **From Tapwise:** just open TouchSnap. It keeps your settings and permission, quits Tapwise and moves it to the Trash.
@@ -93,7 +93,7 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 <p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X spring a pill out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one, and ⌘V moves the other two"></p>
 
 1. Select files and press **⌘X** (or right-click → Cut). A pill springs out of the notch with a card for each file.
-2. Open another folder and press **⌘V** (or right-click → Paste Here) to move them. After ⌘V, **⌘Z** undoes the move; after Paste Here it can’t.
+2. Open another folder and press **⌘V** (or right-click → Paste Here) to move them. After ⌘V, **⌘Z** undoes the move; after Paste Here it can’t. While Paste Here works on a big move, the pill says “Moving…”.
 3. Changed your mind? **×** on a card leaves that file where it is; **Esc** cancels the whole cut.
 
 With more than four files, click **+N** to see them all. In other apps the pill stays small, as a reminder, on whichever desktop you’re on. If it covers something in Finder, its **⌃ arrow** makes it small, just the count; click it to open it again. To always start small, turn off **Open the pill full size** on the Cut & Paste page. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
@@ -110,6 +110,8 @@ Optional. Switch it on in the TouchSnap window → **Right-Click Menu**. You get
 - **Copy Path** (hold ⌥ for a Windows path) and **Copy Name**
 - **Show Hidden Files**
 - **Open in** VS Code, Terminal, iTerm or any app, plus **Choose App…**
+
+System folders, like Library, are left alone: TouchSnap says so when you try. With more than 1,000 items selected, Cut and Open in aren’t offered; **⌘X** still works.
 
 To set it up:
 1. Click the folder, the file or the empty space in the sample window to see that menu.
@@ -222,7 +224,7 @@ Yes, built-in trackpads and Magic Trackpads. A Magic Mouse is ignored.
 
 <details><summary><b>Is it safe and free?</b></summary>
 
-Free and open source (MIT); if it helps you, you can [buy it a coffee on Patreon](https://www.patreon.com/TouchSnap). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks. It has no analytics: it only contacts GitHub when you check for updates.
+Free and open source (MIT); if it helps you, you can [buy it a coffee on Patreon](https://www.patreon.com/TouchSnap). It needs Accessibility (System & App Protection Override on macOS 27.3) to send clicks. It has no analytics: it only contacts GitHub, to check for updates.
 </details>
 
 <details><summary><b>Will a macOS update break it?</b></summary>
