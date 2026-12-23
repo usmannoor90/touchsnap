@@ -5,11 +5,18 @@ import SwiftUI
 enum Theme {
     /// Icons, switches and "done" marks.
     static let green = Color(nsColor: nsGreen)
+    /// Switches: dark enough for their white knob.
+    static let knobGreen = Color(nsColor: dynamic(0x1F6B49, 0x369465))
     static let nsGreen = dynamic(0x1F6B49, 0x4DB283)
     /// Behind white text.
     static let fill = Color(nsColor: dynamic(0x1F6B49, 0x2D7352))
     /// Needs you.
     static let amber = Color(nsColor: dynamic(0x9A4B00, 0xFFB35C))
+    /// Help text: 4.5:1 or better on every card (macOS's own secondary gray is fainter), and plain text color with Increase Contrast.
+    static let quiet = Color(nsColor: NSColor(name: nil) { a in
+        if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast { return .labelColor }
+        return a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? rgb(0xAEBAB3) : rgb(0x55605A)
+    })
     static let page = Color(nsColor: dynamic(0xFBF8F1, 0x131A16))
     /// Behind text on glass: nearly solid, so it reads over any window.
     static let tile = Color(nsColor: dynamic(0xFFFFFF, 0x24302A)).opacity(0.8)
@@ -36,9 +43,14 @@ enum Theme {
 var needsPlainControls: Bool { NSApp.isFullKeyboardAccessEnabled || NSWorkspace.shared.isVoiceOverEnabled }
 
 /// The icon's green, with a tap's rings spreading out.
+/// A new `pulse` sends one more ring out, as a tap does.
 struct TapBackdrop: View {
+    var pulse = 0
+    @StateObject private var spread = Box(1.0)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
-        LinearGradient(colors: [Color(nsColor: Theme.rgb(0x2F7D59)), Color(nsColor: Theme.rgb(0x0B3324))], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(colors: [Color(nsColor: Theme.rgb(0x27704F)), Color(nsColor: Theme.rgb(0x0B3324))], startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay {
                 Canvas { g, size in
                     let c = CGPoint(x: size.width * 0.78, y: size.height * 0.2)
@@ -49,7 +61,32 @@ struct TapBackdrop: View {
                     }
                 }
             }
+            .overlay {
+                GeometryReader { geo in
+                    Circle().stroke(Theme.cream, lineWidth: 2)
+                        .frame(width: 60, height: 60)
+                        .scaleEffect(0.3 + spread.value * geo.size.width / 45)
+                        .opacity(0.9 * (1 - spread.value))
+                        .position(x: geo.size.width * 0.78, y: geo.size.height * 0.2)
+                }
+            }
             .accessibilityHidden(true)
+            .onChange(of: pulse) { _ in
+                guard !reduceMotion else { return }
+                spread.value = 0
+                withAnimation(.easeOut(duration: 0.9)) { spread.value = 1 }
+            }
+    }
+}
+
+/// Answers a press the moment it starts.
+struct PressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.96 : 1)
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .animation(Theme.motion(reduced: reduceMotion), value: configuration.isPressed)
     }
 }
 
@@ -65,6 +102,13 @@ extension View {
 
     @ViewBuilder func glassButtons() -> some View {
         if #available(macOS 26.0, *) { buttonStyle(ClearGlassButton()) } else { buttonStyle(.bordered) }
+    }
+
+    func greenSwitch() -> some View { toggleStyle(.switch).tint(Theme.knobGreen) }
+
+    /// Play turns into pause, instead of swapping.
+    @ViewBuilder func morphingSymbol() -> some View {
+        if #available(macOS 14.0, *) { contentTransition(.symbolEffect(.replace)) } else { self }
     }
 
     /// The one main action on a page.
@@ -100,7 +144,7 @@ struct RowText: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(title).fontWeight(.medium)
-            Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
         }
     }
 }

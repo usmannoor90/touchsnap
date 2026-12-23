@@ -160,7 +160,7 @@ struct PageScaffold<Content: View>: View {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(page.rawValue).font(.largeTitle.bold()).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
-                    Text(summary).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(summary).font(.body).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if !tips.isEmpty { TipsButton(tips: tips) }
@@ -186,15 +186,11 @@ struct PageForm<Header: View, Content: View>: View {
 /// The "?" by a page's title: how to use what is on the page, step by step.
 struct TipsButton: View {
     let tips: [String]
-    private var roundShape: ButtonBorderShape {
-        if #available(macOS 14.0, *) { return .circle } else { return .roundedRectangle }
-    }
     @StateObject private var open = Box(false)
 
     var body: some View {
-        Button { open.value.toggle() } label: { Image(systemName: "questionmark").font(.body.weight(.semibold)).frame(width: 16, height: 18) }
-            .buttonBorderShape(roundShape)
-            .help("How to use it").accessibilityLabel("How to use it")
+        Button { open.value.toggle() } label: { Label("How to use it", systemImage: "questionmark.circle") }
+            .fixedSize()
             .popover(isPresented: $open.value, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("How to use it").font(.headline)
@@ -220,6 +216,16 @@ final class AppStatusModel: ObservableObject {
     @Published var menuIcon = Prefs.showMenuIcon
     @Published var paused = Engine.shared.paused
     @Published var tapsWork = StatusInfo.tapsWork
+    /// Goes up with each gesture, for the ring on the status card.
+    @Published var gestures = 0
+    private var lastAgo = Engine.shared.lastGesture?.secondsAgo ?? .infinity
+    /// Often, so the ring follows the tap; the rest of the page needs no more than a second.
+    static let tapTick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+    func watchTaps() {
+        guard let ago = Engine.shared.lastGesture?.secondsAgo else { return }
+        if ago < lastAgo { gestures += 1; status = StatusInfo.current }
+        lastAgo = ago
+    }
     func refresh() {
         status = StatusInfo.current
         login = Prefs.startAtLogin
@@ -240,7 +246,7 @@ struct GeneralPage: View {
     var body: some View {
         let left = setup.issues.count
         PageForm {
-            StatusHero(status: m.status, on: m.tapsWork && left == 0, paused: m.paused) {
+            StatusHero(status: m.status, on: m.tapsWork && left == 0, paused: m.paused, pulse: m.gestures) {
                 Engine.shared.paused.toggle()
                 m.refresh()
             }
@@ -268,6 +274,7 @@ struct GeneralPage: View {
             resetSection
         }
         .onReceive(SetupState.tick) { _ in m.refresh() }
+        .onReceive(AppStatusModel.tapTick) { _ in m.watchTaps() }
     }
 
     private var resetSection: some View {
@@ -306,12 +313,12 @@ struct GeneralPage: View {
             Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
                 RowText("Start TouchSnap at login", "Recommended, so tapping works right after you sign in.")
             }
-            .toggleStyle(.switch)
+            .greenSwitch()
             .accessibilityHint("Recommended, so tapping works right after you sign in.")
             Toggle(isOn: Binding(get: { m.menuIcon }, set: { Prefs.setShowMenuIcon($0); m.menuIcon = $0 })) {
                 RowText("Show TouchSnap in the menu bar", "When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
             }
-            .toggleStyle(.switch)
+            .greenSwitch()
             .accessibilityHint("When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
         }
     }
@@ -337,9 +344,9 @@ struct GeneralPage: View {
                 .font(.title2).foregroundStyle(done ? Theme.green : Theme.amber)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).fontWeight(.medium).foregroundStyle(done ? Color.secondary : Color.primary)
+                Text(title).fontWeight(.medium).foregroundStyle(done ? Theme.quiet : Color.primary)
                 if !done {
-                    Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -358,43 +365,45 @@ struct GeneralPage: View {
 /// The top of General: is TouchSnap working? A glass panel over the icon's green.
 struct StatusHero: View {
     let status: StatusInfo
-    let on: Bool, paused: Bool
+    let on: Bool, paused: Bool, pulse: Int
     let toggle: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark" : "hand.tap")
-                .font(.system(size: 26, weight: .medium)).foregroundStyle(Theme.ink)
+                .font(.system(size: 26, weight: .medium)).foregroundStyle(Theme.ink).morphingSymbol()
                 .frame(width: 84, height: 58).creamPad(10).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
-                    Circle().fill(Color(nsColor: status.color)).frame(width: 9, height: 9).accessibilityHidden(true)
+                    Image(systemName: StatusInfo.symbol).foregroundStyle(on ? Theme.mint : paused ? Theme.cream : Theme.pending)
+                        .morphingSymbol().accessibilityHidden(true)
                     Text(status.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
                 }
-                Text(status.detail).font(.body).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+                Text(status.detail).font(.body).fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
             // Not a glass button: glass can't sit on glass.
             Button(action: toggle) {
-                Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
+                Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill").morphingSymbol()
                     .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
                     .padding(.horizontal, 14).padding(.vertical, 7)
                     .background(Theme.cream, in: Capsule()).contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
         }
         .foregroundStyle(.white)
         .padding(16)
         .glassPanel(18)
         .environment(\.colorScheme, .dark)  // light text: the backdrop is green in both modes
         .padding(EdgeInsets(top: 34, leading: 18, bottom: 18, trailing: 18))
-        .background { TapBackdrop().saturation(on ? 1 : 0.35) }
+        .background { TapBackdrop(pulse: pulse).saturation(on ? 1 : 0.35) }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, -10)  // as wide as the cards below
         .animation(Theme.motion(reduced: reduceMotion), value: on)
+        .animation(Theme.motion(reduced: reduceMotion), value: paused)
     }
 }
 
@@ -405,7 +414,7 @@ struct StatusRow<Action: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(Color(nsColor: status.color)).frame(width: 10, height: 10).accessibilityHidden(true)
+            Image(systemName: StatusInfo.symbol).font(.title3).foregroundStyle(Color(nsColor: status.color)).accessibilityHidden(true)
             RowText(status.title, status.detail).accessibilityElement(children: .combine)
             Spacer()
             action
@@ -425,7 +434,7 @@ struct FeatureRow: View {
 
     var body: some View {
         Toggle(isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) })) { RowText(toggle.title, toggle.detail) }
-            .toggleStyle(.switch)
+            .greenSwitch()
             .accessibilityLabel(toggle.title)
             .accessibilityHint(toggle.detail)
     }
@@ -446,7 +455,8 @@ struct FeatureCard<Demo: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // The description says what the demo shows, so VoiceOver skips the demo.
-            demo.opacity(on ? 1 : 0.4).accessibilityHidden(true)
+            demo.saturation(on ? 1 : 0).opacity(on ? 1 : 0.4).accessibilityHidden(true)
+                .animation(.easeInOut(duration: 0.2), value: on)
             FeatureRow(toggle)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -553,6 +563,8 @@ struct TryItPage: View {
                 HStack(alignment: .top, spacing: 16) {
                     Playground { symbol, text, fromTap in
                         counter.value += 1
+                        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
+                                             userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.medium.rawValue])
                         withAnimation(Theme.motion(reduced: reduceMotion)) {
                             log.value.insert((counter.value, symbol, text, fromTap), at: 0)
                             if log.value.count > 6 { log.value.removeLast() }
@@ -564,7 +576,7 @@ struct TryItPage: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("What TouchSnap saw").font(.headline)
                         if log.value.isEmpty {
-                            Text(emptyText).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            Text(emptyText).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                         }
                         ForEach(log.value, id: \.id) { e in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -572,11 +584,11 @@ struct TryItPage: View {
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(e.text).fixedSize(horizontal: false, vertical: true)
                                     Text(e.fromTap ? "tap" : "physical press").font(.caption)
-                                        .foregroundStyle(e.fromTap ? Theme.green : Color.secondary)
+                                        .foregroundStyle(e.fromTap ? Theme.green : Theme.quiet)
                                 }
                             }
                             .accessibilityElement(children: .combine)
-                            .transition(.opacity)
+                            .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -609,112 +621,6 @@ struct TryItPage: View {
     }
 }
 
-/// A looping animation of fingers on a trackpad. Runs only while visible.
-struct GestureDemo: View {
-    enum Kind { case tap, doubleTap, tapDrag, safeMove, rightClick }
-    let kind: Kind
-    /// Reduce Motion: one still frame showing the result, instead of the loop.
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    private struct Touch { let start, end: Double; let fingers: Int; let x0, x1: Double }
-    private struct Script {
-        let cycle: Double, touches: [Touch], effect: (at: Double, text: String), caption: String
-        var item: Double? = nil  // x of the draggable item, if any
-        var dragTouch: Int? = nil  // the touch that carries the item
-    }
-
-    private var script: Script {
-        switch kind {
-        case .tap:
-            return Script(cycle: 2.2, touches: [Touch(start: 0.6, end: 0.72, fingers: 1, x0: 0.5, x1: 0.5)],
-                          effect: (0.72, "Click"), caption: "Tap")
-        case .doubleTap:
-            return Script(cycle: 2.6, touches: [Touch(start: 0.5, end: 0.6, fingers: 1, x0: 0.5, x1: 0.5),
-                                                Touch(start: 0.75, end: 0.85, fingers: 1, x0: 0.5, x1: 0.5)],
-                          effect: (0.85, "Double-click"), caption: "Tap, tap")
-        case .tapDrag:
-            return Script(cycle: 3.4, touches: [Touch(start: 0.4, end: 0.5, fingers: 1, x0: 0.28, x1: 0.28),
-                                                Touch(start: 0.6, end: 2.3, fingers: 1, x0: 0.28, x1: 0.72)],
-                          effect: (2.3, "Dropped instantly"), caption: "Tap, then touch at once and slide",
-                          item: 0.28, dragTouch: 1)
-        case .safeMove:
-            return Script(cycle: 3.4, touches: [Touch(start: 0.4, end: 0.5, fingers: 1, x0: 0.28, x1: 0.28),
-                                                Touch(start: 1.1, end: 2.5, fingers: 1, x0: 0.28, x1: 0.72)],
-                          effect: (1.4, "Cursor moves, nothing dragged"), caption: "Tap, pause, then move",
-                          item: 0.28)
-        case .rightClick:
-            return Script(cycle: 2.2, touches: [Touch(start: 0.6, end: 0.72, fingers: 2, x0: 0.5, x1: 0.5)],
-                          effect: (0.72, "Right-click menu"), caption: "Two-finger tap")
-        }
-    }
-
-    var body: some View {
-        let s = script
-        VStack(spacing: 6) {
-            Group {
-                if reduceMotion {
-                    Canvas { g, size in draw(s, s.effect.at, g, size) }
-                } else {
-                    TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                        let t = ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: s.cycle)
-                        Canvas { g, size in draw(s, t, g, size) }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity).frame(height: 124)
-            .creamPad()
-            Text(s.caption).font(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    private func progress(_ touch: Touch, _ t: Double) -> Double {
-        // Fingers rest briefly before sliding, like a real drag.
-        min(max((t - touch.start - 0.15) / max(touch.end - touch.start - 0.3, 0.01), 0), 1)
-    }
-
-    private func draw(_ s: Script, _ t: Double, _ g: GraphicsContext, _ size: CGSize) {
-        let y = size.height * 0.68
-
-        if let home = s.item {
-            var x = home
-            if let i = s.dragTouch {
-                let d = s.touches[i]
-                x = t < d.start ? d.x0 : t < d.end ? d.x0 + (d.x1 - d.x0) * progress(d, t) : d.x1
-            }
-            let rect = CGRect(x: size.width * x - 14, y: size.height * 0.3, width: 28, height: 22)
-            g.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(Theme.leaf.opacity(0.85)))
-            g.draw(Text("\u{265E}").font(.system(size: 15)).foregroundColor(.white), at: CGPoint(x: rect.midX, y: rect.midY))
-        }
-
-        for touch in s.touches {
-            let spread = touch.fingers == 2 ? [-14.0, 14.0] : [0.0]
-            if t >= touch.start && t < touch.end {
-                let x = size.width * (touch.x0 + (touch.x1 - touch.x0) * progress(touch, t))
-                for dx in spread {
-                    let r = CGRect(x: x + dx - 10, y: y - 10, width: 20, height: 20)
-                    g.fill(Path(ellipseIn: r), with: .color(Theme.leaf.opacity(0.9)))
-                    g.stroke(Path(ellipseIn: r), with: .color(.white), lineWidth: 2)
-                }
-            } else if t >= touch.end && t < touch.end + 0.45 && touch.end - touch.start < 0.3 {
-                let p = (t - touch.end) / 0.45
-                let x = size.width * touch.x1
-                for dx in spread {
-                    let rad = 10 + 22 * p
-                    let r = CGRect(x: x + dx - rad, y: y - rad, width: 2 * rad, height: 2 * rad)
-                    g.stroke(Path(ellipseIn: r), with: .color(Theme.leaf.opacity(1 - p)), lineWidth: 2)
-                }
-            }
-        }
-
-        if t >= s.effect.at && t < s.effect.at + 0.9 {
-            let a = 1 - max(0, (t - s.effect.at - 0.6) / 0.3)
-            g.draw(Text(s.effect.text).font(.callout.weight(.semibold)).foregroundColor(Theme.ink.opacity(a)),
-                   at: CGPoint(x: size.width / 2, y: 18))
-        }
-    }
-}
-
-
 /// A small chess board that reports clicks, double-clicks, right-clicks and
 /// drags, and whether they came from a Tapwise tap or a physical press.
 struct Playground: NSViewRepresentable {
@@ -744,7 +650,7 @@ final class PlaygroundView: NSView {
                 NSRect(x: Double(col) * square, y: Double(row) * square, width: square, height: square).fill()
             }
         }
-        let text = NSAttributedString(string: "\u{265E}", attributes: [.font: NSFont.systemFont(ofSize: 40),
+        let text = NSAttributedString(string: "\u{265E}", attributes: [.font: NSFont.systemFont(ofSize: moved ? 46 : 40),
                                                                    .foregroundColor: Theme.rgb(0x0A2318)])
         let size = text.size()
         text.draw(at: CGPoint(x: knight.x - size.width / 2, y: knight.y - size.height / 2))
@@ -758,6 +664,7 @@ final class PlaygroundView: NSView {
                      3: ("text.alignleft", "Triple-click")]
         let n = names[min(e.clickCount, 3)] ?? names[1]!
         report(n.0, n.1, fromTap(e))
+        ring(at: p)
         grab = hypot(p.x - knight.x, p.y - knight.y) < 26 ? CGPoint(x: p.x - knight.x, y: p.y - knight.y) : nil
         moved = false
     }
@@ -780,9 +687,37 @@ final class PlaygroundView: NSView {
         }
         grab = nil
         moved = false
+        needsDisplay = true
+    }
+
+    /// A ring spreads from the spot that was clicked.
+    private func ring(at p: CGPoint) {
+        wantsLayer = true
+        let r = CAShapeLayer()
+        r.path = CGPath(ellipseIn: CGRect(x: -30, y: -30, width: 60, height: 60), transform: nil)
+        r.position = p
+        r.fillColor = nil
+        r.strokeColor = Theme.rgb(0x0D2E20).cgColor
+        r.lineWidth = 4
+        r.opacity = 0
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.9; fade.toValue = 0
+        let grow = CABasicAnimation(keyPath: "transform.scale")
+        grow.fromValue = 0.2; grow.toValue = 1
+        let both = CAAnimationGroup()
+        // Reduce Motion: the ring only fades.
+        both.animations = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? [fade] : [fade, grow]
+        both.duration = 0.45
+        both.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer?.addSublayer(r)
+        CATransaction.begin()
+        CATransaction.setCompletionBlock { r.removeFromSuperlayer() }
+        r.add(both, forKey: nil)
+        CATransaction.commit()
     }
 
     override func rightMouseDown(with e: NSEvent) {
+        ring(at: convert(e.locationInWindow, from: nil))
         report("contextualmenu.and.cursorarrow", "Right-click", fromTap(e))
         let menu = NSMenu()
         menu.addItem(withTitle: "Right-click works", action: nil, keyEquivalent: "")
@@ -809,7 +744,7 @@ struct AboutPage: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("TouchSnap").font(.title3.bold())
-                        Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(.secondary)
+                        Text("Version \(version) \u{00B7} free and open source (MIT)").foregroundStyle(Theme.quiet)
                     }
                 }
                 .accessibilityElement(children: .combine)
@@ -828,7 +763,7 @@ struct AboutPage: View {
                 Toggle(isOn: $daily) {
                     RowText("Check once a day", "Asks GitHub for the newest version. A new one shows in TouchSnap\u{2019}s menu and sidebar; nothing installs by itself.")
                 }
-                .toggleStyle(.switch)
+                .greenSwitch()
             }
 
             // Permission, devices and settings at a glance, for bug reports.

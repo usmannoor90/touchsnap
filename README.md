@@ -122,7 +122,7 @@ Each app shows only on what it can open. Works in Finder windows on your Mac and
 
 ## The TouchSnap window
 
-Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job. The **?** by its title shows how to use it.
+Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job. A small demo shows the gesture and what it does, and **How to use it** by the title has the steps.
 
 The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
 

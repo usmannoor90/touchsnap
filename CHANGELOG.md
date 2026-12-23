@@ -11,6 +11,16 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Try It shows what TouchSnap saw next to the board.
 - In Right-Click Menu, an item's arrows and × show when you point at it or select it.
 - The pill opens and closes without the bounce.
+- Demos show the gesture and what the Mac does with it, side by side. They play twice, then rest; point at one to play it again. Keys and Cut & Paste have demos too.
+- Shorter explanations, and "Raise double-click speed" is now "More time for double-clicks".
+- A ring spreads on the status card with each tap, and on the Try It board where you tapped.
+
+### Fixed
+- Help text has more contrast, and follows Increase Contrast.
+- Switches in the menu say On or Off, and the status has its own symbol, so nothing depends on color alone.
+- The pill's small buttons are easier to hit.
+- The Right-Click Menu page's sample window and menu items work from the keyboard and VoiceOver.
+- VoiceOver says what TouchSnap saw on the Try It board.
 
 ## [2.15.0] - 2026-12-23
 ### Added

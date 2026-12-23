@@ -12,9 +12,11 @@ struct MenuPanel: View {
     var body: some View {
         VStack(spacing: 10) {
             header
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
-                ForEach(Prefs.quick, id: \.key) { SwitchTile($0).disabled(m.paused) }
-                Tile(title: "Start at Login", symbol: "power", on: m.login) {
+            group("Trackpad") { ForEach(Prefs.trackpadTiles, id: \.key) { SwitchTile($0).disabled(m.paused) } }
+            group("Finder") { ForEach(Prefs.finderTiles, id: \.key) { SwitchTile($0).disabled(m.paused) } }
+            group("This Mac") {
+                ForEach(Prefs.macTiles, id: \.key) { SwitchTile($0).disabled(m.paused) }
+                Tile(title: "Start at login", symbol: "power", on: m.login) {
                     // macOS may answer with an alert, which can't show over an open menu.
                     closeMenu()
                     DispatchQueue.main.async { Prefs.setStartAtLogin(!Prefs.startAtLogin) }
@@ -24,6 +26,14 @@ struct MenuPanel: View {
         .padding(.horizontal, 10).padding(.vertical, 6)
         .frame(width: Self.width)
         .onReceive(SetupState.tick) { _ in m.refresh() }
+        .onReceive(AppStatusModel.tapTick) { _ in m.watchTaps() }
+    }
+
+    private func group<T: View>(_ title: String, @ViewBuilder _ tiles: () -> T) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.primary).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) { tiles() }
+        }
     }
 
     private var header: some View {
@@ -34,7 +44,7 @@ struct MenuPanel: View {
                 .frame(width: 42, height: 32).creamPad(8).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.status.title).font(.headline)
-                Text(m.status.detail).font(.caption).opacity(0.85)
+                Text(m.status.detail).font(.caption)
             }
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
@@ -44,17 +54,17 @@ struct MenuPanel: View {
                 (NSApp.delegate as? AppDelegate)?.updateIcon()
                 m.refresh()
             } label: {
-                Image(systemName: m.paused ? "play.fill" : "pause.fill").font(.system(size: 12, weight: .semibold))
+                Image(systemName: m.paused ? "play.fill" : "pause.fill").font(.system(size: 12, weight: .semibold)).morphingSymbol()
                     .foregroundStyle(Theme.ink).frame(width: 30, height: 30)
                     .background(Theme.cream, in: Circle()).contentShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(PressStyle())
             .help(m.paused ? "Resume TouchSnap" : "Pause TouchSnap")
             .accessibilityLabel(m.paused ? "Resume TouchSnap" : "Pause TouchSnap")
         }
         .foregroundStyle(.white)
         .padding(10)
-        .background { TapBackdrop().saturation(m.paused || broken ? 0.35 : 1) }
+        .background { TapBackdrop(pulse: m.gestures).saturation(m.paused || broken ? 0.35 : 1) }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
@@ -89,7 +99,10 @@ private struct Tile: View {
                     .foregroundStyle(on ? Color.white : Color.primary)
                     .frame(width: 26, height: 26)
                     .background(on ? Theme.fill : Color.primary.opacity(0.12), in: Circle())
-                Text(title).font(.callout.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(on ? "On" : "Off").font(.caption).foregroundStyle(Theme.quiet)
+                }
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 8).frame(height: 42)
@@ -98,8 +111,9 @@ private struct Tile: View {
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.5)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressStyle())
         .onHover { hover.value = $0 }
+        .animation(.easeInOut(duration: 0.18), value: on)
         .accessibilityLabel(title)
         .accessibilityValue(on ? "On" : "Off")
     }

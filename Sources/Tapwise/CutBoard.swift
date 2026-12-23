@@ -386,7 +386,7 @@ struct CutPillView: View {
                     Text(n == 1 ? "Moved 1 item" : "Moved \(n) items").font(.system(size: 13, weight: .semibold))
                     Spacer()
                     if model.canUndo {
-                        Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.6))
+                        Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.75))
                     }
                 }
                 .transition(.blurFade)
@@ -416,7 +416,7 @@ struct CutPillView: View {
                     Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text(model.keysOn ? "\u{2318}V to move here \u{00B7} esc to cancel" : "\u{2318}V only copies now \u{00B7} \u{00D7} to cancel").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.6))
+                    Text(model.keysOn ? "\u{2318}V to move here \u{00B7} esc to cancel" : "\u{2318}V only copies now \u{00B7} \u{00D7} to cancel").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.75))
                     sizeButton
                     cancelButton
                 }
@@ -465,14 +465,16 @@ struct CutPillView: View {
         let label = model.isSmall ? "Show the cut files" : "Make the pill small"
         return Button { onSmall(!model.isSmall) } label: {
             Image(systemName: model.isSmall ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
-                .font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.5))
+                .font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
+                .frame(width: 24, height: 24).contentShape(Circle())
         }
         .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
     private var cancelButton: some View {
         Button { CutBoard.shared.clear() } label: {
-            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.5))
+            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
+                .frame(width: 24, height: 24).contentShape(Circle())
         }
         .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
     }
@@ -509,8 +511,9 @@ private struct FileCard: View {
             Button { CutBoard.shared.remove(url) } label: {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 14))
                     .foregroundStyle(.white, Color(white: 0.35))
+                    .frame(width: 24, height: 24).contentShape(Circle())
             }
-            .buttonStyle(.plain).offset(x: 5, y: -5)
+            .buttonStyle(.plain).offset(x: 9, y: -9)
             .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
             .accessibilityLabel("Remove \(url.lastPathComponent) from the cut")
         }
@@ -530,7 +533,8 @@ private struct FileRow: View {
             Text(url.lastPathComponent).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
             Spacer()
             Button { CutBoard.shared.remove(url) } label: {
-                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.cream.opacity(hover.value ? 0.8 : 0.4))
+                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.cream.opacity(hover.value ? 1 : 0.7))
+                    .frame(width: 24, height: 24).contentShape(Circle())
             }
             .buttonStyle(.plain)
             .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
