@@ -115,9 +115,9 @@ struct Env {
             CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel))
     }
     var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
-    /// Whether a tap here should hold its press in case a drag follows: a
+    /// How long a tap here should hold its press in case a drag follows, 0 = not at all: a
     /// screen-selection tool covers this point, it is on the Desktop, or Mission Control is open.
-    var holdTapAt: (CGPoint) -> Bool = holdsTap
+    var holdTapAt: (CGPoint) -> Double = tapHoldTime
     /// Asks, off the touch thread, whether what's at this point is already
     /// selected; answers later on the state lock (see Selection.swift).
     var askSelected: (CGPoint, @escaping (Bool) -> Void) -> Void = askSelectedAt
@@ -215,9 +215,9 @@ public func appIsFullScreen(_ pid: Int32) -> Bool {
     return isFullScreen(windows, pid: pid, display: CGDisplayBounds(CGMainDisplayID()))
 }
 
-func holdsTap(_ p: CGPoint) -> Bool {
+func tapHoldTime(_ p: CGPoint) -> Double {
     guard let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]]
-    else { return false }
+    else { return 0 }
     let windows = list.compactMap { w -> (layer: Int, owner: String, bounds: CGRect)? in
         guard let layer = w[kCGWindowLayer as String] as? Int,
               let d = w[kCGWindowBounds as String] as? NSDictionary,
@@ -225,8 +225,10 @@ func holdsTap(_ p: CGPoint) -> Bool {
         return (layer, w[kCGWindowOwnerName as String] as? String ?? "", b)
     }
     let screens = activeDisplayBounds()
-    return windows.contains { isSelectionOverlay(layer: $0.layer, owner: $0.owner, bounds: $0.bounds, at: p, screens: screens) }
-        || isDesktop(windows, at: p) || isWindowOverview(windows, at: p, screens: screens)
+    if windows.contains(where: { isSelectionOverlay(layer: $0.layer, owner: $0.owner, bounds: $0.bounds, at: p, screens: screens) })
+        || isDesktop(windows, at: p) { return HELD_ARM_WINDOW }
+    // Only the usual tap-tap-drag rhythm: a tap there opens a window, and waiting longer felt slow.
+    return isWindowOverview(windows, at: p, screens: screens) ? features.dragWindow : 0
 }
 
 private func activeDisplayBounds() -> [CGRect] {
@@ -317,6 +319,7 @@ final class Gestures {
     /// A tap in a selection tool: the button is down, its release waits until
     /// it's clear no drag follows (see heldTap tests).
     var heldTapPos: CGPoint?
+    var heldWindow = 0.0  // how soon a touch must follow the held tap to drag
     var lastDragPos = CGPoint.zero
     var lastFrameMono = 0.0  // monotonic time of the latest frame
 
@@ -476,7 +479,7 @@ final class Gestures {
             && n == 1
             && clickCount == 1  // no drag right after a double-click
             && !typing
-            && (now - lastTapUpTime) < (heldTapPos != nil ? max(HELD_ARM_WINDOW, features.dragWindow) : features.dragWindow)
+            && (now - lastTapUpTime) < (heldTapPos != nil ? heldWindow : features.dragWindow)
             && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
             dragStartPos = touchStartPos
         }
@@ -560,13 +563,15 @@ final class Gestures {
                 pos = cur
             }
             env.post(.leftMouseDown, pos, .left, Int64(clickCount), nil)
-            if clickCount == 1 && features.tapDrag && (selectedUnderTouch || env.holdTapAt(pos)) {
+            let hold = clickCount == 1 && features.tapDrag ? (selectedUnderTouch ? HELD_ARM_WINDOW : env.holdTapAt(pos)) : 0
+            if hold > 0 {
                 // A selection tool acts on the click at once, and a button-up on one
                 // selected item drops the rest of the selection: hold it in case a drag follows.
                 heldTapPos = pos
+                heldWindow = max(hold, features.dragWindow)
                 log.debug("tap held: selection, selection tool, Desktop or Mission Control under the cursor")
                 // Just after the window, so a touch at its edge still counts.
-                env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
+                env.after(heldWindow + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }
                     if !(self.touching && self.dragStartPos != nil) { self.releaseHeldTap() }
                 }
