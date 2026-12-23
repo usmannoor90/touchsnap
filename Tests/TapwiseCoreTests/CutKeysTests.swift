@@ -20,6 +20,13 @@ struct CutKeysTests {
         #expect(cutEnded(countAtCut: 5, count: 5, items: [a, b], exists: { _ in false }), "all moved or deleted")
     }
 
+    @Test func filesPasteHereCouldNotMoveAreCutAgain() {
+        let a = URL(fileURLWithPath: "/a"), b = URL(fileURLWithPath: "/b")
+        #expect(cutAgain(failed: [a, b], cutNow: [], countAtPaste: 5, count: 5, exists: { $0 == a }) == [a], "only what is still there")
+        #expect(cutAgain(failed: [a], cutNow: [], countAtPaste: 5, count: 6, exists: { _ in true }).isEmpty, "something was copied: keep that")
+        #expect(cutAgain(failed: [a], cutNow: [b], countAtPaste: 5, count: 5, exists: { _ in true }).isEmpty, "something else is cut")
+    }
+
     @Test func commandXCopiesAndStartsACut() {
         #expect(r("x", 7) == CutRemap(key: 8, flags: .maskCommand, action: .cut))
     }

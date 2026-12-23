@@ -50,6 +50,38 @@ extension Engine_ {
             #expect(code(ev) == 0 && !hasCmd(ev), "letters untouched")
         }
 
+        // A password box can take the keyboard while a key is down, and its key-up never comes.
+        // The next press, in any app, must be decided afresh.
+        @Test func aLostKeyUpDoesNotChangeTheNextPress() {
+            let fk = FinderKeys()
+            fk.remapNow = true
+            _ = fk.handle(.keyDown, key(KEY_RETURN))
+            _ = fk.handle(.keyDown, key(KEY_X, flags: .maskCommand))
+            fk.remapNow = false
+            var ev = fk.handle(.keyDown, key(KEY_RETURN))
+            #expect(code(ev) == KEY_RETURN && !hasCmd(ev), "Return in another app is Return")
+            ev = fk.handle(.keyDown, key(KEY_X))
+            #expect(code(ev) == KEY_X && !hasCmd(ev), "x in another app is x")
+        }
+
+        // Held ⌘X: Finder copying again would change the clipboard, which ends the cut.
+        @Test func heldCutReachesFinderOnce() {
+            let g = PressGuard(), fk = FinderKeys()
+            g.finderKeys = fk
+            fk.remapNow = true
+            func held(_ code: Int64, flags: CGEventFlags = []) -> CGEvent {
+                let ev = key(code, flags: flags)
+                ev.setIntegerValueField(.keyboardEventAutorepeat, value: 1)
+                return ev
+            }
+            #expect(g.handle(.keyDown, key(KEY_X, flags: .maskCommand)).map(code) == copyKeycode)
+            #expect(g.handle(.keyDown, held(KEY_X, flags: .maskCommand)) == nil, "the repeat is dropped")
+            #expect(g.handle(.keyUp, key(KEY_X, down: false, flags: .maskCommand)).map(code) == copyKeycode, "its key-up still matches")
+            _ = g.handle(.keyDown, key(KEY_DELETE))
+            #expect(g.handle(.keyDown, held(KEY_DELETE)).map(code) == backKeycode, "held Delete keeps going back")
+            #expect(g.handle(.keyDown, held(0)).map(code) == 0, "other held keys repeat as usual")
+        }
+
         // Spotlight over an upload window: the file list keeps its focus there, so the
         // remembered answer must still check for a launcher, or Delete can't erase in Spotlight.
         @Test func launcherOverAFilePicker() {

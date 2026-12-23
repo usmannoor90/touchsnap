@@ -621,6 +621,11 @@ private final class Handler: NSObject, RCMenuHandler {
         let dangling = desk.appendingPathComponent("gone")
         try FileManager.default.createSymbolicLink(atPath: dangling.path, withDestinationPath: "/nonexistent/x")
         #expect(rcMove([dangling], into: code).failed.isEmpty, "a dangling link still moves")
+        // One in the way takes the name, though its target is gone.
+        try "hi".write(to: desk.appendingPathComponent("gone"), atomically: false, encoding: .utf8)
+        #expect(rcMove([desk.appendingPathComponent("gone")], into: code).moved.first?.lastPathComponent == "gone 2")
+        try FileManager.default.createSymbolicLink(atPath: code.appendingPathComponent("untitled folder").path, withDestinationPath: "/nonexistent/x")
+        #expect(try rcCreate(RCRequest(action: .newFolder, target: code.path, items: [], option: nil)).lastPathComponent == "untitled folder 2")
     }
 
     @Test func filesWithoutExtensionDontHideApps() {

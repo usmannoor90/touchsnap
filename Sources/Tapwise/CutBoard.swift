@@ -67,7 +67,7 @@ final class CutBoard: ObservableObject {
         var tries = 0
         watch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] t in
             tries += 1
-            if !moving.contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+            if !moving.contains(where: rcExists) {
                 t.invalidate(); self?.pill.moved(moving.count, byFinder: true)
             } else if tries > 20 {
                 t.invalidate(); self?.pill.hide()
@@ -86,6 +86,13 @@ final class CutBoard: ObservableObject {
         pill.moveEnded()
         guard items.isEmpty else { return }
         if count > 0 { pill.moved(count, byFinder: false) } else { pill.hide() }
+    }
+
+    /// Paste Here couldn't move these: they are cut again, so the user can paste them elsewhere.
+    func pasteFailed(_ urls: [URL]) {
+        let again = cutAgain(failed: urls, cutNow: items, countAtPaste: clipboardCount,
+                             count: NSPasteboard.general.changeCount, exists: rcExists)
+        if !again.isEmpty { cut(again) }
     }
 
     /// The × on one file in the pill: the rest stay cut, and on the clipboard.
@@ -147,7 +154,7 @@ final class CutBoard: ObservableObject {
                 guard let self else { return }
                 self.pill.updateHint()
                 if cutEnded(countAtCut: self.clipboardCount, count: NSPasteboard.general.changeCount,
-                            items: self.items, exists: { FileManager.default.fileExists(atPath: $0.path) }) {
+                            items: self.items, exists: rcExists) {
                     self.clear()
                 }
             }

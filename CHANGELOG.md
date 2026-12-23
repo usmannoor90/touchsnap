@@ -3,6 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.17.1] - 2026-12-23
+### Fixed
+- After a password box took over the keyboard, the next Return, Delete or letter typed in another app could act as a Finder shortcut.
+- Holding ⌘X a little too long could cancel the cut, so ⌘V copied the files instead of moving them.
+- When Paste Here can't move a file (the drive is full, or the folder is locked), the file stays cut, so you can paste it somewhere else.
+- New File, New Folder and Paste Here pick a free name when a broken link already has the name. A broken link can be cut and moved too.
+
 ## [2.17.0] - 2026-12-23
 ### Added
 - Right-Click Menu: choose how TouchSnap's icons look in Finder's menu. Plain lines without a background (thin, regular or bold), a tile, a circle or no icons; white, black, eight colors, a different color for each item, or any color of your own, also for a single item.

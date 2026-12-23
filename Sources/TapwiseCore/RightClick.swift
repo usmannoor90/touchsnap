@@ -576,6 +576,9 @@ public enum RCError: LocalizedError {
     }
 }
 
+/// Is there something with this name? Unlike fileExists it doesn't follow links, so a dangling link counts.
+public func rcExists(_ url: URL) -> Bool { (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil }
+
 /// New File / New Folder: an empty item with a free Finder-style name in the
 /// request's folder. Never replaces anything.
 public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL {
@@ -583,23 +586,22 @@ public func rcCreate(_ req: RCRequest, fm: FileManager = .default) throws -> URL
     guard fm.fileExists(atPath: req.target, isDirectory: &isDir), isDir.boolValue else { throw RCError.notAFolder(req.target) }
     let dir = URL(fileURLWithPath: req.target, isDirectory: true)
     guard !rcIsPackage(dir) else { throw RCError.notAFolder(req.target) }
-    let exists = { (u: URL) in fm.fileExists(atPath: u.path) }
     switch req.action {
     case .newFile:
         // "ext:yaml": an empty file of a type the user added.
         if let o = req.option, o.hasPrefix("ext:") {
             guard let e = rcValidExtension(String(o.dropFirst(4))) else { throw RCError.unsupported }
-            let url = rcUniqueURL(in: dir, base: "untitled", ext: e, exists: exists)
+            let url = rcUniqueURL(in: dir, base: "untitled", ext: e, exists: rcExists)
             try Data().write(to: url, options: .withoutOverwriting)
             return url
         }
         guard let t = req.option.flatMap(RCFileType.init(rawValue:)) else { throw RCError.unsupported }
-        let url = rcUniqueURL(in: dir, base: "untitled", ext: t.rawValue, exists: exists)
+        let url = rcUniqueURL(in: dir, base: "untitled", ext: t.rawValue, exists: rcExists)
         // withoutOverwriting: if something appeared since the name was picked, fail instead of replacing it.
         try t.initialContents.write(to: url, options: .withoutOverwriting)
         return url
     case .newFolder:
-        let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: exists)
+        let url = rcUniqueURL(in: dir, base: "untitled folder", ext: nil, exists: rcExists)
         try fm.createDirectory(at: url, withIntermediateDirectories: false)
         return url
     case .copyPath, .copyName, .openIn, .cut, .paste, .hiddenFiles:
@@ -646,7 +648,6 @@ public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory
         if (from as NSString).deletingLastPathComponent == to { moved.append(item); continue }
         if rcIsCloudAppFolder(from, home: home) { failed.append((item, RCError.appFolder)); continue }
         if to == from || to.hasPrefix(from + "/") { failed.append((item, RCError.intoItself(item.path))); continue }
-        // attributesOfItem doesn't follow links, so a dangling link still counts.
         guard let attrs = try? fm.attributesOfItem(atPath: item.path) else {
             failed.append((item, CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: item.path]))); continue
         }
@@ -654,7 +655,7 @@ public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory
         let plainFolder = attrs[.type] as? FileAttributeType == .typeDirectory && !rcIsPackage(item)
         let ext = plainFolder || item.pathExtension.isEmpty ? nil : item.pathExtension
         let base = ext == nil ? item.lastPathComponent : item.deletingPathExtension().lastPathComponent
-        let dest = rcUniqueURL(in: dir, base: base, ext: ext) { fm.fileExists(atPath: $0.path) }
+        let dest = rcUniqueURL(in: dir, base: base, ext: ext, exists: rcExists)
         // moveItem refuses an existing destination, so a race can't replace anything.
         do { try fm.moveItem(at: item, to: dest); moved.append(dest) } catch { failed.append((item, error)) }
     }

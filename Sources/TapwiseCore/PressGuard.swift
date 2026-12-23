@@ -60,6 +60,12 @@ public func cutEnded(countAtCut: Int, count: Int, items: [URL], exists: (URL) ->
     count != countAtCut || !items.contains(where: exists)
 }
 
+/// Paste Here failed for some files: the ones to cut again. Those still there, and
+/// none if something else was cut or copied meanwhile.
+public func cutAgain(failed: [URL], cutNow: [URL], countAtPaste: Int, count: Int, exists: (URL) -> Bool) -> [URL] {
+    cutNow.isEmpty && count == countAtPaste ? failed.filter(exists) : []
+}
+
 /// Set by the app: something is cut, so ⌘V in Finder moves instead of copying.
 public var cutPending = false
 /// Keycode of C in the current keyboard layout (the app keeps it current).
@@ -256,7 +262,7 @@ final class FinderKeys {
 
     private func handleCut(_ type: CGEventType, _ event: CGEvent) -> Bool {
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
-        if let (key, flags) = cutActive[keycode] {  // repeat or key-up of a remapped key
+        if let (key, flags) = cutActive[keycode] {  // key-up of a remapped key
             if type == .keyUp { cutActive[keycode] = nil }
             event.setIntegerValueField(.keyboardEventKeycode, value: key)
             event.flags = flags
@@ -281,11 +287,23 @@ final class FinderKeys {
         return true
     }
 
+    private func isRepeat(_ event: CGEvent) -> Bool { event.getIntegerValueField(.keyboardEventAutorepeat) != 0 }
+
+    /// Held ⌘X or ⌘V: once is enough. Copying again would change the clipboard, which ends the cut.
+    func dropsRepeat(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        type == .keyDown && isRepeat(event) && cutActive[event.getIntegerValueField(.keyboardEventKeycode)] != nil
+    }
+
     /// Remaps the event in place when appropriate. Runs inside the event tap:
     /// no I/O, no IPC, nothing that can wait.
     func handle(_ type: CGEventType, _ event: CGEvent) -> CGEvent {
-        if handleCut(type, event) { return event }
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
+        if type == .keyDown && !isRepeat(event) {
+            // A new press: the last key-up may never have come (a password box took the keyboard).
+            active[keycode] = nil
+            cutActive[keycode] = nil
+        }
+        if handleCut(type, event) { return event }
         let target: Int64
         if type == .keyUp {
             guard let t = active.removeValue(forKey: keycode) else { return event }
@@ -409,7 +427,8 @@ final class PressGuard {
             env.tapEnable(port, true)
             return event
         case .keyDown, .keyUp:
-            return finderKeys?.handle(type, event) ?? event
+            guard let finderKeys else { return event }
+            return finderKeys.dropsRepeat(type, event) ? nil : finderKeys.handle(type, event)
         default:
             break
         }
