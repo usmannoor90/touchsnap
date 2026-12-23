@@ -12,6 +12,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - If a macOS update breaks trackpad access, TouchSnap says that macOS isn't supported yet and offers to check for an update, instead of "No trackpad found".
 
 ### Fixed
+- Tap-tap-drag moves windows in Mission Control and App Exposé. The first tap used to pick the window and close the view.
 - Check for Updates no longer says "up to date" when it couldn't read GitHub's answer or the new version's download isn't ready.
 - The Finder right-click menu switch no longer shows on when macOS left it off; it says so and opens System Settings.
 - General says "You're all set" only while taps really work, not while paused, with no trackpad or with Tap to click switched off.

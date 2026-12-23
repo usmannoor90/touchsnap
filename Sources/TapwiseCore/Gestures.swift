@@ -116,7 +116,7 @@ struct Env {
     }
     var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
     /// Whether a tap here should hold its press in case a drag follows: a
-    /// screen-selection tool covers this point, or it is on the Desktop.
+    /// screen-selection tool covers this point, it is on the Desktop, or Mission Control is open.
     var holdTapAt: (CGPoint) -> Bool = holdsTap
     /// Asks, off the touch thread, whether what's at this point is already
     /// selected; answers later on the state lock (see Selection.swift).
@@ -185,6 +185,19 @@ func isDesktop(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: C
     return w.layer == DESKTOP_ICON_LAYER && w.owner == "Finder"
 }
 
+/// Mission Control and App Exposé: a click there picks a window and closes the view, so a
+/// tap-tap-drag found nothing left to drag. While one is open (measured on macOS 27.4) the
+/// window manager covers the screen at layer 19 and Finder's Desktop window is gone. Both
+/// are needed: some Macs keep that layer 19 window all the time.
+let WINDOW_OVERVIEW_LAYER = 19
+
+func isWindowOverview(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: CGPoint, screens: [CGRect]) -> Bool {
+    windows.contains { w in
+        w.layer == WINDOW_OVERVIEW_LAYER && w.owner == "WindowManager" && w.bounds.contains(p)
+            && screens.contains { w.bounds.contains($0) }
+    } && !windows.contains { $0.layer == DESKTOP_ICON_LAYER && $0.owner == "Finder" && $0.bounds.contains(p) }
+}
+
 /// True if app `pid` has an ordinary window exactly the size of `display`: it's full screen.
 func isFullScreen(_ windows: [(layer: Int, pid: Int32, bounds: CGRect)], pid: Int32, display: CGRect) -> Bool {
     windows.contains { $0.layer == 0 && $0.pid == pid && $0.bounds == display }
@@ -213,7 +226,7 @@ func holdsTap(_ p: CGPoint) -> Bool {
     }
     let screens = activeDisplayBounds()
     return windows.contains { isSelectionOverlay(layer: $0.layer, owner: $0.owner, bounds: $0.bounds, at: p, screens: screens) }
-        || isDesktop(windows, at: p)
+        || isDesktop(windows, at: p) || isWindowOverview(windows, at: p, screens: screens)
 }
 
 private func activeDisplayBounds() -> [CGRect] {
@@ -551,7 +564,7 @@ final class Gestures {
                 // A selection tool acts on the click at once, and a button-up on one
                 // selected item drops the rest of the selection: hold it in case a drag follows.
                 heldTapPos = pos
-                log.debug("tap held: selection, selection tool or Desktop under the cursor")
+                log.debug("tap held: selection, selection tool, Desktop or Mission Control under the cursor")
                 // Just after the window, so a touch at its edge still counts.
                 env.after(HELD_ARM_WINDOW + 0.02) { [weak self] in
                     guard let self, self.heldTapPos != nil else { return }

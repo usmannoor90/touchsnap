@@ -395,6 +395,19 @@ extension Engine_ {
             #expect(!isDesktop([(layer: 0, owner: "Code", bounds: full), desktop], at: p))
             #expect(!isDesktop([backstop], at: p))
         }
+        // Windows seen on macOS 27.4 with Mission Control open.
+        @Test func missionControlHoldsTaps() {
+            let full = CGRect(x: 0, y: 0, width: 1512, height: 982), p = CGPoint(x: 400, y: 400)
+            let dock = (layer: 20, owner: "Dock", bounds: full)
+            let overview = (layer: 19, owner: "WindowManager", bounds: full)
+            let edge = (layer: 0, owner: "Microsoft Edge", bounds: CGRect(x: 366, y: 232, width: 1138, height: 714))
+            let desktop = (layer: -2147483603, owner: "Finder", bounds: full)
+            let backstop = (layer: -2147483624, owner: "WindowManager", bounds: full)
+            #expect(isWindowOverview([dock, overview, edge, backstop], at: p, screens: [full]))
+            #expect(!isWindowOverview([dock, overview, edge, desktop, backstop], at: p, screens: [full]), "a Mac that always shows it: taps stay instant")
+            #expect(!isWindowOverview([dock, edge, backstop], at: p, screens: [full]), "a full-screen app: no Desktop, but no overview")
+            #expect(!isWindowOverview([overview, edge], at: CGPoint(x: 2000, y: 400), screens: [full]), "another display")
+        }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)
             #expect(MemoryLayout<MTFinger>.offset(of: \.identifier) == 16)
