@@ -47,13 +47,17 @@ enum Prefs {
                 detail: "Off: it starts small, showing only how many items are cut. Its arrow switches between the two.",
                 symbol: "arrow.up.left.and.arrow.down.right", path: \.cutPillFull),
     ]
-    static let all = gestures + system + cut
+    static let ripple = Toggle_(key: "tapRipple", title: "Show a ripple where you tap", short: "Tap ripple",
+                                detail: "A ring of green glass spreads from the pointer with every tap. A two-finger tap makes two.",
+                                symbol: "dot.radiowaves.left.and.right", path: \.tapRipple)
+    static let all = gestures + system + cut + [ripple]
     /// The menu's tiles, by heading; the pill's switches stay on its page.
     static let trackpadTiles = gestures, finderTiles = [system[0], cut[0]], macTiles = [system[1]]
     static let quick = trackpadTiles + finderTiles + macTiles
 
     static func load() {
-        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey, Updater.dailyKey]).map { ($0, true) }))
+        let standard = Features()
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, standard[keyPath: $0.path]) } + [(menuIconKey, true), (Updater.dailyKey, true)]))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
     }

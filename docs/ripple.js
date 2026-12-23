@@ -5,10 +5,10 @@ const canvas=document.createElement('canvas'), gl=canvas.getContext('webgl',{alp
 if(!gl)return;
 const still=matchMedia('(prefers-reduced-motion: reduce)'), MAX=6, LIFE=2.2;
 const frag=`precision highp float;
-uniform vec2 size;uniform vec3 taps[${MAX}];uniform vec3 deep,glow,light;uniform float dark;
+uniform vec2 size;uniform vec3 taps[${MAX}];uniform vec3 deep,glow,light;uniform float dark;uniform vec2 sun;
 void main(){
   vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);float u=max(size.x,size.y)/1000.;
-  vec2 home=vec2(size.x*.84,min(size.y*.3,size.x*.5));
+  vec2 home=vec2(size.x*sun.x,min(size.y*.3,size.x*.5));
   /* the rings of the last tap, pressed into the glass */
   vec2 q=p-home;float d=length(q)/u;vec2 dir=q/max(length(q),1.);
   vec2 bend=dir*pow(.5+.5*cos(d/64.*6.2832),14.)*sin(d/64.*6.2832)*exp(-d/300.)*2.2;
@@ -21,7 +21,7 @@ void main(){
     bend+=k/max(length(k),1.)*sin(x*3.2)*w*1.9;lit+=w*.17;
   }
   vec2 s=(p+bend*90.*u)/size;
-  float a=smoothstep(.95,0.,length((s-vec2(.88,.1))*vec2(1.,.9)));
+  float a=smoothstep(.95,0.,length((s-sun)*vec2(1.,.9)));
   float b=smoothstep(.75,0.,length((s-vec2(0.,1.))*vec2(1.,.9)));
   vec3 c=mix(deep,glow,clamp(a*.9+b*.6,0.,1.));
   float shine=dot(bend,normalize(vec2(.6,.8)));
@@ -38,7 +38,7 @@ gl.useProgram(prog);
 gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
 gl.enableVertexAttribArray(0);gl.bindAttribLocation(prog,0,'v');gl.vertexAttribPointer(gl.getAttribLocation(prog,'v'),2,gl.FLOAT,false,0,0);
-const at=n=>gl.getUniformLocation(prog,n), U={size:at('size'),taps:at('taps'),deep:at('deep'),glow:at('glow'),light:at('light'),dark:at('dark')};
+const at=n=>gl.getUniformLocation(prog,n), U={size:at('size'),taps:at('taps'),deep:at('deep'),glow:at('glow'),light:at('light'),dark:at('dark'),sun:at('sun')};
 
 let taps=[],scale=1,frame=0;
 const rgb=h=>[h>>16&255,h>>8&255,h&255].map(x=>x/255);
@@ -53,10 +53,17 @@ function draw(){
   if(taps.length)frame=requestAnimationFrame(draw);
 }
 const redraw=()=>{if(!frame)frame=requestAnimationFrame(draw)};
+/* The light follows the visitor's day, as in the app: low and warm in the morning, high at noon, amber in the evening, dim at night. */
+function sun(){
+  const d=new Date(),h=d.getHours()+d.getMinutes()/60,up=Math.sin((h-6)/12*Math.PI),low=Math.max(1-Math.abs(up)/.6,0);
+  return{x:.84-.08*Math.cos((h-6)/12*Math.PI),y:up>0?.4-.32*up:.12,warm:rgb(h<12?0xffe2a8:0xffb98a),low,night:up<0?1-low:0};
+}
+const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
 /* Colours follow the page's own background, so light and dark always agree with the text on top. */
 function colours(){
-  const [r,g,b]=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number), dark=r+g+b<380;
-  gl.uniform3fv(U.deep,rgb(dark?0x04160f:0xf4f9f6));gl.uniform3fv(U.glow,rgb(dark?0x0f4a33:0xcfe9da));
+  const [r,g,b]=getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number), dark=r+g+b<380,s=sun();
+  gl.uniform2f(U.sun,s.x,s.y);
+  gl.uniform3fv(U.deep,rgb(dark?0x04160f:0xf4f9f6));gl.uniform3fv(U.glow,mix(mix(rgb(dark?0x0f4a33:0xcfe9da),s.warm,s.low*(dark?.12:.18)),rgb(dark?0x0b3a3a:0xcfe3ea),s.night*.6));
   gl.uniform3fv(U.light,rgb(dark?0xa5f3cb:0xffffff));gl.uniform1f(U.dark,dark?1:0);redraw();
 }
 function resize(){
@@ -71,7 +78,7 @@ function tap(x,y){
 canvas.className='ripple';canvas.setAttribute('aria-hidden','true');document.body.prepend(canvas);
 canvas.addEventListener('webglcontextlost',()=>canvas.remove());
 addEventListener('resize',resize);matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colours);
-addEventListener('pointerdown',e=>tap(e.clientX,e.clientY),{passive:true,capture:true});
+addEventListener('pointerdown',e=>e.button===2?[-40,40].forEach(d=>tap(e.clientX+d,e.clientY)):tap(e.clientX,e.clientY),{passive:true,capture:true});
 resize();colours();
 /* One ripple from the icon as the page opens, to show what the glass does. */
 const icon=document.getElementById('icon3d');

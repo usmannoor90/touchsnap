@@ -218,12 +218,14 @@ final class AppStatusModel: ObservableObject {
     @Published var tapsWork = StatusInfo.tapsWork
     /// Goes up with each gesture, for the ring on the status card.
     @Published var gestures = 0
+    /// Its kind, for the shape of the ripple.
+    @Published var kind = GestureKind.click
     private var lastAgo = Engine.shared.lastGesture?.secondsAgo ?? .infinity
     /// Often, so the ring follows the tap; the rest of the page needs no more than a second.
     static let tapTick = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
     func watchTaps() {
-        guard let ago = Engine.shared.lastGesture?.secondsAgo else { return }
-        if ago < lastAgo { gestures += 1; status = StatusInfo.current }
+        guard let (last, ago) = Engine.shared.lastGesture else { return }
+        if ago < lastAgo { kind = last; gestures += 1; status = StatusInfo.current }
         lastAgo = ago
     }
     func refresh() {
@@ -246,7 +248,7 @@ struct GeneralPage: View {
     var body: some View {
         let left = setup.issues.count
         PageForm {
-            StatusHero(status: m.status, on: m.tapsWork && left == 0, paused: m.paused, pulse: m.gestures) {
+            StatusHero(status: m.status, on: m.tapsWork && left == 0, paused: m.paused, pulse: m.gestures, kind: m.kind) {
                 Engine.shared.paused.toggle()
                 m.refresh()
             }
@@ -365,7 +367,7 @@ struct GeneralPage: View {
 /// The top of General: is TouchSnap working? A glass panel over the icon's green.
 struct StatusHero: View {
     let status: StatusInfo
-    let on: Bool, paused: Bool, pulse: Int
+    let on: Bool, paused: Bool, pulse: Int, kind: GestureKind
     let toggle: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -399,7 +401,7 @@ struct StatusHero: View {
         .glassPanel(18)
         .environment(\.colorScheme, .dark)  // light text: the backdrop is green in both modes
         .padding(EdgeInsets(top: 34, leading: 18, bottom: 18, trailing: 18))
-        .background { TapBackdrop(pulse: pulse).saturation(on ? 1 : 0.35) }
+        .background { TapBackdrop(pulse: pulse, kind: kind).saturation(on ? 1 : 0.35) }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .padding(.horizontal, -10)  // as wide as the cards below
         .animation(Theme.motion(reduced: reduceMotion), value: on)
@@ -506,6 +508,7 @@ struct TappingPage: View {
                 ChoiceRow(.doubleTap)
                 ChoiceRow(.typing)
             }
+            Section("Look") { FeatureRow(Prefs.ripple) }
         }
     }
 }

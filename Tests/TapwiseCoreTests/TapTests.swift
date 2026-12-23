@@ -69,6 +69,19 @@ extension Engine_ {
             #expect(now(other) == "open-panel" && asked == 2)
         }
 
+        /// Asked off the main thread about our own window, SwiftUI stopped the app: a tap there crashed it.
+        @Test func ourOwnWindowIsAskedAboutOnTheMainThread() async {
+            func onMain(ours: Bool) async -> Bool {
+                await withCheckedContinuation { c in
+                    DispatchQueue.global().async {
+                        c.resume(returning: askAbout(.zero, fallback: false, ourWindow: { _ in ours }) { Thread.isMainThread })
+                    }
+                }
+            }
+            #expect(await onMain(ours: true))
+            #expect(await !onMain(ours: false), "other apps can be slow: never on the main thread")
+        }
+
         @Test func permissionTakenAway() {
             var w = TrustWatch(), asked = 0
             func trusted(_ says: Bool, fresh: Bool?) -> Bool { w.trusted(says, fresh: { asked += 1; return fresh }) }

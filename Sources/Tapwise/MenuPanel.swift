@@ -53,7 +53,7 @@ struct MenuPanel: View {
         // Moving away clears an explanation, but what a click did stays until the next tile.
         if n == nil, note.value?.isChange == true { return }
         note.value = n
-        if n?.isChange == true { m.gestures += 1 }  // the card ripples, as for a tap
+        if n?.isChange == true { m.kind = .click; m.gestures += 1 }  // the card ripples, as for a tap
     }
 
     private func group<T: View>(_ title: String, @ViewBuilder _ tiles: () -> T) -> some View {
@@ -92,7 +92,7 @@ struct MenuPanel: View {
         }
         .foregroundStyle(.white)
         .padding(10)
-        .background { TapBackdrop(pulse: m.gestures).saturation(m.paused || broken ? 0.35 : 1) }
+        .background { TapBackdrop(pulse: m.gestures, kind: m.kind).saturation(m.paused || broken ? 0.35 : 1) }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }

@@ -18,8 +18,12 @@ All notable changes. Each version's section becomes its GitHub release notes
 - The menu explains the switch you point at, and says what changed when you click one. Start at login no longer closes the menu.
 - The website has the same green glass, and ripples wherever you click or tap.
 - A ring spreads on the Try It board where you tapped.
+- Each gesture has its own ripple in the green glass: a tap spreads out, a double-tap sends two, a two-finger tap makes two that cross, and a drop closes in.
+- The light in the glass follows your day: warm in the morning, bright at noon, amber in the evening, moonlit at night. The website does the same.
+- New in Tapping, off at first: a ripple of green glass wherever you tap on the Mac.
 
 ### Fixed
+- A tap on some parts of TouchSnap's own window could crash it.
 - TouchSnap's icons in Finder's right-click menu were black and hard to see in dark mode. They are now green tiles that match the app.
 - Help text has more contrast, and follows Increase Contrast.
 - Switches in the menu say On or Off, and the status has its own symbol, so nothing depends on color alone.

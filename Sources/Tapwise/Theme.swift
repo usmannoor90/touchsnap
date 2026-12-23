@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import TapwiseCore
 
 /// TouchSnap's look, from its icon: green, cream, glass on the controls. See DESIGN.md.
 enum Theme {
@@ -44,61 +45,95 @@ enum Theme {
 /// The keyboard and VoiceOver can't point at things: show plain, always-visible controls.
 var needsPlainControls: Bool { NSApp.isFullKeyboardAccessEnabled || NSWorkspace.shared.isVoiceOverEnabled }
 
-/// TouchSnap's signature: deep green glass that answers a tap. At rest it holds the rings of the last one;
-/// a new `pulse` sends a wave through them. Reduce Motion: the rings stay still.
+/// The light on the glass follows the day: low and warm in the morning, high at noon, amber in the evening, dim at night.
+struct Daylight {
+    let x: Double, y: Double  // where the light is, as a part of the card; never behind the text on the left
+    let color: Color, strength: Double
+
+    init(_ date: Date = Date()) {
+        let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let hour = Double(c.hour ?? 12) + Double(c.minute ?? 0) / 60
+        let sun = sin((hour - 6) / 12 * .pi)  // 0 at 6 and 18 o'clock, 1 at noon, below 0 at night
+        x = 0.78 - 0.12 * cos((hour - 6) / 12 * .pi)
+        y = sun > 0 ? 0.75 - 0.6 * sun : 0.25
+        let low = max(1 - abs(sun) / 0.6, 0)  // near sunrise and sunset
+        let warm = Theme.rgb(hour < 12 ? 0xFFE2A8 : 0xFFB98A)
+        color = Color(nsColor: Theme.rgb(sun < 0 ? 0x9FD8E8 : 0xA5F3CB).blended(withFraction: low, of: warm) ?? warm)
+        strength = sun < 0 ? 0.2 + 0.1 * low : 0.32
+    }
+}
+
+/// TouchSnap's signature: deep green glass that answers a tap. At rest it holds the rings of the last one.
+/// Each `pulse` sends a wave through them, shaped by its gesture: a tap spreads out, two fingers make two
+/// waves that cross, and a drop closes in. Reduce Motion: the rings stay still.
 struct TapBackdrop: View {
     var pulse = 0
-    @StateObject private var started = Box<Date?>(nil)
+    var kind = GestureKind.click
+    @StateObject private var waves = Box<[Wave]>([])
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private static let length = 1.6
+    private struct Wave { let start: Date, kind: GestureKind }
 
     var body: some View {
         LinearGradient(colors: [0x0F7D52, 0x0A5439, 0x04261A].map { Color(nsColor: Theme.rgb($0)) },
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay {
-                if let start = started.value {
-                    TimelineView(.animation) { ctx in rings(ctx.date.timeIntervalSince(start)) }
-                } else {
-                    rings(Self.length)
+                if waves.value.isEmpty { rings([]) } else {
+                    TimelineView(.animation) { ctx in
+                        rings(waves.value.map { (min(max(ctx.date.timeIntervalSince($0.start) / Self.length, 0), 1), $0.kind) })
+                    }
                 }
             }
             .accessibilityHidden(true)
             .onChange(of: pulse) { _ in
                 guard !reduceMotion else { return }
-                let now = Date()
-                started.value = now
+                waves.value = waves.value.suffix(3) + [Wave(start: Date(), kind: kind)]
                 DispatchQueue.main.asyncAfter(deadline: .now() + Self.length) {
-                    if started.value == now { started.value = nil }  // a newer tap keeps it going
+                    waves.value.removeAll { Date().timeIntervalSince($0.start) >= Self.length }
                 }
             }
     }
 
-    /// Each ring is pressed into the glass: lit on the side facing the light, dark on the other.
-    private func rings(_ t: Double) -> some View {
-        Canvas { g, size in
-            let c = CGPoint(x: size.width * 0.78, y: size.height * 0.2), step = size.height * 0.24
-            let reach = size.width * 0.95, fade = max(1 - t / Self.length, 0)
+    /// `waves`: how far along each one is, 0 to 1.
+    private func rings(_ waves: [(t: Double, kind: GestureKind)]) -> some View {
+        let day = Daylight()
+        return Canvas { g, size in
+            let c = CGPoint(x: size.width * day.x, y: size.height * day.y), step = size.height * 0.24
+            let reach = size.width * 0.95, glow = waves.map { 1 - $0.t }.max() ?? 0
             g.fill(Path(CGRect(origin: .zero, size: size)),
-                   with: .radialGradient(Gradient(colors: [Theme.mint.opacity(0.3 + 0.25 * fade), .clear]),
+                   with: .radialGradient(Gradient(colors: [day.color.opacity(day.strength + 0.2 * glow), .clear]),
                                          center: c, startRadius: 0, endRadius: size.height * 1.1))
-            var i = 1.0
-            while i * step < reach {
-                let rest = i * step
-                // The wave front passes each ring in turn, pushing it out and lighting it up.
-                let near = (rest - reach * (t / Self.length)) / (step * 1.1)
-                let wave = exp(-near * near) * fade
-                let r = rest + step * 0.3 * wave
-                let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-                let strength = max(0.5 - 0.85 * rest / reach, 0) + 0.5 * wave
-                let width = size.height * (0.03 + 0.03 * wave)
-                let light = CGPoint(x: c.x - r * 0.7, y: c.y - r * 0.7), dark = CGPoint(x: c.x + r * 0.7, y: c.y + r * 0.7)
-                g.stroke(ring, with: .linearGradient(Gradient(colors: [.black.opacity(strength * 0.5), Theme.mint.opacity(strength)]),
-                                                     startPoint: light, endPoint: dark), lineWidth: width)
-                g.stroke(ring, with: .linearGradient(Gradient(colors: [.white.opacity(strength * 0.25), .white.opacity(strength)]),
-                                                     startPoint: light, endPoint: dark), lineWidth: 1)
-                i += 1
+            /// How much the waves lift a ring `rest` away from its centre.
+            func lift(_ rest: Double, _ waves: [(t: Double, kind: GestureKind)]) -> Double {
+                min(waves.reduce(0) { sum, w in
+                    let front = reach * (w.kind == .drag ? (1 - w.t) * 0.6 : w.t)
+                    let near = (rest - front) / (step * 1.1)
+                    return sum + exp(-near * near) * (w.kind == .drag ? min(w.t * 4, 1) * min((1 - w.t) * 4, 1) : 1 - w.t)
+                }, 1)
+            }
+            let two = waves.filter { $0.kind == .rightClick }
+            let other = CGPoint(x: size.width * (day.x - 0.5), y: size.height * (1 - day.y))
+            var rest = step
+            while rest < reach {
+                ring(g, c, rest, step, size, max(0.5 - 0.85 * rest / reach, 0), lift(rest, waves), day.color)
+                if !two.isEmpty { ring(g, other, rest, step, size, 0, lift(rest, two), day.color) }
+                rest += step
             }
         }
+    }
+
+    /// Pressed into the glass: lit on the side facing the light, dark on the other.
+    private func ring(_ g: GraphicsContext, _ c: CGPoint, _ rest: Double, _ step: Double, _ size: CGSize,
+                      _ still: Double, _ wave: Double, _ light: Color) {
+        let strength = still + 0.5 * wave
+        guard strength > 0.01 else { return }
+        let r = rest + step * 0.3 * wave
+        let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
+        let from = CGPoint(x: c.x - r * 0.7, y: c.y - r * 0.7), to = CGPoint(x: c.x + r * 0.7, y: c.y + r * 0.7)
+        g.stroke(ring, with: .linearGradient(Gradient(colors: [.black.opacity(strength * 0.5), light.opacity(strength)]),
+                                             startPoint: from, endPoint: to), lineWidth: size.height * (0.03 + 0.03 * wave))
+        g.stroke(ring, with: .linearGradient(Gradient(colors: [.white.opacity(strength * 0.25), .white.opacity(strength)]),
+                                             startPoint: from, endPoint: to), lineWidth: 1)
     }
 }
 

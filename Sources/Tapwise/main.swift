@@ -26,6 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         updateIcon()
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
         engine.beforeExit = { RightClickActions.shared.finishMoves() }
+        onGesture = { kind, p in
+            guard features.tapRipple else { return }
+            DispatchQueue.main.async { TapRipple.shared.show(kind, at: p) }
+        }
         engine.start()
         // killall sends SIGTERM, which skips applicationWillTerminate: let go of a
         // tap-drag's mouse button first, or it would stay down after we're gone.

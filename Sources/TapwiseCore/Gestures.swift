@@ -83,6 +83,8 @@ public struct Features {
     /// The pill opens full size; off, it opens small and the user can enlarge it.
     public var cutPillFull = true
     public var raiseDoubleClick = true
+    /// A ripple on screen where you tap.
+    public var tapRipple = false
     // The user's choices (see Choice); the defaults are the measured values above.
     var dragWindow = DRAG_ARM_WINDOW
     var doubleTapGap = DOUBLE_TAP_MAX_GAP
@@ -269,10 +271,13 @@ var dragFrameMono = 0.0
 public enum GestureKind: Int { case none, click, doubleClick, tripleClick, drag, rightClick }
 var lastGestureKind = GestureKind.none
 var lastGestureMono = 0.0
+/// Told about each gesture and where the pointer is. Called on the touch thread, so return at once.
+public var onGesture: ((GestureKind, CGPoint) -> Void)?
 
 func recordGesture(_ kind: GestureKind) {
     lastGestureKind = kind
     lastGestureMono = env.monotonic()
+    onGesture?(kind, env.cursor())
 }
 
 func anyDragActive() -> Bool {

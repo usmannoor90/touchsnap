@@ -19,10 +19,41 @@ func askSelectedAt(_ p: CGPoint, _ done: @escaping (Bool) -> Void) {
     if asking { return }  // a slow app is still answering the last one: no hold
     asking = true
     selectionQueue.async {
-        let sel = isSelected(at: p)
+        let sel = askAbout(p, fallback: false) { isSelected(at: p) }
         stateLock.lock(); defer { stateLock.unlock() }
         asking = false
         done(sel)
+    }
+}
+
+/// Runs `ask`, which asks macOS what is at `p`. Over one of our own windows macOS answers on the
+/// calling thread, and SwiftUI stops the app unless that is the main one: ask there, and use
+/// `fallback` if it is busy.
+func askAbout<T>(_ p: CGPoint, fallback: T, ourWindow: (CGPoint) -> Bool = ourWindowIsAt, _ ask: @escaping () -> T) -> T {
+    guard !Thread.isMainThread, ourWindow(p) else { return ask() }
+    let answered = DispatchSemaphore(value: 0)
+    var answer = fallback, late = false
+    let lock = NSLock()
+    DispatchQueue.main.async {
+        lock.lock(); let skip = late; lock.unlock()
+        if skip { return }
+        let a = ask()
+        lock.lock(); answer = a; lock.unlock()
+        answered.signal()
+    }
+    _ = answered.wait(timeout: .now() + 0.1)
+    lock.lock(); defer { lock.unlock() }
+    late = true
+    return answer
+}
+
+/// Also true for a window of ours behind others: asking on the main thread is right for those too.
+private func ourWindowIsAt(_ p: CGPoint) -> Bool {
+    let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+    return list.contains { w in
+        guard w[kCGWindowOwnerPID as String] as? Int32 == getpid(), let d = w[kCGWindowBounds as String] as? NSDictionary,
+              let b = CGRect(dictionaryRepresentation: d) else { return false }
+        return b.contains(p)
     }
 }
 

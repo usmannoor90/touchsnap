@@ -55,6 +55,10 @@ private func fileURL(_ el: AXUIElement, depth: Int = 3) -> URL? {
 
 /// Called on the event tap's thread for right-clicks in Finder, so it gives up quickly.
 public func finderSpot(at p: CGPoint, finder: pid_t, home: String) -> FinderSpot? {
+    askAbout(p, fallback: nil) { spot(at: p, finder: finder, home: home) }
+}
+
+private func spot(at p: CGPoint, finder: pid_t, home: String) -> FinderSpot? {
     var hit: AXUIElement?, pid: pid_t = 0
     guard AXUIElementCopyElementAtPosition(axSystemWide, Float(p.x), Float(p.y), &hit) == .success, let hit,
           AXUIElementGetPid(hit, &pid) == .success, pid == finder else { return nil }
