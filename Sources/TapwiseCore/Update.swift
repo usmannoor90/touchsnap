@@ -1,4 +1,5 @@
 import Foundation
+import Security
 
 /// A newer release the app can install.
 public struct UpdateOffer: Equatable {
@@ -47,4 +48,17 @@ public func updateOffer(fromRelease json: Data, current: String, asset: String =
     else { throw UpdateProblem.nothingToInstall }
     let version = r.tag_name.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
     return UpdateOffer(version: version, zip: zip, notes: r.body ?? "", page: r.html_url)
+}
+
+/// The new app must meet this copy's own signing requirement (same app id and
+/// certificate). A development build signed ad hoc never matches, so it never updates.
+public func signedLikeMe(_ app: URL) -> Bool {
+    var me: SecCode?, mine: SecStaticCode?, requirement: SecRequirement?, theirs: SecStaticCode?
+    guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
+          SecCodeCopyStaticCode(me, [], &mine) == errSecSuccess, let mine,
+          SecCodeCopyDesignatedRequirement(mine, [], &requirement) == errSecSuccess, let requirement,
+          SecStaticCodeCreateWithPath(app as CFURL, [], &theirs) == errSecSuccess, let theirs
+    else { return false }
+    let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
+    return SecStaticCodeCheckValidity(theirs, flags, requirement) == errSecSuccess
 }

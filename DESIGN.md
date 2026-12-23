@@ -5,7 +5,7 @@ views take colours, motion and glass from there, never their own.
 
 **The identity, meant to last:** deep green glass that answers a tap. One tap, rings spreading from it at once:
 that is what TouchSnap does, so it is what TouchSnap looks like. In the app it is `TapBackdrop` (the status
-card and the menu); on the website it is `docs/ripple.js` behind every page, with the glass in `docs/glass.css`.
+card and the menu); on the website it is `docs/ripple.js` behind every page, with the glass in `docs/glass.css` (the guide pages share `docs/guide.css` too).
 Use it once per screen and keep everything around it quiet.
 Each gesture has its own ripple: a tap spreads out, a double-tap sends two, two fingers make two that cross, a drop closes in.
 The light follows the day (`Daylight`, and `sun()` on the website): only the light changes, never the green, and it stays off the text.

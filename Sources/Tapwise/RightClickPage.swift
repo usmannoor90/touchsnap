@@ -70,6 +70,7 @@ struct RightClickPage: View {
     @StateObject private var note = Box<String?>(nil)
     @StateObject private var newType = Box("")
     @StateObject private var typeError = Box(false)
+    @StateObject private var askReset = Box(false)
     /// What the user is typing in each file-types box, by item id (saved parsed, shown as typed).
     @StateObject private var typesText = Box([String: String]())
 
@@ -134,9 +135,14 @@ struct RightClickPage: View {
 
             Section {
                 HStack {
-                    Button("Reset to defaults") { reset() }
+                    Button("Reset to Defaults\u{2026}") { askReset.value = true }
                     Spacer()
                     Button("Turn On in System Settings\u{2026}", action: openExtensionSettings)
+                }
+                .confirmationDialog("Reset the right-click menu to its defaults?", isPresented: $askReset.value) {
+                    Button("Reset to Defaults", role: .destructive, action: reset)
+                } message: {
+                    Text("Your own New File types and icon colors are deleted, and every item is back on the menu. Apps you added stay. You can\u{2019}t undo this.")
                 }
             } footer: {
                 footerText("Works in Finder windows on every drive, in other apps\u{2019} upload and save windows, and on the Desktop on recent macOS. If nothing shows, click Turn On in System Settings and switch TouchSnap on under Finder.")
@@ -546,7 +552,7 @@ struct RightClickPage: View {
     }
 
     private func addApp(_ url: URL) {
-        update { $0.addApp(name: appName(url), path: url.path) }
+        update { $0.rememberApp(name: appName(url), path: url.path) }
         note.value = nil
     }
 
