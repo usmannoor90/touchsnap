@@ -3,6 +3,16 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.18.1] - 2026-12-23
+### Changed
+- Right-Click Menu: Reset to Defaults asks first, because it also deletes your own New File types and icon colors.
+
+### Fixed
+- After its menu was opened once, TouchSnap kept refreshing it while it was closed, which used battery all day.
+- Opening the TouchSnap window again while it was open made it small again. It keeps your size now.
+- Adding an app to "Open in" that is already there no longer adds it twice.
+- Website: on a phone, a swipe that starts on the icon, a demo or the practice trackpad scrolls the page.
+
 ## [2.18.0] - 2026-12-23
 ### Changed
 - Tap Ripple: all eight animations are redrawn to move like real things. Water has weight and light on its waves, the glass drop jiggles as it lands, sparks fly and fall, bubbles rise and pop, and no two taps look the same.

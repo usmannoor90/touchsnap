@@ -151,8 +151,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             w.center()
             window = w
-        } else {
-            window?.contentViewController = NSHostingController(rootView: RootView(page: page))
+        } else if let window {
+            let frame = window.frame  // new content brings its own size: keep the user's
+            window.contentViewController = NSHostingController(rootView: RootView(page: page))
+            window.setFrame(frame, display: true)
         }
         window?.title = (page ?? .last).rawValue  // the page's name, as Apple's guidelines ask
         NSApp.setActivationPolicy(.regular)  // Dock icon and Cmd-Tab while the window is open
@@ -236,6 +238,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quit.keyEquivalent = "q"
         menu.addItem(quit)
     }
+
+    /// The panel's timers would run on in the closed menu; menuNeedsUpdate makes a new one.
+    func menuDidClose(_ menu: NSMenu) { menu.items.first?.view = nil }
 
     /// Status block at the top: a hand on a disc in the status color, headline, one line of detail.
     private func headerView(_ s: StatusInfo) -> NSView {

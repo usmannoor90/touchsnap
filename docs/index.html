@@ -99,17 +99,18 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 /* 3D app icon beside the headline (a still logo until WebGL loads, and where it can't) */
 .hrow{display:flex;align-items:center;justify-content:space-between;gap:clamp(16px,3vw,40px)}.hrow h1{margin:0}
 .icon3d{flex:none;width:clamp(150px,22vw,300px);aspect-ratio:1;margin:-4% -2% -4% 0}
-.icon3d img,.icon3d canvas{display:block;width:100%;height:100%}.icon3d canvas{cursor:grab;touch-action:none;outline:none;border-radius:24px}
+.icon3d img,.icon3d canvas{display:block;width:100%;height:100%}.icon3d canvas{cursor:grab;touch-action:pan-y;outline:none;border-radius:24px}
 .icon3d canvas:active{cursor:grabbing}.icon3d canvas:focus-visible{box-shadow:0 0 0 3px var(--ink)}
 @media(max-width:640px){.hrow{flex-direction:column-reverse;align-items:flex-start}.icon3d{width:140px;margin:0 0 -8px -12px}}
 /* drag demo */
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.pane{position:relative;height:clamp(240px,28vw,380px);border-radius:clamp(14px,1.6vw,22px);overflow:hidden;background:#24272e;box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.pane{position:relative;height:clamp(240px,28vw,380px);border-radius:clamp(14px,1.6vw,22px);overflow:hidden;background:#24272e;box-shadow:inset 0 0 0 1px #ffffff1a;color:#fff;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .pane.mac{background:light-dark(#04160f,#0a3324)}.pane.tw{background:#0d6243}
 .pane .tag{position:absolute;left:12px;top:10px;font:600 13px "Instrument Sans",sans-serif;padding:4px 10px;border-radius:99px;background:#0006}
 .pane .stat{position:absolute;left:12px;bottom:10px;right:12px;font-size:14px;color:#dfe7ff;min-height:22px}
 .pane.mac .stat b{color:var(--red)}.pane.tw .stat b{color:#f3ebd6}
 .file,.folder{position:absolute;width:62px;text-align:center;font-size:12px;color:#fff;pointer-events:none}
+.pane .file{pointer-events:auto;touch-action:none} /* a finger on the file drags it; anywhere else a swipe scrolls the page */
 .file .ic{width:44px;height:54px;margin:0 auto 4px;background:#fff;border-radius:4px 14px 4px 4px;box-shadow:0 6px 14px #0005;position:relative}
 .file .ic::after{content:"";position:absolute;left:9px;right:9px;top:16px;height:22px;background:repeating-linear-gradient(#c7d3ea 0 3px,transparent 3px 7px)}
 .folder .ic{width:58px;height:44px;margin:0 auto 4px;background:linear-gradient(#7cc0ff,#3d93f5);border-radius:5px;position:relative;box-shadow:0 6px 14px #0004}
@@ -130,7 +131,7 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
 .seg button{border:0;background:none;font:600 15px "Instrument Sans",sans-serif;color:var(--mute);padding:8px 16px;border-radius:99px;cursor:pointer;min-height:40px}
 .seg button[aria-checked="true"]{background:var(--blue);color:var(--on)}
-.pad{position:relative;border-radius:clamp(18px,2.4vw,30px);background:var(--alu);padding:clamp(14px,2vw,24px);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #04160f14;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:default}
+.pad{position:relative;border-radius:clamp(18px,2.4vw,30px);background:var(--alu);padding:clamp(14px,2vw,24px);box-shadow:inset 0 1px 0 #ffffff55,inset 0 0 0 1px #04160f14;touch-action:pan-y;user-select:none;-webkit-user-select:none;overflow:hidden;cursor:default}
 .pad:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 .board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:12px;overflow:hidden;aspect-ratio:5/3}
 .board .sq{background:#e7dcc0}.board .sq.d{background:#0d6243}
@@ -610,7 +611,7 @@ for(const p of panes){
   p.el.addEventListener('pointerdown',e=>{user=true;lastUser=performance.now();const r=p.el.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;move(x,y);
     if(x>p.fx-8&&x<p.fx+70&&y>p.fy-8&&y<p.fy+80){dragging=true;grab(x,y);p.el.setPointerCapture(e.pointerId)}});
   p.el.addEventListener('pointermove',e=>{const r=p.el.getBoundingClientRect();if(e.pointerType!=='touch'||dragging){user=true;lastUser=performance.now()}if(user)move(e.clientX-r.left,e.clientY-r.top)});
-  p.el.addEventListener('pointerup',()=>{if(dragging){dragging=false;lift()}});
+  for(const end of ['pointerup','pointercancel'])p.el.addEventListener(end,()=>{if(dragging){dragging=false;lift()}});
 }
 // self-playing loop until the visitor takes over
 const path=t=>{const w=panes[0].el.clientWidth,h=panes[0].el.clientHeight,F=(fold(w)+24)/w;

@@ -57,4 +57,11 @@ struct UpdateTests {
         }
         #expect(try updateOffer(fromRelease: release(url: "https://objects.githubusercontent.com/x/TouchSnap.zip"), current: "2.2.0") != nil)
     }
+
+    /// The one check between a download and installing it.
+    /// Only refusals: whether the test runner passes its own check depends on the Mac's developer tools.
+    @Test func onlyAppsSignedLikeThisOneAreInstalled() {
+        #expect(!signedLikeMe(URL(fileURLWithPath: "/System/Applications/Calculator.app")), "Apple's signature, another app")
+        #expect(!signedLikeMe(URL(fileURLWithPath: "/etc/hosts")), "not signed at all")
+    }
 }

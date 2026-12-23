@@ -1,5 +1,4 @@
 import AppKit
-import Security
 import SwiftUI
 import TapwiseCore
 
@@ -126,19 +125,6 @@ final class Updater: ObservableObject {
             return "TouchSnap couldn\u{2019}t replace itself in \(Bundle.main.bundleURL.deletingLastPathComponent().path)."
         }
         return nil
-    }
-
-    /// The new app must meet this copy's own signing requirement (same app id and
-    /// certificate). A development build signed ad hoc never matches, so it never updates.
-    private static func signedLikeMe(_ app: URL) -> Bool {
-        var me: SecCode?, mine: SecStaticCode?, requirement: SecRequirement?, theirs: SecStaticCode?
-        guard SecCodeCopySelf([], &me) == errSecSuccess, let me,
-              SecCodeCopyStaticCode(me, [], &mine) == errSecSuccess, let mine,
-              SecCodeCopyDesignatedRequirement(mine, [], &requirement) == errSecSuccess, let requirement,
-              SecStaticCodeCreateWithPath(app as CFURL, [], &theirs) == errSecSuccess, let theirs
-        else { return false }
-        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSCheckNestedCode | kSecCSStrictValidate)
-        return SecStaticCodeCheckValidity(theirs, flags, requirement) == errSecSuccess
     }
 
     private static func relaunch() {
