@@ -502,6 +502,51 @@ private final class Handler: NSObject, RCMenuHandler {
         #expect(items.compactMap(\.image).count > 5 && items.compactMap(\.image).allSatisfy { !$0.isTemplate })
     }
 
+    @MainActor @Test func menuIconsFollowTheUsersLook() throws {
+        func menu(_ change: (inout RCIconLook) -> Void) -> [NSMenuItem] {
+            var s = RCSettings.default
+            s.enabled = true
+            s.addApp(name: "Preview", path: "/System/Applications/Preview.app")
+            change(&s.icons)
+            return rcBuildMenu(s, selected: [], cutCount: 0, showingHidden: false, openCheck: RCOpenCheck(), target: Handler())?.items ?? []
+        }
+        #expect(menu { $0.style = .none }.count > 3 && menu { $0.style = .none }.allSatisfy { $0.image == nil })
+        // A color for one item leaves the others alone, also in the colorful look.
+        for colorful in [false, true] {
+            var look = RCIconLook()
+            look.colorful = colorful
+            let before = look.color(for: .copyPath)
+            look.items[RCAction.newFile.rawValue] = 0x123456
+            #expect(look.color(for: .newFile) == 0x123456 && look.color(for: .newFile, type: 3) == 0x123456)
+            #expect(look.color(for: .copyPath) == before)
+        }
+        var colorful = RCIconLook()
+        colorful.colorful = true
+        #expect(Set(RCAction.allCases.map { colorful.color(for: $0) }).count == RCAction.allCases.count, "a different color for each item")
+        // Dragging in the color picker must not keep every color it passed.
+        for hex in 0..<500 { _ = rcIcon("doc", .symbol, hex, dark: true) }
+        #expect(drawnIcons.count <= 200)
+        // "Match menu" must be light on a dark menu and dark on a light one: read the drawn pixels.
+        func brightness(_ dark: Bool) -> Double {
+            let rep = rcIcon("doc.fill", .symbol, nil, dark: dark).representations[0] as! NSBitmapImageRep
+            return Double(rep.colorAt(x: 32, y: 40)?.brightnessComponent ?? 0.5)
+        }
+        #expect(brightness(true) > 0.8 && brightness(false) < 0.3)
+    }
+
+    @Test func iconLookSurvivesSavingAndOldFiles() throws {
+        let read = { (json: String) in try JSONDecoder().decode(RCSettings.self, from: Data(json.utf8)) }
+        #expect(try read(#"{"enabled":true}"#).icons == RCIconLook(), "a file from before the icons had settings")
+        let odd = try read(#"{"enabled":true,"showChooseApp":false,"icons":{"style":"hexagon","color":255}}"#)
+        #expect(odd.icons.style == .symbol && odd.icons.color == 255 && !odd.showChooseApp)
+        var s = RCSettings.default
+        s.icons.style = .circle
+        s.icons.lines = .bold
+        s.icons.colorful = true
+        s.icons.items = ["cut": 0xFF0000]
+        #expect(try JSONDecoder().decode(RCSettings.self, from: JSONEncoder().encode(s)) == s)
+    }
+
     @MainActor @Test func leavesOutWhatCantBeSentForTooManyItems() {
         var s = RCSettings.default
         s.enabled = true

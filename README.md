@@ -8,7 +8,7 @@ And Finder gets the right-click menu it always needed.</p>
 
 <p align="center"><a href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip"><b>Download for Mac</b></a> · free and open source · macOS 13 or later · <a href="https://usmannoor90.github.io/touchsnap/">Website</a> · <a href="https://www.patreon.com/TouchSnap">☕ Support on Patreon</a></p>
 
-<p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></p>
+<p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple"></p>
 
 ## What it does
 
@@ -16,9 +16,9 @@ And Finder gets the right-click menu it always needed.</p>
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor. Hold fn for a long drag.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
-- **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more. It also works in upload and save windows.
+- **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more, with icons in your own style and color. It also works in upload and save windows.
 
-It's a tiny native menu-bar app (a 2 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
+It's a tiny native menu-bar app (a 3 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
 
 ## Install
 
@@ -117,6 +117,7 @@ To set it up:
 1. Click the folder, the file or the empty space in the sample window to see that menu.
 2. Click an item for its options; **×** takes it off that menu.
 3. Add your own apps; pinned ones show on the main menu, the rest under **Open in**.
+4. Under **Menu icons**, pick the icons’ style and color: plain lines, a tile, a circle or no icons at all, in white, black, any color, or a color for each item.
 
 Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 
@@ -127,12 +128,13 @@ Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSna
 The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. Point at a tile to see what it does; click it and the menu says what changed. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
 
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
-<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"></p>
+<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"><br>
+<img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"></p>
 
 | | Pages |
 |---|---|
 | | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
-| Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Try It** |
+| Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Tap Ripple** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 

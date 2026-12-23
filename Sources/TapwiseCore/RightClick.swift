@@ -43,7 +43,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         switch self {
         case .newFile: return "doc.badge.plus"
         case .newFolder: return "folder.badge.plus"
-        case .copyPath: return "doc.on.clipboard"
+        case .copyPath: return "doc.on.doc"
         case .copyName: return "textformat"
         case .cut: return "scissors"
         case .paste: return "arrow.down.doc"
@@ -140,6 +140,7 @@ public struct RCSettings: Codable, Equatable {
     public var customFileTypes: [String] = []
     /// "Choose App…" at the end of Open in.
     public var showChooseApp = true
+    public var icons = RCIconLook()
 
     public static let `default` = RCSettings(
         enabled: false,
@@ -270,7 +271,7 @@ public struct RCSettings: Codable, Equatable {
 
     // Files from older or newer Tapwise versions may lack keys or name unknown
     // items: keep what is understood, default the rest.
-    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes, showChooseApp }
+    private enum CodingKeys: String, CodingKey { case enabled, rules, apps, order, hiddenFileTypes, customFileTypes, showChooseApp, icons }
     private struct LooseRule: Decodable { var on: Bool?; var places: [String]?; var fileTypes: [String]? }
     private struct LooseApp: Decodable { var id, name, path: String?; var rule: LooseRule?; var pinned, smart: Bool? }
     private struct Maybe<T: Decodable>: Decodable {
@@ -301,6 +302,7 @@ public struct RCSettings: Codable, Equatable {
         hiddenFileTypes = Set(((try? c.decodeIfPresent([String].self, forKey: .hiddenFileTypes)) ?? []).compactMap(RCFileType.init(rawValue:)))
         customFileTypes = []
         showChooseApp = (try? c.decodeIfPresent(Bool.self, forKey: .showChooseApp)) ?? true
+        icons = (try? c.decodeIfPresent(RCIconLook.self, forKey: .icons)) ?? RCIconLook()
         for e in ((try? c.decodeIfPresent([String].self, forKey: .customFileTypes)) ?? []).compactMap(rcValidExtension)
         where !customFileTypes.contains(e) { customFileTypes.append(e) }
         order = []

@@ -30,7 +30,7 @@
   "url": "https://usmannoor90.github.io/touchsnap/",
   "operatingSystem": "macOS 13 or later",
   "author": {"@type": "Person", "name": "usmannoor90", "url": "https://github.com/usmannoor90"},
-  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Long drags: hold a key to keep dragging", "Adjustable tap and drag timing", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app", "Right-click menu in upload and save windows", "Palm rejection"],
+  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Long drags: hold a key to keep dragging", "Adjustable tap and drag timing", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app", "Right-click menu in upload and save windows", "Right-click menu icons in your own style and color", "Tap ripple with your own color, animation, size and speed", "Palm rejection"],
   "applicationCategory": "UtilitiesApplication",
   "description": "Free macOS app. Fixes the MacBook trackpad drag delay: tap-and-drag releases the instant you lift your finger, taps click instantly, two-finger tap right-clicks, like a Windows Precision Touchpad.",
   "downloadUrl": "https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip",
@@ -412,7 +412,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   <div><b data-count="0" data-from="0.5" data-dec="1" data-unit=" s">0 s</b><span>drag hold after you lift</span></div>
   <div><b data-count="0.2" data-dec="1" data-unit="%">0.2%</b><span>CPU when idle</span></div>
   <div><b data-count="18" data-unit=" MB">18 MB</b><span>memory when idle</span></div>
-  <div><b data-count="2" data-unit=" MB">2 MB</b><span>download</span></div>
+  <div><b data-count="2" data-unit=" MB">3 MB</b><span>download</span></div>
   <div><b>13+</b><span>macOS, Apple silicon &amp; Intel</span></div>
   <div><b>$0</b><span>free and open source</span></div>
 </section>
@@ -462,6 +462,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
       <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac, on external drives, and in upload and save windows.</p>
       <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside TouchSnap. Nothing ever replaces an existing file.</p>
+      <p><b>Icons your way:</b> plain lines, a tile, a circle or no icons at all. Leave them matching Finder’s menu, or pick white, black, any color, or a color for each item.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
       <p class="legend"><b>Cut with the keyboard:</b> click a file (⌘-click to pick more) and press <kbd>⌘X</kbd> (or <kbd>Ctrl X</kbd>), click the Projects folder and press <kbd>⌘V</kbd>. <kbd>Esc</kbd> cancels, the × on a card keeps that one file.</p>
     </div>
@@ -476,7 +477,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   </div>
   <div class="in bento" aria-label="How to use each Finder feature">
     <article class="bcard rv w4" style="--i:0"><div class="demo d-cut" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file"><i></i>01.jpg</div><div class="b-file"><i></i>02.jpg</div><div class="b-file"><i></i>03.jpg</div><div class="b-fold"><i></i>Photos</div></div><div class="pill2"><div class="pa">✂ 3 items cut · ⌘V to move<div class="cards"><s></s><s></s><s></s></div></div><span class="pb">✓ Moved 3 items</span></div><div class="b-keys"><span class="b-key">⌘X</span><span class="b-key">⌘V</span></div></div><h3>Cut &amp; Paste<span>Move files with ⌘X and ⌘V.</span></h3><ol><li>Select files and press ⌘X. A pill springs out of the notch with a card for each.</li><li>Open another folder and press ⌘V. ⌘Z undoes it.</li><li>Esc cancels; × on a card keeps that one file. In other apps the pill stays small.</li></ol></article>
-    <article class="bcard rv " style="--i:1"><div class="demo d-menu" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file made"><i></i>untitled.md</div></div><div class="b-menu m1"><i class="off">Get Info</i><hr><i class="tw nf">New File<span class="k">▸</span></i><i class="tw">New Folder</i><i class="tw">Copy Path</i></div><div class="b-menu m2"><i>Text</i><i class="md">Markdown</i><i>Python</i></div></div><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in TouchSnap → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li></ol></article>
+    <article class="bcard rv " style="--i:1"><div class="demo d-menu" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file made"><i></i>untitled.md</div></div><div class="b-menu m1"><i class="off">Get Info</i><hr><i class="tw nf">New File<span class="k">▸</span></i><i class="tw">New Folder</i><i class="tw">Copy Path</i></div><div class="b-menu m2"><i>Text</i><i class="md">Markdown</i><i>Python</i></div></div><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in TouchSnap → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li><li>Under Menu icons, choose their style and color.</li></ol></article>
     <article class="bcard rv w3" style="--i:2"><div class="demo d-keys" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u><span class="pa">Desktop</span><span class="pb">Desktop ▸ Projects</span></header><div class="va"><div class="b-fold"><i></i>Projects</div><div class="b-file"><i></i>notes.txt</div><div class="b-file"><i></i>photo.jpg</div></div><div class="vb"><div class="b-file"><i></i>app.py</div><div class="b-file"><i></i>README.md</div><div class="b-fold"><i></i>assets</div></div></div><div class="b-keys"><span class="b-key">Return</span><span class="b-key">Delete</span></div></div><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a folder and press Return to open it.</li><li>Press Delete to go back.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></article>
     <article class="bcard rv w3" style="--i:3"><div class="demo d-up" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Choose files to upload</header><div class="row"><b></b>notes.txt</div><div class="row on"><b></b>report.pdf</div><div class="row"><b></b>photo.jpg</div><div class="row"><b></b>todo.md</div></div><div class="b-menu"><i class="off">Quick Look</i><hr><i class="tw">New Folder</i><i class="tw cp">Copy Path</i><i class="tw">Open in Terminal</i></div><span class="b-chip">Copied /Users/you/report.pdf</span></div><h3>Upload and save windows<span>The same menu in every Open and Save panel.</span></h3><ol><li>Right-click in another app’s upload or save window.</li><li>New Folder, Copy Path and Open in are there too.</li></ol></article>
   </div>
@@ -497,11 +498,11 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="recorded">
   <div class="in">
     <h2>See it in the real app</h2>
-    <p class="lead">No mock-ups here: real taps on a real trackpad, real files in Finder.</p>
+    <p class="lead">No mock-ups here: the real app, played by scripted taps, and real files in Finder.</p>
     <div class="seg vtabs" role="tablist" aria-label="Recordings">
       <button type="button" role="tab" aria-selected="true" aria-controls="vid" data-v="0">Taps and drags</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="1">Cut and paste</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="2">Right-click menu</button>
     </div>
-    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="2400" height="1500" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
+    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="1640" height="1024" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple"></video></div>
     <p class="vcap" id="vcap" aria-live="polite">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, in TouchSnap's own Try It board.</p>
   </div>
 </section>
@@ -509,14 +510,16 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="settings">
   <div class="in">
     <h2>One job per page, with how to use it</h2>
-    <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and TouchSnap (About &amp; Help). Tapping and Dragging let you adjust the timing and pick the long-drag key, and General can reset everything. Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
+    <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Tap Ripple, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and TouchSnap (About &amp; Help). Tapping and Dragging let you adjust the timing and pick the long-drag key, Tap Ripple shows a ripple wherever you tap, in the color, animation, size and speed you like, and General can reset everything. Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
   </div>
   <div class="shotrow" tabindex="0" aria-label="Screenshots of the TouchSnap window, scroll sideways">
     <figure><img src="media/settings-general.png" width="1640" height="1280" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar" loading="lazy" decoding="async"><figcaption>General: status, Pause, Start at Login and the menu bar icon</figcaption></figure>
     <figure><img src="media/settings-tapping.png" width="1640" height="1280" alt="Tapping page: a live demo and a switch for each tap" loading="lazy" decoding="async"><figcaption>Tapping: a live demo and a switch for each tap</figcaption></figure>
+    <figure><img src="media/settings-tap-ripple.png" width="1640" height="1280" alt="Tap Ripple page: a preview to tap, the on switch and the colors" loading="lazy" decoding="async"><figcaption>Tap Ripple: a ripple wherever you tap, in your color and animation</figcaption></figure>
     <figure><img src="media/settings-try-it.png" width="1640" height="1280" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw" loading="lazy" decoding="async"><figcaption>Try It: practise on a board that names every gesture it saw</figcaption></figure>
     <figure><img src="media/settings-cut-paste.png" width="1640" height="1280" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size" loading="lazy" decoding="async"><figcaption>Cut &amp; Paste: a switch for each part</figcaption></figure>
     <figure><img src="media/settings-right-click-menu.png" width="1640" height="1280" alt="Right-Click Menu page: a sample Finder window and the menu you build" loading="lazy" decoding="async"><figcaption>Right-Click Menu: build your menu in a sample Finder window</figcaption></figure>
+    <figure><img src="media/settings-menu-icons.png" width="1184" height="924" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors" loading="lazy" decoding="async"><figcaption>Menu icons: the style, thickness and color of the icons in Finder’s menu</figcaption></figure>
   </div>
   <div>
   </div>
@@ -551,7 +554,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band final">
   <div class="in">
     <h2>Stop waiting on your trackpad.</h2>
-    <p class="lead">Free, open source, a 2 MB download and no analytics: it only contacts GitHub, to check for updates.</p>
+    <p class="lead">Free, open source, a 3 MB download and no analytics: it only contacts GitHub, to check for updates.</p>
     <div class="cta"><a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">View on GitHub</a></div>
     <p class="lead">Free forever. If it saves you time, <a href="https://www.patreon.com/TouchSnap">buy it a coffee on Patreon</a> ☕</p>
   </div>
@@ -777,7 +780,7 @@ document.querySelectorAll('.bento').forEach(b=>b.addEventListener('pointermove',
 const counted=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;counted.unobserve(e.target);const el=e.target,to=+el.dataset.count,from=+(el.dataset.from||0),dec=+(el.dataset.dec||0),u=el.dataset.unit||'',t0=performance.now();
   (function f(now){const k=Math.min(1,(now-t0)/1100),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+u;if(k<1)requestAnimationFrame(f)})(t0)}),{threshold:.6});
 if(!reduce)document.querySelectorAll('[data-count]').forEach(el=>counted.observe(el));
-const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board: taps, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
+const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
  ['media/cut-paste-v3','media/cut-paste-v3-poster.jpg','Three photos cut with ⌘X: a pill springs out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one photo, and ⌘V moves the other two','⌘X three photos and a pill springs out of the notch with a card for each. ⌘V moves them, with a check to say so. Cut again, click × to keep one where it is, and paste the rest. Finder does the move, so ⌘Z undoes it.'],
  ['media/right-click-v3','media/right-click-v3-poster.jpg','Right-click on empty space, New File makes untitled.md; Open In on a file lists the apps that can open it; New Folder makes a folder','Right-click empty space and New File makes a file of any type right where you are. On a file, Open In lists only the apps that can open it, plus Choose App… for any other. New Folder, Copy Path and Cut are one click away.']];
 const av1=document.createElement('video').canPlayType('video/webm; codecs="av01.0.08M.08"');

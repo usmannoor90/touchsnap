@@ -1,8 +1,8 @@
 # TouchSnap brand images
 
 Everything here is made from the app icon, which `scripts/make-icon.swift` draws
-(`scripts/make-icns.sh` writes `icon-1024.png`). Colours: green `#2d7352` → `#05201a`,
-cream `#f3ebd6`, dark `#0d2e20`, page background `#02110c`.
+(`scripts/make-icns.sh` writes `icon-1024.png`). Colours: green `#0f7d52` → `#04261a`,
+cream `#f3ebd6`, ripple light `#a5f3cb`, page background `#04110c`.
 
 | File | Use |
 |---|---|

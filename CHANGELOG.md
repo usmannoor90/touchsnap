@@ -3,6 +3,14 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.17.0] - 2026-12-23
+### Added
+- Right-Click Menu: choose how TouchSnap's icons look in Finder's menu. Plain lines without a background (thin, regular or bold), a tile, a circle or no icons; white, black, eight colors, a different color for each item, or any color of your own, also for a single item.
+
+### Changed
+- The icons in Finder's menu are no longer green tiles: they match the menu's own text, light or dark, until you choose otherwise.
+- The website and README show the new look: a new Try It clip with ripples, and new share pictures.
+
 ## [2.16.0] - 2026-12-23
 ### Changed
 - A new look in the icon's green and cream, for light and dark mode, with Liquid Glass on macOS 26 and later. The app no longer follows the Mac's accent color.
