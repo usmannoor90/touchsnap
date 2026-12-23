@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.17.0] - 2026-12-23
 ### Added
 - Right-Click Menu: choose how TouchSnap's icons look in Finder's menu. Plain lines without a background (thin, regular or bold), a tile, a circle or no icons; white, black, eight colors, a different color for each item, or any color of your own, also for a single item.
 
