@@ -16,9 +16,11 @@ void main(){
   for(int i=0;i<${MAX};i++){
     float t=taps[i].z;if(t<0.)continue;
     vec2 k=p-taps[i].xy;float r=length(k)/u;
-    float x=(r-t*430.)/46.;
-    float w=exp(-x*x)*exp(-t*1.9)*smoothstep(${LIFE.toFixed(1)},1.4,t);
-    bend+=k/max(length(k),1.)*sin(x*3.2)*w*1.9;lit+=w*.17;
+    /* As water does: slowed by drag, never a perfect circle, its crests running forward through the wave as it stretches. */
+    float a=atan(k.y,k.x)+taps[i].x;r-=(sin(a)*.5+sin(a*2.+1.)*.4+sin(a*3.+2.)*.2)*min(r,300.)*.045;
+    float x=(r-560.*(1.-exp(-1.25*t)))/(40.+34.*t);
+    float w=exp(-x*x*(x>0.?1.5:.6))*exp(-t*1.7)*smoothstep(${LIFE.toFixed(1)},1.3,t);
+    bend+=k/max(length(k),1.)*sin(x*3.4-t*3.2)*w*1.9;lit+=w*.15;
   }
   vec2 s=(p+bend*90.*u)/size;
   float a=smoothstep(.95,0.,length((s-sun)*vec2(1.,.9)));

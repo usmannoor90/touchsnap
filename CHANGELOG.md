@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.18.0] - 2026-12-23
+### Changed
+- Tap Ripple: all eight animations are redrawn to move like real things. Water has weight and light on its waves, the glass drop jiggles as it lands, sparks fly and fall, bubbles rise and pop, and no two taps look the same.
+- A ripple finishes on its own when you tap somewhere else, instead of vanishing.
+- The ripples on the status card, in the menu and on the website slow down and settle the same way.
+
 ## [2.17.1] - 2026-12-23
 ### Fixed
 - After a password box took over the keyboard, the next Return, Delete or letter typed in another app could act as a Finder shortcut.
