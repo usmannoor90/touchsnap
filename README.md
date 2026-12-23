@@ -138,7 +138,7 @@ The menu itself shows whether TouchSnap is working, with a Pause button and a ti
 | Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
-**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, with your own color, animation, size and speed (off at first); **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
+**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
 **Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications. The icon comes back by itself while a setup step is undone, such as a missing permission, so you can see the warning.
 

@@ -106,9 +106,11 @@ struct TapBackdrop: View {
             /// How much the waves lift a ring `rest` away from its centre.
             func lift(_ rest: Double, _ waves: [(t: Double, kind: GestureKind)]) -> Double {
                 min(waves.reduce(0) { sum, w in
-                    let front = reach * (w.kind == .drag ? (1 - w.t) * 0.6 : w.t)
-                    let near = (rest - front) / (step * 1.1)
-                    return sum + exp(-near * near) * (w.kind == .drag ? min(w.t * 4, 1) * min((1 - w.t) * 4, 1) : 1 - w.t)
+                    // Slowed by drag; behind the wave (a drop's runs inward) a ring dips below its rest before it settles.
+                    let gone = (1 - exp(-1.8 * w.t)) / (1 - exp(-1.8))
+                    let front = reach * (w.kind == .drag ? (1 - gone) * 0.6 : gone)
+                    let near = (w.kind == .drag ? front - rest : rest - front) / (step * 1.1)
+                    return sum + exp(-near * near * (near > 0 ? 1 : 0.45)) * cos(min(near, 0) * 1.7) * (w.kind == .drag ? min(w.t * 4, 1) * min((1 - w.t) * 4, 1) : 1 - w.t)
                 }, 1)
             }
             let two = waves.filter { $0.kind == .rightClick }

@@ -10,6 +10,7 @@ Use it once per screen and keep everything around it quiet.
 Each gesture has its own ripple: a tap spreads out, a double-tap sends two, two fingers make two that cross, a drop closes in.
 The light follows the day (`Daylight`, and `sun()` on the website): only the light changes, never the green, and it stays off the text.
 `TapRipple` takes the ripple out on the screen, off until someone asks for it. Its color and animation are the user's (`RippleColor`, the Tap Ripple page).
+Ripples move like water, not like a diagram: they slow by drag and never stop dead, no circle is perfect, no two taps match, and crests run through the wave.
 That is the only thing they recolor: TouchSnap itself stays green, so it is always recognized.
 
 | | Light | Dark |
