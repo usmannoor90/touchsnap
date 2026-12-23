@@ -520,6 +520,12 @@ private final class Handler: NSObject, RCMenuHandler {
             #expect(look.color(for: .newFile) == 0x123456 && look.color(for: .newFile, type: 3) == 0x123456)
             #expect(look.color(for: .copyPath) == before)
         }
+        var colorful = RCIconLook()
+        colorful.colorful = true
+        #expect(Set(RCAction.allCases.map { colorful.color(for: $0) }).count == RCAction.allCases.count, "a different color for each item")
+        // Dragging in the color picker must not keep every color it passed.
+        for hex in 0..<500 { _ = rcIcon("doc", .symbol, hex, dark: true) }
+        #expect(drawnIcons.count <= 200)
         // "Match menu" must be light on a dark menu and dark on a light one: read the drawn pixels.
         func brightness(_ dark: Bool) -> Double {
             let rep = rcIcon("doc.fill", .symbol, nil, dark: dark).representations[0] as! NSBitmapImageRep

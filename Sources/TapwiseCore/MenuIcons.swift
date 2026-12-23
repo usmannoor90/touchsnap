@@ -44,7 +44,7 @@ public struct RCIconLook: Codable, Equatable {
     /// One of the named colors, at a shade that shows on both light and dark menus.
     public static func named(_ c: RippleColor) -> Int { c.tint(0x1A8F60) }
 
-    private static let wheel: [RippleColor] = [.ocean, .coral, .violet, .green, .rose, .gold, .lime]
+    private static let wheel: [RippleColor] = [.ocean, .coral, .violet, .green, .rose, .gold, .lime, .frost]
 
     /// The color of an item's icon; `type` counts the kinds inside New File.
     public func color(for a: RCAction, type: Int? = nil) -> Int? {
@@ -59,21 +59,23 @@ public struct RCIconLook: Codable, Equatable {
         return c.tint(0x45C78F)
     }
 
+    /// Whether menus are dark right now.
+    public static var darkMenus: Bool { UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark" }
+
     /// The finished icon, or nil without icons.
-    public func icon(_ symbol: String, for a: RCAction, type: Int? = nil) -> NSImage? {
+    public func icon(_ symbol: String, for a: RCAction, type: Int? = nil, dark: Bool = RCIconLook.darkMenus) -> NSImage? {
         guard style != .none else { return nil }
-        let dark = UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
         return rcIcon(symbol, style, shown(color(for: a, type: type), dark: dark), dark: dark, lines: lines)
     }
 }
 
-private var icons: [String: NSImage] = [:]
+private(set) var drawnIcons: [String: NSImage] = [:]
 
 /// A menu icon, the size of the app icons beside it. A finished picture, not a template: Finder copies menu
 /// items across processes and loses that flag, which drew plain symbols black on a dark menu.
 func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bool, lines: RCIconLook.Lines = .regular) -> NSImage {
     let key = "\(symbol) \(style) \(color ?? -1) \(dark) \(lines)"
-    if let i = icons[key] { return i }
+    if let i = drawnIcons[key] { return i }
     let rgb = { (hex: Int) in NSColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1) }
     let side = 16.0, scale = 4.0  // sharp on every screen
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale), bitsPerSample: 8,
@@ -99,6 +101,7 @@ func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bo
     NSGraphicsContext.restoreGraphicsState()
     let image = NSImage(size: rep.size)
     image.addRepresentation(rep)
-    icons[key] = image
+    if drawnIcons.count >= 200 { drawnIcons = [:] }  // dragging in the color picker passes hundreds of colors
+    drawnIcons[key] = image
     return image
 }

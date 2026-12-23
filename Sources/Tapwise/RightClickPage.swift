@@ -74,6 +74,7 @@ struct RightClickPage: View {
     @StateObject private var typesText = Box([String: String]())
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var scheme
 
     private static let openCheck = RCOpenCheck()
 
@@ -217,7 +218,7 @@ struct RightClickPage: View {
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
             }
             HStack(spacing: 8) {
-                if let i = settings.value.icons.icon(RCAction.openIn.symbol, for: .openIn) { Image(nsImage: i).frame(width: 18) }
+                if let i = settings.value.icons.icon(RCAction.openIn.symbol, for: .openIn, dark: scheme == .dark) { Image(nsImage: i).frame(width: 18) }
                 Text("Open in")
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.quiet)
@@ -299,7 +300,7 @@ struct RightClickPage: View {
 
     @ViewBuilder private func icon(_ item: RCItem) -> some View {
         switch item {
-        case .action(let a): if let i = settings.value.icons.icon(a.symbol, for: a) { Image(nsImage: i).resizable().frame(width: 18, height: 18) }
+        case .action(let a): if let i = settings.value.icons.icon(a.symbol, for: a, dark: scheme == .dark) { Image(nsImage: i).resizable().frame(width: 18, height: 18) }
         case .app(let app): if settings.value.icons.style != .none { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 18, height: 18) }
         }
     }

@@ -4,6 +4,7 @@ import TapwiseCore
 /// The icons in Finder's menu, the user's own way: their style, one color for all, and a color for each item.
 struct MenuIconSection: View {
     @Binding var look: RCIconLook
+    @Environment(\.colorScheme) private var scheme  // redraws the icons when the Mac turns dark or light
 
     private static let named = RippleColor.named
     private static let items = RCAction.builtIns + [.openIn]
@@ -54,8 +55,10 @@ struct MenuIconSection: View {
     private func isPicked(_ hex: Int) -> Bool { !look.colorful && look.color == hex }
 
     private func set(_ hex: Int?) {
-        look.colorful = false
-        look.color = hex
+        var new = look  // one change, so it is saved once
+        new.colorful = false
+        new.color = hex
+        look = new
         if ownPicked { lastOwn = look.color! }
     }
 
@@ -67,7 +70,7 @@ struct MenuIconSection: View {
             VStack(spacing: 8) {
                 HStack(spacing: 6) {
                     ForEach([RCAction.newFile, .copyPath, .hiddenFiles], id: \.self) { a in
-                        if let i = sample.icon(a.symbol, for: a) { Image(nsImage: i).resizable().frame(width: 20, height: 20) }
+                        if let i = sample.icon(a.symbol, for: a, dark: scheme == .dark) { Image(nsImage: i).resizable().frame(width: 20, height: 20) }
                     }
                     if s == .none { Image(systemName: "text.alignleft").font(.title3).foregroundStyle(Theme.quiet) }
                 }
@@ -86,7 +89,7 @@ struct MenuIconSection: View {
 
     private func item(_ a: RCAction) -> some View {
         HStack(spacing: 8) {
-            if let i = look.icon(a.symbol, for: a) { Image(nsImage: i).resizable().frame(width: 18, height: 18) }
+            if let i = look.icon(a.symbol, for: a, dark: scheme == .dark) { Image(nsImage: i).resizable().frame(width: 18, height: 18) }
             Text(a.title).lineLimit(1)
             Spacer(minLength: 4)
             if look.items[a.rawValue] != nil {
