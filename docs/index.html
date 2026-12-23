@@ -497,11 +497,11 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="recorded">
   <div class="in">
     <h2>See it in the real app</h2>
-    <p class="lead">No mock-ups here: real taps on a real trackpad, real files in Finder.</p>
+    <p class="lead">No mock-ups here: the real app, played by scripted taps, and real files in Finder.</p>
     <div class="seg vtabs" role="tablist" aria-label="Recordings">
       <button type="button" role="tab" aria-selected="true" aria-controls="vid" data-v="0">Taps and drags</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="1">Cut and paste</button><button type="button" role="tab" aria-selected="false" aria-controls="vid" data-v="2">Right-click menu</button>
     </div>
-    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="2400" height="1500" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board: taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts"></video></div>
+    <div class="screen rv"><video id="vid" poster="media/taps-poster.jpg" width="1640" height="1024" preload="none" loop muted playsinline aria-label="TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple"></video></div>
     <p class="vcap" id="vcap" aria-live="polite">Single taps, a double-click, triple-clicks and a tap-tap-drag of a chess knight that drops the moment the finger lifts, in TouchSnap's own Try It board.</p>
   </div>
 </section>
@@ -777,7 +777,7 @@ document.querySelectorAll('.bento').forEach(b=>b.addEventListener('pointermove',
 const counted=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;counted.unobserve(e.target);const el=e.target,to=+el.dataset.count,from=+(el.dataset.from||0),dec=+(el.dataset.dec||0),u=el.dataset.unit||'',t0=performance.now();
   (function f(now){const k=Math.min(1,(now-t0)/1100),v=from+(to-from)*(1-Math.pow(1-k,3));el.textContent=v.toFixed(dec)+u;if(k<1)requestAnimationFrame(f)})(t0)}),{threshold:.6});
 if(!reduce)document.querySelectorAll('[data-count]').forEach(el=>counted.observe(el));
-const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board: taps, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
+const clips=[['media/taps','media/taps-poster.jpg',"TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple","Taps click the instant you lift, two fingers right-click, and tap-tap-drag drops the knight the moment you let go, on TouchSnap's own Try It board, which lists every gesture it saw."],
  ['media/cut-paste-v3','media/cut-paste-v3-poster.jpg','Three photos cut with ⌘X: a pill springs out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one photo, and ⌘V moves the other two','⌘X three photos and a pill springs out of the notch with a card for each. ⌘V moves them, with a check to say so. Cut again, click × to keep one where it is, and paste the rest. Finder does the move, so ⌘Z undoes it.'],
  ['media/right-click-v3','media/right-click-v3-poster.jpg','Right-click on empty space, New File makes untitled.md; Open In on a file lists the apps that can open it; New Folder makes a folder','Right-click empty space and New File makes a file of any type right where you are. On a file, Open In lists only the apps that can open it, plus Choose App… for any other. New Folder, Copy Path and Cut are one click away.']];
 const av1=document.createElement('video').canPlayType('video/webm; codecs="av01.0.08M.08"');

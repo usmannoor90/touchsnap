@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- The website and README show the new look: a new Try It clip with ripples, and new share pictures.
+
 ## [2.16.0] - 2026-12-23
 ### Changed
 - A new look in the icon's green and cream, for light and dark mode, with Liquid Glass on macOS 26 and later. The app no longer follows the Mac's accent color.
