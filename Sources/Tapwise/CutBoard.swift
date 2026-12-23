@@ -297,9 +297,7 @@ final class CutPill {
         }
         let before = model.size
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        withAnimation(reduce ? .easeInOut(duration: 0.2)
-                      : visible ? .spring(response: 0.45, dampingFraction: 0.74)
-                      : .spring(response: 0.34, dampingFraction: 0.9)) {
+        withAnimation(Theme.motion(reduced: reduce)) {
             change()
             model.open = visible
         }
@@ -363,6 +361,7 @@ struct CutPillView: View {
     @ObservedObject var model: PillModel
     var onExpand: (Bool) -> Void = { _ in }
     var onSmall: (Bool) -> Void = { _ in }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : model.radius, bottomLeadingRadius: model.radius,
@@ -383,25 +382,25 @@ struct CutPillView: View {
             if let n = model.moved {
                 HStack(spacing: 10) {
                     Image(systemName: "checkmark.circle.fill").font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white, .green)
+                        .foregroundStyle(Theme.ink, Theme.mint)
                     Text(n == 1 ? "Moved 1 item" : "Moved \(n) items").font(.system(size: 13, weight: .semibold))
                     Spacer()
                     if model.canUndo {
-                        Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                        Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.6))
                     }
                 }
                 .transition(.blurFade)
             } else if let n = model.moving {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.right.circle.fill").font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white, .orange).accessibilityHidden(true)
+                        .foregroundStyle(Theme.ink, Theme.pending).accessibilityHidden(true)
                     Text(n == 1 ? "Moving 1 item\u{2026}" : "Moving \(n) items\u{2026}").font(.system(size: 13, weight: .semibold))
                     Spacer()
                 }
                 .transition(.blurFade)
             } else if model.isSmall {
                 HStack(spacing: 8) {
-                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
+                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.pending)
                     Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
@@ -413,11 +412,11 @@ struct CutPillView: View {
                 .transition(.blurFade)
             } else {
                 HStack(spacing: 8) {
-                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(.orange)
+                    Image(systemName: "scissors").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.pending)
                     Text(model.urls.count == 1 ? "1 item cut" : "\(model.urls.count) items cut")
                         .font(.system(size: 13, weight: .semibold))
                     Spacer()
-                    Text(model.keysOn ? "\u{2318}V to move here \u{00B7} esc to cancel" : "\u{2318}V only copies now \u{00B7} \u{00D7} to cancel").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
+                    Text(model.keysOn ? "\u{2318}V to move here \u{00B7} esc to cancel" : "\u{2318}V only copies now \u{00B7} \u{00D7} to cancel").font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.6))
                     sizeButton
                     cancelButton
                 }
@@ -430,9 +429,9 @@ struct CutPillView: View {
                                     .font(.system(size: 13, weight: .semibold))
                                 Image(systemName: model.expanded ? "chevron.up" : "chevron.down").font(.system(size: 9, weight: .bold))
                             }
-                            .foregroundStyle(.white.opacity(0.8))
+                            .foregroundStyle(Theme.cream.opacity(0.8))
                             .frame(width: 44, height: 58)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.12)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.cream.opacity(0.12)))
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -453,12 +452,12 @@ struct CutPillView: View {
                 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Theme.cream)
         .padding(.horizontal, 16)
         .padding(.top, model.notch + 8)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(.spring(response: 0.35, dampingFraction: 0.8), value: model.urls)
+        .animation(Theme.motion(reduced: reduceMotion), value: model.urls)
     }
 
     /// Makes the pill small, or full size again.
@@ -466,14 +465,14 @@ struct CutPillView: View {
         let label = model.isSmall ? "Show the cut files" : "Make the pill small"
         return Button { onSmall(!model.isSmall) } label: {
             Image(systemName: model.isSmall ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
-                .font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+                .font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.5))
         }
         .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
     private var cancelButton: some View {
         Button { CutBoard.shared.clear() } label: {
-            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(.white.opacity(0.5))
+            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.5))
         }
         .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
     }
@@ -502,10 +501,10 @@ private struct FileCard: View {
             Image(nsImage: preview ?? NSWorkspace.shared.icon(forFile: url.path))
                 .resizable().aspectRatio(contentMode: .fit).frame(width: 32, height: 32)
             Text(url.lastPathComponent).font(.system(size: 10)).lineLimit(1).truncationMode(.middle)
-                .foregroundStyle(.white.opacity(0.85))
+                .foregroundStyle(Theme.cream.opacity(0.85))
         }
         .frame(width: 86, height: 58)
-        .background(RoundedRectangle(cornerRadius: 10).fill(.white.opacity(hover.value ? 0.14 : 0.08)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.cream.opacity(hover.value ? 0.14 : 0.08)))
         .overlay(alignment: .topTrailing) {
             Button { CutBoard.shared.remove(url) } label: {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 14))
@@ -531,14 +530,14 @@ private struct FileRow: View {
             Text(url.lastPathComponent).font(.system(size: 12)).lineLimit(1).truncationMode(.middle)
             Spacer()
             Button { CutBoard.shared.remove(url) } label: {
-                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(.white.opacity(hover.value ? 0.8 : 0.4))
+                Image(systemName: "xmark.circle.fill").font(.system(size: 13)).foregroundStyle(Theme.cream.opacity(hover.value ? 0.8 : 0.4))
             }
             .buttonStyle(.plain)
             .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
             .accessibilityLabel("Remove \(url.lastPathComponent) from the cut")
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(RoundedRectangle(cornerRadius: 6).fill(.white.opacity(hover.value ? 0.1 : 0)))
+        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.cream.opacity(hover.value ? 0.1 : 0)))
         .onHover { hover.value = $0 }
     }
 }

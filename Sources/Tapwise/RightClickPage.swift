@@ -66,6 +66,7 @@ struct RightClickPage: View {
     @StateObject private var refused = Box(false)
     @StateObject private var place = Box(RCPlace.folder)
     @StateObject private var selected = Box<String?>(nil)
+    @StateObject private var hovered = Box<String?>(nil)
     @StateObject private var note = Box<String?>(nil)
     @StateObject private var newType = Box("")
     @StateObject private var typeError = Box(false)
@@ -95,20 +96,16 @@ struct RightClickPage: View {
                             "Add your own apps from \u{201C}Add to this menu\u{201D}; pinned ones show on the main menu."]) {
             Section {
                 Toggle(isOn: Binding(get: { settings.value.enabled }, set: setEnabled)) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label("TouchSnap in Finder\u{2019}s right-click menu", systemImage: "contextualmenu.and.cursorarrow").font(.headline)
-                        Text("Adds handy items to the menu you get when you right-click in a Finder window on any drive, and in other apps\u{2019} upload and save windows.")
-                            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
+                    RowText("TouchSnap in Finder\u{2019}s right-click menu", "Adds handy items to the menu you get when you right-click in a Finder window on any drive, and in other apps\u{2019} upload and save windows.")
                 }
                 .toggleStyle(.switch)
                 if !registered.value {
                     Text("macOS can\u{2019}t see TouchSnap\u{2019}s Finder extension yet. Move TouchSnap to the Applications folder and open it from there.")
-                        .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
                 } else if refused.value {
                     HStack {
                         Text("macOS didn\u{2019}t turn it on. Switch TouchSnap on under Finder in System Settings, then come back here.")
-                            .foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                            .foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
                         Spacer()
                         Button("Open System Settings", action: openExtensionSettings)
                     }
@@ -168,11 +165,11 @@ struct RightClickPage: View {
             .padding(14)
             Spacer(minLength: 0)
             Text("Empty space")
-                .font(.caption).foregroundStyle(place.value == .empty ? Color.accentColor : .secondary)
+                .font(.caption).foregroundStyle(place.value == .empty ? Theme.green : .secondary)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10)
         }
         .frame(width: 180, height: 230)
-        .background(place.value == .empty ? Color.accentColor.opacity(0.10) : Color(nsColor: .textBackgroundColor))
+        .background(place.value == .empty ? Theme.green.opacity(0.12) : Color(nsColor: .textBackgroundColor))
         .clipShape(RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.15)))
         .contentShape(Rectangle())
@@ -189,7 +186,7 @@ struct RightClickPage: View {
                 .background(on ? Color.primary.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 6))
             Text(name).font(.caption)
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background(on ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .background(on ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: 4))
                 .foregroundStyle(on ? Color.white : .primary)
         }
         .contentShape(Rectangle())
@@ -240,12 +237,12 @@ struct RightClickPage: View {
             addAppMenu(shown: shown)
             restoreMenu(shown: shown)
             if let n = note.value {
-                Text(n).font(.caption).foregroundStyle(.orange).padding(.horizontal, 8).padding(.bottom, 4)
+                Text(n).font(.caption).foregroundStyle(Theme.amber).padding(.horizontal, 8).padding(.bottom, 4)
             }
         }
         .padding(5)
         .frame(minWidth: 250, maxWidth: 340)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.primary.opacity(0.12)))
         .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
     }
@@ -253,6 +250,8 @@ struct RightClickPage: View {
     private func menuRow(_ item: RCItem, title: String, group: [String], indent: Bool) -> some View {
         let isSel = selected.value == item.id
         let i = group.firstIndex(of: item.id) ?? 0
+        // Quiet until pointed at or selected; always there for the keyboard and VoiceOver.
+        let showTools = isSel || hovered.value == item.id || needsPlainControls
         return HStack(spacing: 8) {
             icon(item).frame(width: 18, height: 18)
             Text(title).lineLimit(1)
@@ -260,23 +259,27 @@ struct RightClickPage: View {
                 Image(systemName: "chevron.right").font(.caption)
             }
             Spacer(minLength: 8)
-            if case .app(let app) = item {
-                Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
-                    .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
-                    .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
+            Group {
+                if case .app(let app) = item {
+                    Button { pin(app) } label: { Image(systemName: app.pinned ? "pin.fill" : "pin") }
+                        .help(app.pinned ? "Move under \u{201C}Open in\u{201D}" : "Pin to the main menu")
+                        .accessibilityLabel(app.pinned ? "Move \(app.name) under Open in" : "Pin \(app.name) to the main menu")
+                }
+                Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
+                    .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
+                Button { swap(group, i, i + 1) } label: { Image(systemName: "chevron.down") }
+                    .disabled(i == group.count - 1).help("Move down").accessibilityLabel("Move down")
+                Button { hide(item.id) } label: { Image(systemName: "xmark") }
+                    .help("Take off this menu").accessibilityLabel("Take \(title) off this menu")
             }
-            Button { swap(group, i, i - 1) } label: { Image(systemName: "chevron.up") }
-                .disabled(i == 0).help("Move up").accessibilityLabel("Move up")
-            Button { swap(group, i, i + 1) } label: { Image(systemName: "chevron.down") }
-                .disabled(i == group.count - 1).help("Move down").accessibilityLabel("Move down")
-            Button { hide(item.id) } label: { Image(systemName: "xmark") }
-                .help("Take off this menu").accessibilityLabel("Take \(title) off this menu")
+            .opacity(showTools ? 1 : 0)
         }
         .buttonStyle(.borderless)
         .foregroundStyle(isSel ? Color.white : .primary)
         .padding(.leading, indent ? 30 : 8).padding(.trailing, 8).padding(.vertical, 4)
-        .background(isSel ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 5))
+        .background(isSel ? Theme.fill : .clear, in: RoundedRectangle(cornerRadius: 5))
         .contentShape(Rectangle())
+        .onHover { hovered.value = $0 ? item.id : hovered.value == item.id ? nil : hovered.value }
         .onTapGesture { selected.value = isSel ? nil : item.id }
     }
 
@@ -378,7 +381,7 @@ struct RightClickPage: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     icon(item).frame(width: 18, height: 18)
-                    Text(item.title).font(.headline)
+                    Text(item.title).fontWeight(.semibold)
                 }
                 if case .action(let a) = item, let h = Self.help[a] {
                     Text(h).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -464,7 +467,7 @@ struct RightClickPage: View {
             }
             if typeError.value {
                 Text("Type one extension, like yaml or json. Letters and numbers only, not one New File already has.")
-                    .font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                    .font(.caption).foregroundStyle(Theme.amber).fixedSize(horizontal: false, vertical: true)
             }
             Divider().padding(.vertical, 2)
         }
@@ -583,7 +586,7 @@ struct KeysPage: View {
                             "Press Delete to go back, like the back button.",
                             "Renaming, the search box and \u{2318}Delete (Move to Trash) work as usual."]) {
             Section {
-                FeatureRow(Prefs.system[0]) { FinderKeysDemo() }
+                FeatureCard(Prefs.system[0]) { FinderKeysDemo() }
             }
         }
     }
@@ -605,21 +608,21 @@ struct CutPastePage: View {
 /// Return opens, Delete goes back: the two keys, drawn as keycaps.
 struct FinderKeysDemo: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            keyRow("\u{23CE}", "Return", "opens")
-            keyRow("\u{232B}", "Delete", "goes back")
+        HStack(spacing: 48) {
+            key("\u{23CE}", "Return", "opens")
+            key("\u{232B}", "Delete", "goes back")
         }
-        .frame(width: 180)
+        .frame(maxWidth: .infinity).frame(height: 124)
+        .creamPad()
     }
 
-    private func keyRow(_ glyph: String, _ name: String, _ action: String) -> some View {
-        HStack(spacing: 8) {
+    private func key(_ glyph: String, _ name: String, _ action: String) -> some View {
+        VStack(spacing: 8) {
             Text("\(glyph) \(name)")
-                .font(.system(.body, design: .rounded).bold())
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.gray.opacity(0.15)))
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.gray.opacity(0.4)))
-            Text(action).foregroundStyle(.secondary)
+                .font(.system(.title3, design: .rounded).weight(.semibold)).foregroundStyle(Theme.ink)
+                .padding(.horizontal, 16).padding(.vertical, 9)
+                .background(RoundedRectangle(cornerRadius: 8).fill(.white).shadow(color: Theme.ink.opacity(0.3), radius: 0, y: 2))
+            Text(action).font(.callout).foregroundStyle(Theme.ink.opacity(0.75))
         }
     }
 }
@@ -630,12 +633,12 @@ struct CutSection: View {
 
     var body: some View {
         Section {
-            FeatureRow(Prefs.cut[0]) { EmptyView() }
-            FeatureRow(Prefs.cut[1]) { EmptyView() }
-            FeatureRow(Prefs.cut[2]) { EmptyView() }
+            FeatureRow(Prefs.cut[0])
+            FeatureRow(Prefs.cut[1])
+            FeatureRow(Prefs.cut[2])
             HStack(spacing: 10) {
                 Image(systemName: board.items.isEmpty ? "scissors" : "scissors.circle.fill")
-                    .foregroundStyle(board.items.isEmpty ? Color.secondary : Color.orange)
+                    .foregroundStyle(board.items.isEmpty ? Color.secondary : Theme.amber)
                 if board.items.isEmpty {
                     Text("Nothing is cut right now.").foregroundStyle(.secondary)
                 } else {

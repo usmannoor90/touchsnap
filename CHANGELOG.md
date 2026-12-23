@@ -3,6 +3,15 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- A new look in the icon's green and cream, for light and dark mode, with Liquid Glass on macOS 26 and later. The app no longer follows the Mac's accent color.
+- Each settings page starts with its controls. The how-to steps moved behind the ? by the title, and finished setup takes one line on General.
+- The menu bar menu shows the status on a green card with a Pause button, and the quick switches as tiles. With Full Keyboard Access or VoiceOver on, they stay plain menu items.
+- Try It shows what TouchSnap saw next to the board.
+- In Right-Click Menu, an item's arrows and × show when you point at it or select it.
+- The pill opens and closes without the bounce.
+
 ## [2.15.0] - 2026-12-23
 ### Added
 - The website has a help page on opening files with Return and going back with Delete in Finder.

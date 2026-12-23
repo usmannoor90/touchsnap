@@ -7,44 +7,48 @@ let repoURL = "https://github.com/usmannoor90/touchsnap"
 
 /// One user-facing switch, shared by the menu and the window.
 struct Toggle_ {
-    let key: String, title: String, detail: String, symbol: String
+    let key: String, title: String
+    let short: String  // on the menu's tiles
+    let detail: String, symbol: String
     let path: WritableKeyPath<Features, Bool>
 }
 
 enum Prefs {
     static let gestures = [
-        Toggle_(key: "tapToClick", title: "Tap to click", detail: "A light one-finger tap clicks instantly, with no macOS delay.",
+        Toggle_(key: "tapToClick", title: "Tap to click", short: "Tap to click", detail: "A light one-finger tap clicks instantly, with no macOS delay.",
                 symbol: "hand.tap", path: \.tapToClick),
-        Toggle_(key: "multiTap", title: "Double and triple tap",
+        Toggle_(key: "multiTap", title: "Double and triple tap", short: "Double and triple tap",
                 detail: "Two or three quick taps on the same spot double-click (open a folder, select a word) or triple-click (select a line).",
                 symbol: "hand.tap.fill", path: \.multiTap),
-        Toggle_(key: "tapDrag", title: "Tap, tap and drag",
+        Toggle_(key: "tapDrag", title: "Tap, tap and drag", short: "Tap, tap and drag",
                 detail: "Tap, put your finger straight back down and slide. The item drops the moment you lift. Tapping something and moving the cursor later never drags it.",
                 symbol: "hand.draw", path: \.tapDrag),
-        Toggle_(key: "rightClick", title: "Two-finger tap to right-click",
+        Toggle_(key: "rightClick", title: "Two-finger tap to right-click", short: "Two-finger right-click",
                 detail: "Tap with two fingers to open the context menu. Ignored at the end of a scroll.",
                 symbol: "hand.point.up.left.and.text", path: \.rightClick),
     ]
     static let system = [
-        Toggle_(key: "finderKeys", title: "Finder: Return opens, Delete goes back",
+        Toggle_(key: "finderKeys", title: "Finder: Return opens, Delete goes back", short: "Return, Delete in Finder",
                 detail: "Like Windows Explorer. Renaming, the search box and \u{2318}Delete (Move to Trash) still work as usual.",
                 symbol: "folder", path: \.finderKeys),
-        Toggle_(key: "raiseDoubleClick", title: "Raise double-click speed to 0.5 s",
+        Toggle_(key: "raiseDoubleClick", title: "Raise double-click speed to 0.5 s", short: "0.5 s double-click",
                 detail: "Taps click when your finger lifts, so double-taps are a bit slower than double-clicks. This lets Finder accept them. Restart Finder once after turning it on. Turning it off later keeps the 0.5 s; change it in System Settings.",
                 symbol: "cursorarrow.click.2", path: \.raiseDoubleClick),
     ]
     static let cut = [
-        Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files in Finder",
+        Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files in Finder", short: "\u{2318}X and \u{2318}V in Finder",
                 detail: "\u{2318}X cuts the selected files and \u{2318}V moves them into the folder you\u{2019}re in. Finder does the move, so \u{2318}Z undoes it. While you rename a file or search, \u{2318}X and \u{2318}V cut and paste text as usual.",
                 symbol: "scissors", path: \.finderCut),
-        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen",
+        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen", short: "Cut pill",
                 detail: "A small pill under the notch names what\u{2019}s waiting to be pasted. Its \u{00D7} cancels the cut. Cut files also get a scissors badge in Finder.",
                 symbol: "rectangle.topthird.inset.filled", path: \.cutPill),
-        Toggle_(key: "cutPillFull", title: "Open the pill full size",
+        Toggle_(key: "cutPillFull", title: "Open the pill full size", short: "Full-size pill",
                 detail: "Turn off to start it small, showing just how many items are cut, so it hides less of the window below. Click the small pill or its arrow to see every file, and the arrow again to make it small.",
                 symbol: "arrow.up.left.and.arrow.down.right", path: \.cutPillFull),
     ]
     static let all = gestures + system + cut
+    /// The ones in the menu; the pill's stay on its page.
+    static let quick = all.filter { !$0.key.hasPrefix("cutPill") }
 
     static func load() {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: (all.map(\.key) + [menuIconKey, Updater.dailyKey]).map { ($0, true) }))
@@ -153,10 +157,10 @@ struct StatusInfo {
                              color: .systemOrange)
             }
             guard let last = engine.lastGesture else {
-                return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: .systemGreen)
+                return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} tap anywhere to try it", color: Theme.nsGreen)
             }
             return .init(title: "TouchSnap is on", detail: "\(pad) \u{00B7} last: \(name(last.kind)) \(ago(last.secondsAgo))",
-                         color: .systemGreen)
+                         color: Theme.nsGreen)
         }
     }
 

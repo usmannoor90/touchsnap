@@ -159,7 +159,7 @@ struct UpdateRow: View {
             HStack { ProgressView().controlSize(.small); Text("Checking for updates\u{2026}") }
         case .upToDate:
             HStack {
-                Label("TouchSnap is up to date.", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                Label("TouchSnap is up to date.", systemImage: "checkmark.circle.fill").foregroundStyle(Theme.green)
                 Button("Check Again") { updater.check() }
             }
         case .available(let offer):
@@ -170,7 +170,7 @@ struct UpdateRow: View {
                         .frame(maxHeight: 120)
                 }
                 HStack {
-                    Button("Update and Restart") { updater.install(offer) }.keyboardShortcut(.defaultAction)
+                    Button("Update and Restart") { updater.install(offer) }.keyboardShortcut(.defaultAction).mainButton()
                     Button("Release Notes") { NSWorkspace.shared.open(offer.page) }
                 }
             }
@@ -180,7 +180,7 @@ struct UpdateRow: View {
             HStack { ProgressView().controlSize(.small); Text("Installing. TouchSnap restarts by itself.") }
         case .failed(let why):
             VStack(alignment: .leading, spacing: 6) {
-                Label(why, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Label(why, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.amber)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button("Try Again") { updater.check() }

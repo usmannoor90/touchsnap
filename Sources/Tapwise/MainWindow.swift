@@ -61,12 +61,17 @@ struct RootView: View {
             List(selection: $nav.value) {
                 ForEach(SettingsGroup.allCases, id: \.self) { group in
                     Section {
-                        ForEach(group.pages) { row($0) }
+                        ForEach(group.pages) { p in
+                            // Our own highlight: macOS's follows the Mac's accent color.
+                            row(p).listRowBackground(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(p == page ? Theme.green.opacity(0.2) : .clear).padding(.horizontal, 10))
+                        }
                     } header: {
                         if !group.rawValue.isEmpty { Text(group.rawValue) }
                     }
                 }
             }
+            .background(NoSystemHighlight())
             .navigationSplitViewColumnWidth(min: 190, ideal: 200)
         } detail: {
             // Native grouped forms (like System Settings): the system draws the
@@ -85,8 +90,10 @@ struct RootView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(page.rawValue)
+            .scrollContentBackground(.hidden)
+            .background { Theme.page.ignoresSafeArea() }
         }
+        .tint(Theme.green)
         .onReceive(SetupState.tick) { _ in setup.refresh() }
         .onChange(of: nav.value) {
             guard let p = $0 else { nav.value = SettingsPage.last; return }  // ⌘-click deselects
@@ -100,20 +107,48 @@ struct RootView: View {
     @ViewBuilder private func row(_ p: SettingsPage) -> some View {
         let left = setup.issues.count
         if p == .general, left > 0 {
-            Label(p.rawValue, systemImage: p.symbol).tag(p)
+            label(p).tag(p)
                 .badge(left)
                 .accessibilityLabel("General, \(left) setup \(left == 1 ? "step" : "steps") left")
         } else if p == .about, case .available = updater.state {
-            Label(p.rawValue, systemImage: p.symbol).tag(p)
+            label(p).tag(p)
                 .badge("Update")
                 .accessibilityLabel("\(p.rawValue), update available")
         } else {
-            Label(p.rawValue, systemImage: p.symbol).tag(p)
+            label(p).tag(p)
+        }
+    }
+
+    private func label(_ p: SettingsPage) -> some View {
+        // Fixed colors: macOS would turn a selected row's text white.
+        Label { Text(p.rawValue).foregroundStyle(Color(nsColor: .labelColor)) } icon: {
+            Image(systemName: p.symbol).foregroundStyle(Theme.green)
         }
     }
 }
 
-/// Every page's frame: what the page is for, how to use it, then its settings.
+/// Switches off macOS's own row highlight in the list it sits behind; the rows draw ours.
+private struct NoSystemHighlight: NSViewRepresentable {
+    final class Finder: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in
+                var v = self?.superview
+                while let here = v {
+                    if let table = Self.table(in: here) { table.selectionHighlightStyle = .none; return }
+                    v = here.superview
+                }
+            }
+        }
+        private static func table(in v: NSView) -> NSTableView? {
+            (v as? NSTableView) ?? v.subviews.lazy.compactMap { table(in: $0) }.first
+        }
+    }
+    func makeNSView(context: Context) -> Finder { Finder() }
+    func updateNSView(_ view: Finder, context: Context) {}
+}
+
+/// Every page's frame: its title, what it is for, then its settings.
 struct PageScaffold<Content: View>: View {
     let page: SettingsPage
     let summary: String
@@ -121,37 +156,58 @@ struct PageScaffold<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
+        PageForm {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(page.rawValue).font(.largeTitle.bold()).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+                    Text(summary).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if !tips.isEmpty { TipsButton(tips: tips) }
+            }
+        } content: { content }
+    }
+}
+
+/// A grouped form with something drawn straight on the page above its cards.
+struct PageForm<Header: View, Content: View>: View {
+    @ViewBuilder let header: Header
+    @ViewBuilder let content: Content
+
+    var body: some View {
         Form {
-            Section {
-                HStack(alignment: .center, spacing: 14) {
-                    Image(systemName: page.symbol)
-                        .font(.system(size: 30)).foregroundStyle(Color.accentColor)
-                        .frame(width: 44).accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(page.rawValue).font(.title2.bold()).accessibilityAddTraits(.isHeader)
-                        Text(summary).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
-            }
-            if !tips.isEmpty {
-                Section("How to use it") {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(tips.indices, id: \.self) { i in
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text("\(i + 1).").font(.body.monospacedDigit().bold()).foregroundStyle(Color.accentColor)
-                                Text(tips[i]).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                    }
-                    .padding(.vertical, 2)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel("How to use it. " + tips.enumerated().map { "Step \($0.offset + 1): \($0.element)" }.joined(separator: " "))
-                }
-            }
+            Section {} header: { header.frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 2) }
             content
         }
+        .glassButtons()
+    }
+}
+
+/// The "?" by a page's title: how to use what is on the page, step by step.
+struct TipsButton: View {
+    let tips: [String]
+    private var roundShape: ButtonBorderShape {
+        if #available(macOS 14.0, *) { return .circle } else { return .roundedRectangle }
+    }
+    @StateObject private var open = Box(false)
+
+    var body: some View {
+        Button { open.value.toggle() } label: { Image(systemName: "questionmark").font(.body.weight(.semibold)).frame(width: 16, height: 18) }
+            .buttonBorderShape(roundShape)
+            .help("How to use it").accessibilityLabel("How to use it")
+            .popover(isPresented: $open.value, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("How to use it").font(.headline)
+                    ForEach(tips.indices, id: \.self) { i in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text("\(i + 1)").font(.body.monospacedDigit().bold()).foregroundStyle(Theme.green)
+                            Text(tips[i]).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                .padding(16).frame(width: 320, alignment: .leading)
+            }
     }
 }
 
@@ -183,21 +239,29 @@ struct GeneralPage: View {
 
     var body: some View {
         let left = setup.issues.count
-        PageScaffold(page: .general,
-                     summary: left == 0 ? "TouchSnap is set up. Check that it\u{2019}s working, pause it, or start it at login."
-                                        : "\(left) of 3 setup steps left. Each one has a button that opens the right place in System Settings; this page updates by itself.",
-                     tips: left > 0 ? [] : ["Pause stops TouchSnap\u{2019}s taps until you resume; the trackpad works the macOS way meanwhile.",
-                                            "Leave Start at Login on, so tapping works right after you sign in."]) {
+        PageForm {
+            StatusHero(status: m.status, on: m.tapsWork && left == 0, paused: m.paused) {
+                Engine.shared.paused.toggle()
+                m.refresh()
+            }
+        } content: {
             if left > 0 { setupSection }
-            statusSection
-            if left == 0 { setupSection }
-            if left == 0 && m.tapsWork && features.tapToClick {
+            settingsSection
+            if left == 0 {
                 Section {
-                    HStack {
-                        Label("You\u{2019}re all set. Try your new taps on the practice board.", systemImage: "checkmark.seal.fill")
-                            .foregroundStyle(Color.green)
-                        Spacer()
-                        Button("Open Try It", action: tryIt)
+                    DisclosureGroup {
+                        setupSteps
+                    } label: {
+                        Label { Text("Setup complete").fontWeight(.medium) } icon: {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green)
+                        }
+                    }
+                    if m.tapsWork && features.tapToClick {
+                        HStack {
+                            RowText("Try your new taps", "A practice board that names every gesture it sees.")
+                            Spacer()
+                            Button("Open Try It", action: tryIt)
+                        }
                     }
                 }
             }
@@ -207,14 +271,10 @@ struct GeneralPage: View {
     }
 
     private var resetSection: some View {
-        Section("Defaults") {
+        Section {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Reset all settings")
-                    Text("Puts every switch and choice back to how TouchSnap came. Start at Login and your right-click menu stay as they are.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                .accessibilityElement(children: .combine)
+                RowText("Reset all settings", "Puts every switch and choice back to how TouchSnap came. Start at Login and your right-click menu stay as they are.")
+                    .accessibilityElement(children: .combine)
                 Spacer()
                 Button("Reset to Defaults\u{2026}") { askReset.value = true }
             }
@@ -227,36 +287,29 @@ struct GeneralPage: View {
     }
 
     private var setupSection: some View {
-        Section("Setup") {
-            ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
-                step(i + 1, issue, done: !setup.issues.contains(issue))
-            }
+        let left = setup.issues.count
+        return Section { setupSteps } header: { Text("Setup").font(.headline).foregroundStyle(.primary) } footer: {
+            Text("\(left) of 3 steps left. Each button opens the right place in System Settings, and this page updates by itself.")
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
-    private var statusSection: some View {
-        Section("Status") {
-            StatusRow(status: m.status) {
-                Button(m.paused ? "Resume" : "Pause") {
-                    Engine.shared.paused.toggle()
-                    m.refresh()
-                }
-            }
+    private var setupSteps: some View {
+        ForEach(Array(SetupIssue.allCases.enumerated()), id: \.offset) { i, issue in
+            step(i + 1, issue, done: !setup.issues.contains(issue))
+        }
+    }
+
+    private var settingsSection: some View {
+        Section {
             if Engine.shared.status == .unsupported { UpdateRow() }
             Toggle(isOn: Binding(get: { m.login }, set: { Prefs.setStartAtLogin($0); m.login = Prefs.startAtLogin })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Start TouchSnap at login")
-                    Text("Recommended, so tapping works right after you sign in.").font(.callout).foregroundStyle(.secondary)
-                }
+                RowText("Start TouchSnap at login", "Recommended, so tapping works right after you sign in.")
             }
             .toggleStyle(.switch)
             .accessibilityHint("Recommended, so tapping works right after you sign in.")
             Toggle(isOn: Binding(get: { m.menuIcon }, set: { Prefs.setShowMenuIcon($0); m.menuIcon = $0 })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show TouchSnap in the menu bar")
-                    Text("When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
+                RowText("Show TouchSnap in the menu bar", "When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
             }
             .toggleStyle(.switch)
             .accessibilityHint("When it\u{2019}s off, TouchSnap keeps working. Open it again from Applications to get this window back.")
@@ -281,10 +334,10 @@ struct GeneralPage: View {
         }()
         return HStack(alignment: .center, spacing: 12) {
             Image(systemName: done ? "checkmark.circle.fill" : "\(n).circle")
-                .font(.title2).foregroundStyle(done ? Color.green : Color.orange)
+                .font(.title2).foregroundStyle(done ? Theme.green : Theme.amber)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline).foregroundStyle(done ? Color.secondary : Color.primary)
+                Text(title).fontWeight(.medium).foregroundStyle(done ? Color.secondary : Color.primary)
                 if !done {
                     Text(detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -292,9 +345,56 @@ struct GeneralPage: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Step \(n): \(title). \(done ? "Done." : detail)")
             Spacer()
-            if !done { Button(button) { SetupCheck.open(pane) } }
+            if !done {
+                // Only the first step left is the main button.
+                if setup.issues.first == issue { Button(button) { SetupCheck.open(pane) }.mainButton() }
+                else { Button(button) { SetupCheck.open(pane) } }
+            }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// The top of General: is TouchSnap working? A glass panel over the icon's green.
+struct StatusHero: View {
+    let status: StatusInfo
+    let on: Bool, paused: Bool
+    let toggle: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Image(systemName: paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark" : "hand.tap")
+                .font(.system(size: 26, weight: .medium)).foregroundStyle(Theme.ink)
+                .frame(width: 84, height: 58).creamPad(10).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 7) {
+                    Circle().fill(Color(nsColor: status.color)).frame(width: 9, height: 9).accessibilityHidden(true)
+                    Text(status.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                }
+                Text(status.detail).font(.body).opacity(0.85).fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
+            // Not a glass button: glass can't sit on glass.
+            Button(action: toggle) {
+                Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill")
+                    .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(Theme.cream, in: Capsule()).contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+        .glassPanel(18)
+        .environment(\.colorScheme, .dark)  // light text: the backdrop is green in both modes
+        .padding(EdgeInsets(top: 34, leading: 18, bottom: 18, trailing: 18))
+        .background { TapBackdrop().saturation(on ? 1 : 0.35) }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .padding(.horizontal, -10)  // as wide as the cards below
+        .animation(Theme.motion(reduced: reduceMotion), value: on)
     }
 }
 
@@ -305,20 +405,34 @@ struct StatusRow<Action: View>: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Circle().fill(Color(nsColor: status.color)).frame(width: 12, height: 12).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(status.title).font(.headline)
-                Text(status.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            .accessibilityElement(children: .combine)
+            Circle().fill(Color(nsColor: status.color)).frame(width: 10, height: 10).accessibilityHidden(true)
+            RowText(status.title, status.detail).accessibilityElement(children: .combine)
             Spacer()
             action
         }
     }
 }
 
-/// A feature row: its live demo, explanation and on/off switch.
-struct FeatureRow<Demo: View>: View {
+/// A feature's switch and explanation.
+struct FeatureRow: View {
+    let toggle: Toggle_
+    @AppStorage private var on: Bool
+
+    init(_ toggle: Toggle_) {
+        self.toggle = toggle
+        _on = AppStorage(wrappedValue: true, toggle.key)
+    }
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) })) { RowText(toggle.title, toggle.detail) }
+            .toggleStyle(.switch)
+            .accessibilityLabel(toggle.title)
+            .accessibilityHint(toggle.detail)
+    }
+}
+
+/// A feature with its live demo on top.
+struct FeatureCard<Demo: View>: View {
     let toggle: Toggle_
     @ViewBuilder let demo: Demo
     @AppStorage private var on: Bool
@@ -330,21 +444,13 @@ struct FeatureRow<Demo: View>: View {
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             // The description says what the demo shows, so VoiceOver skips the demo.
             demo.opacity(on ? 1 : 0.4).accessibilityHidden(true)
-            Toggle(isOn: Binding(get: { on }, set: { Prefs.set(toggle, $0) })) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(toggle.title, systemImage: toggle.symbol).font(.headline)
-                    Text(toggle.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            .toggleStyle(.switch)
-            .accessibilityLabel(toggle.title)
-            .accessibilityHint(toggle.detail)
+            FeatureRow(toggle)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.vertical, 4)
-        .accessibilityElement(children: .contain)
     }
 }
 
@@ -362,15 +468,11 @@ struct ChoiceRow: View {
         Picker(selection: Binding(get: { choice.valid(value) }, set: { Prefs.set(choice, $0) })) {
             ForEach(choice.options, id: \.value) { Text($0.label).tag($0.value) }
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Label(choice.title, systemImage: choice.symbol).font(.headline)
-                Text(choice.detail).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
+            RowText(choice.title, choice.detail)
         }
         .pickerStyle(.menu)
         .accessibilityLabel(choice.title)
         .accessibilityHint(choice.detail)
-        .padding(.vertical, 4)
     }
 }
 
@@ -384,18 +486,13 @@ struct TappingPage: View {
                             "Tap twice quickly in the same spot to open a folder; three times to select a line.",
                             "Pressing the trackpad down still clicks as usual."]) {
             Section {
-                FeatureRow(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
-                FeatureRow(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
-                FeatureRow(Prefs.system[1]) {
-                    VStack(spacing: 4) {
-                        Image(systemName: "timer").font(.system(size: 34)).foregroundStyle(Color.accentColor)
-                        Text("0.5 s").font(.title3.bold())
-                        Text("Windows default").font(.caption).foregroundStyle(.secondary)
-                    }
-                    .frame(width: 180)
+                HStack(alignment: .top, spacing: 20) {
+                    FeatureCard(Prefs.gestures[0]) { GestureDemo(kind: .tap) }
+                    FeatureCard(Prefs.gestures[1]) { GestureDemo(kind: .doubleTap) }
                 }
             }
             Section("Customize") {
+                FeatureRow(Prefs.system[1])
                 ChoiceRow(.doubleTap)
                 ChoiceRow(.typing)
             }
@@ -411,8 +508,8 @@ struct DraggingPage: View {
                             "Slide to move the item; lift to drop it.",
                             "Just moving the cursor after a tap is safe: nothing gets dragged."]) {
             Section {
-                FeatureRow(Prefs.gestures[2]) {
-                    VStack(spacing: 8) {
+                FeatureCard(Prefs.gestures[2]) {
+                    HStack(spacing: 20) {
                         GestureDemo(kind: .tapDrag)
                         GestureDemo(kind: .safeMove)
                     }
@@ -434,7 +531,7 @@ struct RightClickGesturePage: View {
                             "The menu opens where the cursor is.",
                             "To change what Finder\u{2019}s menu shows, open Right-Click Menu under Finder."]) {
             Section {
-                FeatureRow(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
+                FeatureCard(Prefs.gestures[3]) { GestureDemo(kind: .rightClick) }
             } footer: {
                 Text("Scrolling, pinching and swiping stay exactly as macOS does them.")
             }
@@ -445,6 +542,7 @@ struct RightClickGesturePage: View {
 struct TryItPage: View {
     @StateObject private var log = Box<[(id: Int, symbol: String, text: String, fromTap: Bool)]>([])
     @StateObject private var counter = Box(0)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var m = AppStatusModel()
 
     var body: some View {
@@ -452,28 +550,41 @@ struct TryItPage: View {
                      summary: "A practice board. Use your trackpad on it and TouchSnap shows what it understood.") {
             if !m.tapsWork { tapsOffSection }
             Section {
-                Text("Tap anywhere \u{2022} double-tap \u{2022} two-finger tap \u{2022} tap-tap-drag the knight \u{2022} tap the knight, wait, then move the cursor: it must stay put.")
-                    .foregroundStyle(.secondary)
-                Playground { symbol, text, fromTap in
-                    counter.value += 1
-                    log.value.insert((counter.value, symbol, text, fromTap), at: 0)
-                    if log.value.count > 6 { log.value.removeLast() }
-                }
-                .frame(height: 240)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .accessibilityLabel("Practice board")
-            }
-            Section("What TouchSnap saw") {
-                if log.value.isEmpty {
-                    Text(emptyText).foregroundStyle(.secondary)
-                }
-                ForEach(log.value, id: \.id) { e in
-                    LabeledContent {
-                        Text(e.fromTap ? "tap" : "physical press").foregroundStyle(e.fromTap ? Color.green : Color.secondary)
-                    } label: {
-                        Label(e.text, systemImage: e.symbol)
+                HStack(alignment: .top, spacing: 16) {
+                    Playground { symbol, text, fromTap in
+                        counter.value += 1
+                        withAnimation(Theme.motion(reduced: reduceMotion)) {
+                            log.value.insert((counter.value, symbol, text, fromTap), at: 0)
+                            if log.value.count > 6 { log.value.removeLast() }
+                        }
                     }
+                    .frame(width: 352, height: 308)  // 8 by 7 squares
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    .accessibilityLabel("Practice board")
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("What TouchSnap saw").font(.headline)
+                        if log.value.isEmpty {
+                            Text(emptyText).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                        ForEach(log.value, id: \.id) { e in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: e.symbol).foregroundStyle(Theme.green).frame(width: 18).accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(e.text).fixedSize(horizontal: false, vertical: true)
+                                    Text(e.fromTap ? "tap" : "physical press").font(.caption)
+                                        .foregroundStyle(e.fromTap ? Theme.green : Color.secondary)
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                            .transition(.opacity)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
+                .padding(.vertical, 4)
+            } footer: {
+                Text("Try a tap, a double-tap, a two-finger tap, and tap-tap-drag on the knight. Then tap the knight, wait, and move the cursor: it must stay put.")
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .onReceive(SetupState.tick) { _ in m.refresh() }
@@ -539,7 +650,7 @@ struct GestureDemo: View {
 
     var body: some View {
         let s = script
-        VStack(spacing: 4) {
+        VStack(spacing: 6) {
             Group {
                 if reduceMotion {
                     Canvas { g, size in draw(s, s.effect.at, g, size) }
@@ -550,7 +661,8 @@ struct GestureDemo: View {
                     }
                 }
             }
-            .frame(width: 180, height: 104)
+            .frame(maxWidth: .infinity).frame(height: 124)
+            .creamPad()
             Text(s.caption).font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -561,11 +673,7 @@ struct GestureDemo: View {
     }
 
     private func draw(_ s: Script, _ t: Double, _ g: GraphicsContext, _ size: CGSize) {
-        let pad = CGRect(origin: .zero, size: size).insetBy(dx: 2, dy: 2)
-        let padPath = Path(roundedRect: pad, cornerRadius: 12)
-        g.fill(padPath, with: .color(.gray.opacity(0.12)))
-        g.stroke(padPath, with: .color(.gray.opacity(0.35)), lineWidth: 1)
-        let y = size.height * 0.64
+        let y = size.height * 0.68
 
         if let home = s.item {
             var x = home
@@ -573,8 +681,8 @@ struct GestureDemo: View {
                 let d = s.touches[i]
                 x = t < d.start ? d.x0 : t < d.end ? d.x0 + (d.x1 - d.x0) * progress(d, t) : d.x1
             }
-            let rect = CGRect(x: size.width * x - 14, y: size.height * 0.2, width: 28, height: 22)
-            g.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(.accentColor.opacity(0.85)))
+            let rect = CGRect(x: size.width * x - 14, y: size.height * 0.3, width: 28, height: 22)
+            g.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(Theme.leaf.opacity(0.85)))
             g.draw(Text("\u{265E}").font(.system(size: 15)).foregroundColor(.white), at: CGPoint(x: rect.midX, y: rect.midY))
         }
 
@@ -584,7 +692,7 @@ struct GestureDemo: View {
                 let x = size.width * (touch.x0 + (touch.x1 - touch.x0) * progress(touch, t))
                 for dx in spread {
                     let r = CGRect(x: x + dx - 10, y: y - 10, width: 20, height: 20)
-                    g.fill(Path(ellipseIn: r), with: .color(.accentColor.opacity(0.9)))
+                    g.fill(Path(ellipseIn: r), with: .color(Theme.leaf.opacity(0.9)))
                     g.stroke(Path(ellipseIn: r), with: .color(.white), lineWidth: 2)
                 }
             } else if t >= touch.end && t < touch.end + 0.45 && touch.end - touch.start < 0.3 {
@@ -593,15 +701,15 @@ struct GestureDemo: View {
                 for dx in spread {
                     let rad = 10 + 22 * p
                     let r = CGRect(x: x + dx - rad, y: y - rad, width: 2 * rad, height: 2 * rad)
-                    g.stroke(Path(ellipseIn: r), with: .color(.accentColor.opacity(1 - p)), lineWidth: 2)
+                    g.stroke(Path(ellipseIn: r), with: .color(Theme.leaf.opacity(1 - p)), lineWidth: 2)
                 }
             }
         }
 
         if t >= s.effect.at && t < s.effect.at + 0.9 {
             let a = 1 - max(0, (t - s.effect.at - 0.6) / 0.3)
-            g.draw(Text(s.effect.text).font(.caption.bold()).foregroundColor(.primary.opacity(a)),
-                   at: CGPoint(x: size.width / 2, y: 14))
+            g.draw(Text(s.effect.text).font(.callout.weight(.semibold)).foregroundColor(Theme.ink.opacity(a)),
+                   at: CGPoint(x: size.width / 2, y: 18))
         }
     }
 }
@@ -632,13 +740,12 @@ final class PlaygroundView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         for col in 0..<Int(bounds.width / square) + 1 {
             for row in 0..<Int(bounds.height / square) + 1 {
-                ((col + row) % 2 == 0 ? NSColor(srgbRed: 0.93, green: 0.85, blue: 0.71, alpha: 1)
-                    : NSColor(srgbRed: 0.71, green: 0.53, blue: 0.39, alpha: 1)).setFill()
+                Theme.rgb((col + row) % 2 == 0 ? 0xEFE5CB : 0x4C8C6B).setFill()
                 NSRect(x: Double(col) * square, y: Double(row) * square, width: square, height: square).fill()
             }
         }
         let text = NSAttributedString(string: "\u{265E}", attributes: [.font: NSFont.systemFont(ofSize: 40),
-                                                                   .foregroundColor: NSColor.black])
+                                                                   .foregroundColor: Theme.rgb(0x0A2318)])
         let size = text.size()
         text.draw(at: CGPoint(x: knight.x - size.width / 2, y: knight.y - size.height / 2))
     }
@@ -719,11 +826,7 @@ struct AboutPage: View {
             Section("Updates") {
                 UpdateRow()
                 Toggle(isOn: $daily) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Check once a day")
-                        Text("Asks GitHub for the newest version. A new one shows in TouchSnap\u{2019}s menu and sidebar; nothing installs by itself.")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    }
+                    RowText("Check once a day", "Asks GitHub for the newest version. A new one shows in TouchSnap\u{2019}s menu and sidebar; nothing installs by itself.")
                 }
                 .toggleStyle(.switch)
             }
