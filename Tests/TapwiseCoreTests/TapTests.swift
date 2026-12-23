@@ -74,7 +74,10 @@ extension Engine_ {
             func onMain(ours: Bool) async -> Bool {
                 await withCheckedContinuation { c in
                     DispatchQueue.global().async {
-                        c.resume(returning: askAbout(.zero, fallback: false, ourWindow: { _ in ours }) { Thread.isMainThread })
+                        // nil: the main thread was busy (a slow CI Mac), which says nothing about where it asks.
+                        var main: Bool?
+                        while main == nil { main = askAbout(.zero, fallback: nil, ourWindow: { _ in ours }) { Thread.isMainThread } }
+                        c.resume(returning: main!)
                     }
                 }
             }
