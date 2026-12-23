@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Self.retireOldCopy()
         Self.finishLoginMove()
         Prefs.load()
+        if features.tapRipple { RippleGPU.prepare() }
         let menu = NSMenu()
         menu.delegate = self
         menu.autoenablesItems = false

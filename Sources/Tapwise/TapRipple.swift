@@ -6,7 +6,7 @@ import TapwiseCore
 /// look at what is under the pointer doesn't see it.
 final class TapRipple {
     static let shared = TapRipple()
-    private static let side = 300.0  // room for two of the largest, side by side
+    private static let side = 340.0  // room for two of the largest, side by side
 
     private lazy var panel: NSPanel = {
         let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Self.side, height: Self.side),
@@ -25,11 +25,12 @@ final class TapRipple {
     /// The color of the ripple being drawn; for Mixed, the next one with each tap.
     private var hue = RippleColor.green
     private var turn = -1
+    private let gpu = RippleGPU()
 
     /// For a choice just made: a moment later, once its menu has closed.
     func preview() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            self.panel.contentView?.layer?.sublayers = nil  // the click's own ripple, in the old look
+            self.clear()  // the click's own ripple, in the old look
             self.playAtPointer()
         }
     }
@@ -45,7 +46,7 @@ final class TapRipple {
         // Not for a drop: it would land in the picture a screenshot tool takes as you let go.
         guard kind != .drag, let root = panel.contentView?.layer, let main = NSScreen.screens.first else { return }
         let origin = NSPoint(x: p.x - Self.side / 2, y: main.frame.height - p.y - Self.side / 2)
-        if hypot(origin.x - panel.frame.minX, origin.y - panel.frame.minY) > 1 { root.sublayers = nil }  // ripples of a tap elsewhere
+        if hypot(origin.x - panel.frame.minX, origin.y - panel.frame.minY) > 1 { clear() }  // ripples of a tap elsewhere
         panel.setFrameOrigin(origin)
         panel.orderFrontRegardless()
         hue = RippleColor(rawValue: Int(features.rippleColor)) ?? .green
@@ -54,41 +55,57 @@ final class TapRipple {
             hue = RippleColor.named[turn]
         }
         let r = features.rippleSize, apart = kind == .rightClick ? r * 0.28 : 0
-        for dx in apart > 0 ? [-apart, apart] : [0] { root.addSublayer(ripple(r, dx)) }
+        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        RippleGPU.prepare()
+        for dx in apart > 0 ? [-apart, apart] : [0] {
+            if !still, RippleGPU.styles.contains(features.rippleStyle), let view = panel.contentView,
+               gpu.add(in: view, at: Self.side / 2 + dx, radius: r, colors: [0xA5F3CB, 0x1F9A68, 0x054A2D].map(floats)) { continue }
+            root.addSublayer(ripple(r, dx, still: still))
+        }
         hide?.cancel()
-        let w = DispatchWorkItem { [panel] in panel.orderOut(nil); root.sublayers = nil }
+        let w = DispatchWorkItem { [weak self] in self?.panel.orderOut(nil); self?.clear() }
         hide = w
         DispatchQueue.main.asyncAfter(deadline: .now() + features.rippleTime, execute: w)
     }
 
-    private func ripple(_ r: Double, _ dx: Double) -> CALayer {
+    private func clear() {
+        gpu.clear()
+        panel.contentView?.layer?.sublayers = nil
+    }
+
+    private func floats(_ green: Int) -> SIMD4<Float> {
+        let c = color(green).components ?? [0, 0, 0, 1]
+        return SIMD4(Float(c[0]), Float(c[1]), Float(c[2]), 1)
+    }
+
+    private func ripple(_ r: Double, _ dx: Double, still: Bool) -> CALayer {
         let all = layer(), time = features.rippleTime
         all.frame.origin.x = dx
         all.opacity = Float(features.rippleStrength)
-        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            let still = ring(r * 0.4)
-            all.addSublayer(still)
-            fade(still, time, hold: 0.2)
+        if still {
+            let one = ring(r * 0.4)
+            all.addSublayer(one)
+            fade(one, time, hold: 0.2)
             return all
         }
         switch features.rippleStyle {
-        case 1:  // a drop: a lens that swells, shines and is gone
+        case 4:  // a drop: a lens that swells, shines and is gone
             let drop = lens(r * 0.8)
             all.addSublayer(drop)
             grow(drop, time)
             fade(drop, time, hold: 0.35)
-        case 2:  // a spark: short strokes flying out of a small ring
+        case 5:  // a spark: short strokes flying out of a small ring
             let small = ring(r * 0.45), rays = sparks(r, time)
             all.addSublayer(small)
             all.addSublayer(rays)
             grow(small, time)
             fade(small, time, hold: 0.1)
             fade(rays, time, hold: 0.3)
-        case 3:  // bubbles: small drops floating up and out
+        case 6:  // bubbles: small drops floating up and out
             let some = bubbles(r, time)
             all.addSublayer(some)
             fade(some, time, hold: 0.45)
-        case 4:  // a glow: no lines, only light
+        case 7:  // a glow: no lines, only light
             let light = glow(r)
             all.addSublayer(light)
             grow(light, time)
@@ -242,6 +259,7 @@ final class TapRipple {
         let a = CAKeyframeAnimation(keyPath: "opacity")
         a.values = [1, 1, 0]
         a.keyTimes = [0, NSNumber(value: hold), 1]
+        a.timingFunctions = [CAMediaTimingFunction(name: .linear), CAMediaTimingFunction(name: .easeInEaseOut)]
         a.duration = time
         start(a, on: l, after)
     }

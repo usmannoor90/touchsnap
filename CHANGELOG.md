@@ -20,7 +20,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - A ring spreads on the Try It board where you tapped.
 - Each gesture has its own ripple in the green glass: a tap spreads out, a double-tap sends two, a two-finger tap makes two that cross, and a drop closes in.
 - The light in the glass follows your day: warm in the morning, bright at noon, amber in the evening, moonlit at night. The website does the same.
-- New Tap Ripple page: show a ripple wherever you tap on the Mac, your way. Pick from eight colors, a new color with every tap or any color of your own; five animations (rings, glass drop, spark, bubbles, glow); and its size, speed, thickness and strength. It is off at first, with a pad to try it.
+- New Tap Ripple page: show a ripple wherever you tap on the Mac, your way. Pick from eight colors, a new color with every tap or any color of your own; eight animations, from water, prism and aurora, drawn by the graphics chip at your screen's full refresh rate, to rings, glass drop, spark, bubbles and glow; and its size, speed, thickness and strength. It is off at first, with a pad to try it.
 
 ### Fixed
 - A tap on some parts of TouchSnap's own window could crash it.

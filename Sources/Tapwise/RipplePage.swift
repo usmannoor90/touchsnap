@@ -14,6 +14,7 @@ struct RipplePage: View {
                 pad
                 FeatureRow(Prefs.ripple)
             }
+            .onAppear { RippleGPU.prepare() }
             Section("Color") {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 5), spacing: 12) {
                     ForEach(RippleColor.named + [.mixed], id: \.self) { swatch($0) }
@@ -22,7 +23,9 @@ struct RipplePage: View {
                 .padding(.vertical, 6)
             }
             Section("Animation") {
-                HStack(spacing: 8) { ForEach(Choice.rippleStyle.options, id: \.value) { animation($0.label, $0.value) } }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                    ForEach(Choice.rippleStyle.options, id: \.value) { animation($0.label, $0.value) }
+                }
                     .padding(.vertical, 4)
                 ForEach([Choice.rippleSize, .rippleTime, .rippleWidth, .rippleStrength], id: \.key) { ChoiceRow($0) }
             }
@@ -56,7 +59,7 @@ struct RipplePage: View {
         .padding(.vertical, 4)
     }
 
-    private static let symbols = ["circle.circle", "drop.fill", "rays", "bubbles.and.sparkles", "sun.max.fill"]
+    private static let symbols = ["water.waves", "rainbow", "wind", "circle.circle", "drop.fill", "rays", "bubbles.and.sparkles", "sun.max.fill"]
 
     private func animation(_ title: String, _ value: Double) -> some View {
         let picked = Choice.rippleStyle.valid(style) == value
