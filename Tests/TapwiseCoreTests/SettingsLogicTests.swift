@@ -1,3 +1,5 @@
+import Foundation
+import Metal
 import Testing
 @testable import TapwiseCore
 
@@ -28,6 +30,15 @@ struct SettingsLogicTests {
         #expect(setupIssues(granted: true, macTapToClickOn: false, macDraggingOn: false).isEmpty)
         #expect(setupIssues(granted: false, macTapToClickOn: true, macDraggingOn: true) == [.accessibility, .macTapToClick, .macDragging])
         #expect(setupIssues(granted: true, macTapToClickOn: false, macDraggingOn: true) == [.macDragging])
+    }
+
+    /// The Mac compiles the ripples' shader only when the app runs, and a mistake in it leaves plain rings without a word.
+    @Test(.enabled(if: MTLCreateSystemDefaultDevice() != nil)) func rippleShaderCompiles() throws {
+        let file = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../Sources/Tapwise/RippleGPU.swift").standardized
+        let parts = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "\"\"\"")
+        try #require(parts.count == 3)
+        let library = try #require(MTLCreateSystemDefaultDevice()).makeLibrary(source: parts[1], options: nil)
+        #expect(Set(library.functionNames) == ["cover", "ripple"])
     }
 
     /// Every ripple color keeps its light, middle and dark shades apart, so it shows on any background.

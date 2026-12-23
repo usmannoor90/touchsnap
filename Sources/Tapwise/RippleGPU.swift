@@ -38,15 +38,17 @@ final class RippleGPU {
         }
     }
 
-    private let layer = CAMetalLayer()
+    private var layer = RippleGPU.emptyLayer()
     private var waves: [Wave] = []
     private var stopTicking: (() -> Void)?
     private var drawing = false
 
-    init() {
-        layer.device = Self.device
-        layer.pixelFormat = .bgra8Unorm
-        layer.isOpaque = false
+    private static func emptyLayer() -> CAMetalLayer {
+        let l = CAMetalLayer()
+        l.device = device
+        l.pixelFormat = .bgra8Unorm
+        l.isOpaque = false
+        return l
     }
 
     /// `after`: seconds until it starts. false: not ready, or no graphics chip to ask.
@@ -73,6 +75,7 @@ final class RippleGPU {
         stopTicking?()
         stopTicking = nil
         layer.removeFromSuperlayer()
+        layer = Self.emptyLayer()  // the old one would show its last picture where the next ripple starts
     }
 
     /// Once per refresh of the screen the ripple is on (120 times a second on a ProMotion display).

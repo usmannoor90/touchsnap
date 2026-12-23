@@ -9,6 +9,9 @@ All notable changes. Each version's section becomes its GitHub release notes
 - A ripple finishes on its own when you tap somewhere else, instead of vanishing.
 - The ripples on the status card, in the menu and on the website slow down and settle the same way.
 
+### Fixed
+- Tapping quickly in different places could flash the last ripple where the new one starts.
+
 ## [2.17.1] - 2026-12-23
 ### Fixed
 - After a password box took over the keyboard, the next Return, Delete or letter typed in another app could act as a Finder shortcut.
