@@ -190,6 +190,7 @@ final class RightClickActions {
                 if !r.moved.isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
                 CutBoard.shared.movedByPasteHere(r.moved.count, moreRunning: self.movesRunning > 0)
                 guard !r.failed.isEmpty else { return }
+                CutBoard.shared.pasteFailed(r.failed.map(\.0))
                 let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
                 Self.alert(r.failed.count == 1 ? "Couldn\u{2019}t move 1 item" : "Couldn\u{2019}t move \(r.failed.count) items",
                            lines.joined(separator: "\n") + (r.failed.count > 5 ? "\n\u{2026}" : ""))
