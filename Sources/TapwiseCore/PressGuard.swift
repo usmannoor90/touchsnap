@@ -54,6 +54,12 @@ public func cutClipboardStep(countAtCut: Int, count: Int, waited: Double, limit:
     return waited >= limit ? .giveUp : .wait
 }
 
+/// A cut is over once something else is on the clipboard (⌘V would move the wrong thing)
+/// or none of its files are where they were.
+public func cutEnded(countAtCut: Int, count: Int, items: [URL], exists: (URL) -> Bool) -> Bool {
+    count != countAtCut || !items.contains(where: exists)
+}
+
 /// Set by the app: something is cut, so ⌘V in Finder moves instead of copying.
 public var cutPending = false
 /// Keycode of C in the current keyboard layout (the app keeps it current).
@@ -154,7 +160,7 @@ final class FinderKeys {
     }
 
     /// In another app's open or save window with its file list focused: which kind, else nil.
-    /// Runs on the poll thread; the same focused list is answered from memory.
+    /// Runs on the poll thread.
     private func pickerPanel() -> String? {
         guard features.finderKeys, let front = NSWorkspace.shared.frontmostApplication,
               front.bundleIdentifier != "com.apple.finder", front.processIdentifier != getpid() else { return nil }
@@ -167,9 +173,20 @@ final class FinderKeys {
         }
         let (err, value) = attr(pickerApp!.el, "AXFocusedUIElement")
         guard err == .success, let value, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        let focused = value as! AXUIElement
-        if let last = lastFocused, CFEqual(last, focused) { return lastPanel }
-        var panel: String?
+        return pickerPanel(focused: value as! AXUIElement, find: findPicker, launcherOpen: FinderKeys.launcherOpen)
+    }
+
+    /// The same focused list is answered from memory, but a launcher can open over it at any time.
+    func pickerPanel(focused: AXUIElement, find: (AXUIElement) -> String?, launcherOpen: () -> Bool) -> String? {
+        if lastFocused.map({ CFEqual($0, focused) }) != true {
+            lastPanel = find(focused)
+            lastFocused = focused
+        }
+        return lastPanel.flatMap { launcherOpen() ? nil : $0 }
+    }
+
+    /// The open or save window a file list is in, else nil.
+    private func findPicker(_ focused: AXUIElement) -> String? {
         if let role = attr(focused, "AXRole").1 as? String, FINDER_FILE_VIEW_ROLES.contains(role) {
             var el = focused
             for _ in 0..<30 {  // up to the window or sheet the list is in
@@ -177,14 +194,11 @@ final class FinderKeys {
                 el = up as! AXUIElement
                 let r = attr(el, "AXRole").1 as? String
                 if r == "AXWindow" || r == "AXSheet" {
-                    panel = (attr(el, "AXIdentifier").1 as? String).flatMap { PICKER_PANEL_IDS.contains($0) ? $0 : nil }
-                    break
+                    return (attr(el, "AXIdentifier").1 as? String).flatMap { PICKER_PANEL_IDS.contains($0) ? $0 : nil }
                 }
             }
         }
-        lastFocused = focused
-        lastPanel = panel
-        return panel.flatMap { FinderKeys.launcherOpen() ? nil : $0 }
+        return nil
     }
 
     /// What Return or Delete becomes in a file picker. Return opens the selected folder
@@ -309,6 +323,7 @@ final class PressGuard {
     var finderKeys: FinderKeys?
     var swallowUp = false
     var timeouts: [Double] = []
+    var turnedOff = false  // macOS turned the tap off: maybe the permission is gone (see TrustWatch)
     var failed = false  // set by the tap thread, handled by the supervisor
     var retryAt = 0.0
     var createFailures = 0
@@ -380,6 +395,7 @@ final class PressGuard {
         switch type {
         case .tapDisabledByTimeout:
             // macOS turned the tap off because we answered too slowly.
+            turnedOff = true
             let now = env.monotonic()
             timeouts = timeouts.filter { now - $0 < TAP_TIMEOUT_WINDOW } + [now]
             if timeouts.count >= TAP_TIMEOUT_LIMIT {
@@ -389,6 +405,7 @@ final class PressGuard {
             }
             return event
         case .tapDisabledByUserInput:
+            turnedOff = true
             env.tapEnable(port, true)
             return event
         case .keyDown, .keyUp:

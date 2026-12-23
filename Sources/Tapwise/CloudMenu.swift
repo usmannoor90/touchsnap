@@ -27,22 +27,35 @@ final class CloudMenu: NSObject, RCMenuHandler {
     /// Its own event tap, so the wait for Finder's answer can never delay typing
     /// or taps. Tries again until the Accessibility permission is there.
     func start() {
+        Engine.shared.trustLost = { [weak self] in DispatchQueue.main.async { self?.stop() } }
+        DistributedNotificationCenter.default().addObserver(forName: .init(RCNames.settingsChanged), object: nil, queue: .main) { [weak self] _ in
+            self?.enabled = RCStore.load().enabled
+        }
+        openTap()
+    }
+
+    /// The permission is gone or macOS turned the tap off: close it, and try again later. Main thread.
+    private func stop() {
+        guard let port else { return }
+        CFMachPortInvalidate(port)
+        self.port = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.openTap() }
+    }
+
+    private func openTap() {
         let mask = [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].reduce(CGEventMask(0)) { $0 | 1 << $1.rawValue }
         let callback: CGEventTapCallBack = { _, type, event, me in
             Unmanaged<CloudMenu>.fromOpaque(me!).takeUnretainedValue().passes(type, event) ? Unmanaged.passUnretained(event) : nil
         }
-        guard AXIsProcessTrusted(),
+        guard SetupCheck.accessibilityGranted,
               let port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
                                            eventsOfInterest: mask, callback: callback, userInfo: Unmanaged.passUnretained(self).toOpaque())
         else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.start() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.openTap() }
             return
         }
         self.port = port
         enabled = RCStore.load().enabled
-        DistributedNotificationCenter.default().addObserver(forName: .init(RCNames.settingsChanged), object: nil, queue: .main) { [weak self] _ in
-            self?.enabled = RCStore.load().enabled
-        }
         let t = Thread {
             CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes)
             CFRunLoopRun()
@@ -55,7 +68,9 @@ final class CloudMenu: NSObject, RCMenuHandler {
     private func passes(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             swallowing = false
-            if let port { CGEvent.tapEnable(tap: port, enable: true) }
+            // Not switched back on here: without the permission that could block right-clicks everywhere.
+            Engine.shared.recheckTrust()
+            DispatchQueue.main.async { self.stop() }
             return true
         }
         if event.getIntegerValueField(.eventSourceUserData) == HANDED_BACK { return true }

@@ -1,5 +1,6 @@
 import Carbon.HIToolbox
 import CoreGraphics
+import Foundation
 import Testing
 @testable import TapwiseCore
 
@@ -9,6 +10,14 @@ struct CutKeysTests {
     private func r(_ letter: String, _ key: Int64, _ flags: CGEventFlags = .maskCommand,
                    fileView: Bool = true, pending: Bool = false, copyKey: Int64 = 8) -> CutRemap? {
         FinderKeys.cutPaste(letter: letter, keycode: key, flags: flags, fileView: fileView, cutPending: pending, copyKey: copyKey)
+    }
+
+    @Test func aCutEndsWhenTheClipboardOrFilesChange() {
+        let a = URL(fileURLWithPath: "/a"), b = URL(fileURLWithPath: "/b")
+        #expect(!cutEnded(countAtCut: 5, count: 5, items: [a, b], exists: { _ in true }))
+        #expect(cutEnded(countAtCut: 5, count: 6, items: [a, b], exists: { _ in true }), "something else was copied: ⌘V must not move")
+        #expect(!cutEnded(countAtCut: 5, count: 5, items: [a, b], exists: { $0 == b }), "one is still there")
+        #expect(cutEnded(countAtCut: 5, count: 5, items: [a, b], exists: { _ in false }), "all moved or deleted")
     }
 
     @Test func commandXCopiesAndStartsACut() {

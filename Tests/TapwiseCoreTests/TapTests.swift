@@ -1,6 +1,7 @@
 // Event-tap tests: Finder key remapping, the
 // slow-tap cutoff, stuck-drag protection, dead-handle and dropped-click checks.
 // Events are created but never posted.
+import ApplicationServices
 import CoreGraphics
 import Foundation
 import Testing
@@ -47,6 +48,51 @@ extension Engine_ {
             #expect(code(ev) == KEY_DELETE && !hasCmd(ev), "no plain [ on this keyboard: Delete left alone")
             ev = fk.handle(.keyDown, key(0))
             #expect(code(ev) == 0 && !hasCmd(ev), "letters untouched")
+        }
+
+        // Spotlight over an upload window: the file list keeps its focus there, so the
+        // remembered answer must still check for a launcher, or Delete can't erase in Spotlight.
+        @Test func launcherOverAFilePicker() {
+            let fk = FinderKeys(), list = AXUIElementCreateApplication(1), other = AXUIElementCreateApplication(2)
+            var asked = 0, launcher = false
+            func now(_ el: AXUIElement) -> String? {
+                fk.pickerPanel(focused: el, find: { _ in asked += 1; return "open-panel" }, launcherOpen: { launcher })
+            }
+            #expect(now(list) == "open-panel")
+            launcher = true
+            #expect(now(list) == nil, "launcher opened over the same list")
+            launcher = false
+            #expect(now(list) == "open-panel" && asked == 1, "closed again, still from memory")
+            launcher = true
+            #expect(now(other) == nil)
+            launcher = false
+            #expect(now(other) == "open-panel" && asked == 2)
+        }
+
+        @Test func permissionTakenAway() {
+            var w = TrustWatch(), asked = 0
+            func trusted(_ says: Bool, fresh: Bool?) -> Bool { w.trusted(says, fresh: { asked += 1; return fresh }) }
+            #expect(trusted(true, fresh: true) && asked == 0, "no process started without a reason")
+            #expect(!trusted(false, fresh: true), "switched off")
+            #expect(trusted(true, fresh: true), "switched on again")
+            // Removed from the list: AXIsProcessTrusted still says yes.
+            w.recheck()
+            #expect(trusted(true, fresh: true), "the news can come before the change")
+            #expect(!trusted(true, fresh: false))
+            #expect(!trusted(true, fresh: true), "stays lost; the engine restarts the app when it's back")
+            w = TrustWatch()
+            w.recheck()
+            asked = 0
+            for _ in 0..<5 { #expect(trusted(true, fresh: nil), "can't tell: keep going") }
+            #expect(asked == 3, "asks three times, not for ever")
+        }
+
+        @Test func aTapMacOSTurnedOffChecksThePermission() {
+            for type in [CGEventType.tapDisabledByTimeout, .tapDisabledByUserInput] {
+                let g = PressGuard()
+                _ = g.handle(type, key(0))
+                #expect(g.turnedOff)
+            }
         }
 
         // Upload and save windows in other apps: Delete goes back in both; Return opens

@@ -75,9 +75,18 @@ final class CutBoard: ObservableObject {
         }
     }
 
+    /// Right-click Paste Here started: to another drive it copies, which can take minutes.
+    func movingByPasteHere(_ count: Int) { pill.moving(count) }
+
     /// Right-click Paste Here finished. TouchSnap moved the files, so Finder's ⌘Z can't undo it.
     /// Not when something else was cut meanwhile: the pill is showing that.
-    func movedByPasteHere(_ count: Int) { if count > 0, items.isEmpty { pill.moved(count, byFinder: false) } }
+    /// Nor while another move runs: the pill keeps saying so.
+    func movedByPasteHere(_ count: Int, moreRunning: Bool) {
+        guard !moreRunning else { return }
+        pill.moveEnded()
+        guard items.isEmpty else { return }
+        if count > 0 { pill.moved(count, byFinder: false) } else { pill.hide() }
+    }
 
     /// The × on one file in the pill: the rest stay cut, and on the clipboard.
     func remove(_ url: URL) { cut(items.filter { $0 != url }) }
@@ -137,8 +146,8 @@ final class CutBoard: ObservableObject {
             watch = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
                 guard let self else { return }
                 self.pill.updateHint()
-                if NSPasteboard.general.changeCount != self.clipboardCount
-                    || !self.items.contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+                if cutEnded(countAtCut: self.clipboardCount, count: NSPasteboard.general.changeCount,
+                            items: self.items, exists: { FileManager.default.fileExists(atPath: $0.path) }) {
                     self.clear()
                 }
             }
@@ -148,7 +157,7 @@ final class CutBoard: ObservableObject {
     /// Tells the Finder extension, for its badges and "Paste N Items Here". Every app
     /// hears the broadcast, so it carries the count; the paths go in a file only we
     /// and the extension can read.
-    private func post() {
+    func post() {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(RCNames.cutPath)
         try? Data(rcCutMessage(items).utf8).write(to: url, options: .atomic)
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
@@ -197,8 +206,9 @@ final class CutPill {
     func show(_ urls: [URL]) {
         hideLater?.cancel()
         // A new cut opens at the size chosen in settings; changes to this cut keep the user's size.
-        if !model.open || model.moved != nil { model.small = !features.cutPillFull }
+        if !model.open || model.moved != nil || model.moving != nil { model.small = !features.cutPillFull }
         model.moved = nil
+        model.moving = nil
         model.urls = urls
         updateHint()
         if urls.count <= PillModel.shown { model.expanded = false }
@@ -221,11 +231,26 @@ final class CutPill {
         if model.keysOn != on { model.keysOn = on }
     }
 
+    /// The Paste Here move still running. A newer cut may cover it; hide() brings it back.
+    private var running: Int?
+
+    /// Paste Here is moving files: stays until moveEnded().
+    func moving(_ count: Int) {
+        running = count
+        guard features.cutPill else { return }
+        hideLater?.cancel()
+        model.moved = nil
+        model.moving = count
+        update()
+    }
+
+    func moveEnded() { running = nil }
+
     /// The paste finished: a green check, then the pill tucks away.
     func moved(_ count: Int, byFinder: Bool) {
         guard features.cutPill else { return hide() }
         model.canUndo = byFinder
-        present(true) { self.model.moved = count }
+        present(true) { self.model.moving = nil; self.model.moved = count }
         let w = DispatchWorkItem { [weak self] in self?.hide() }
         hideLater = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w)
@@ -233,12 +258,15 @@ final class CutPill {
 
     func hide() {
         hideLater?.cancel()
+        let still = features.cutPill ? running : nil
         present(false) {
             self.model.urls = []
             self.model.moved = nil
+            self.model.moving = nil
             self.model.expanded = false
         }
         model.previews = [:]
+        if let still { moving(still) }
     }
 
     private func update() {
@@ -247,7 +275,7 @@ final class CutPill {
         let front = NSWorkspace.shared.frontmostApplication
         let away = front?.bundleIdentifier != "com.apple.finder"
         let hidden = away && front.map { appIsFullScreen($0.processIdentifier) } == true
-        present(model.moved != nil || (!model.urls.isEmpty && !hidden)) { self.model.away = away }
+        present(model.moved != nil || ((model.moving != nil || !model.urls.isEmpty) && !hidden)) { self.model.away = away }
     }
 
     /// Grows out of the notch on a spring, and shrinks back into it, like the
@@ -310,6 +338,7 @@ final class PillModel: ObservableObject {
     @Published var urls: [URL] = []
     @Published var previews: [URL: NSImage] = [:]
     @Published var moved: Int?
+    @Published var moving: Int?  // Paste Here is still working on these
     @Published var canUndo = false  // Finder moved them, so its ⌘Z puts them back
     @Published var keysOn = true
     @Published var expanded = false  // "+N" clicked: every cut file in a list
@@ -321,13 +350,13 @@ final class PillModel: ObservableObject {
 
     /// The shape's size when open, for what it shows now.
     var openSize: CGSize {
-        if moved != nil { return CGSize(width: 460, height: notch + 60) }
+        if moved != nil || moving != nil { return CGSize(width: 460, height: notch + 60) }
         if isSmall { return CGSize(width: 280, height: notch + 42) }
         return CGSize(width: 460, height: notch + (expanded ? 330 : 118))
     }
     @Published var notchWidth: CGFloat = 190
     var size: CGSize { open ? openSize : CGSize(width: notch > 0 ? notchWidth : 160, height: notch) }
-    var radius: CGFloat { !open ? min(10, notch / 2) : isSmall && moved == nil ? 18 : 24 }
+    var radius: CGFloat { !open ? min(10, notch / 2) : isSmall && moved == nil && moving == nil ? 18 : 24 }
 }
 
 struct CutPillView: View {
@@ -360,6 +389,14 @@ struct CutPillView: View {
                     if model.canUndo {
                         Text("\u{2318}Z in Finder to undo").font(.system(size: 11)).foregroundStyle(.white.opacity(0.6))
                     }
+                }
+                .transition(.blurFade)
+            } else if let n = model.moving {
+                HStack(spacing: 10) {
+                    Image(systemName: "arrow.right.circle.fill").font(.system(size: 20, weight: .bold))
+                        .foregroundStyle(.white, .orange).accessibilityHidden(true)
+                    Text(n == 1 ? "Moving 1 item\u{2026}" : "Moving \(n) items\u{2026}").font(.system(size: 13, weight: .semibold))
+                    Spacer()
                 }
                 .transition(.blurFade)
             } else if model.isSmall {

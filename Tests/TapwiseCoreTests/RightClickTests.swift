@@ -4,6 +4,13 @@ import Foundation
 import Testing
 @testable import TapwiseCore
 
+/// Stands in for the app's own menu.
+private final class Handler: NSObject, RCMenuHandler {
+    func newFile(_ s: AnyObject?) {}; func newFolder(_ s: AnyObject?) {}; func copyPath(_ s: AnyObject?) {}
+    func copyName(_ s: AnyObject?) {}; func cut(_ s: AnyObject?) {}; func paste(_ s: AnyObject?) {}
+    func hiddenFiles(_ s: AnyObject?) {}; func openIn(_ s: AnyObject?) {}; func chooseApp(_ s: AnyObject?) {}
+}
+
 @Suite struct RightClickTests {
     private func ids(_ s: RCSettings, _ place: RCPlace, _ ext: [String] = []) -> [String] {
         s.items(at: place, extensions: ext).map(\.id)
@@ -479,11 +486,6 @@ import Testing
     }
 
     @MainActor @Test func menuItemsCallTheirTarget() {
-        final class Handler: NSObject, RCMenuHandler {
-            func newFile(_ s: AnyObject?) {}; func newFolder(_ s: AnyObject?) {}; func copyPath(_ s: AnyObject?) {}
-            func copyName(_ s: AnyObject?) {}; func cut(_ s: AnyObject?) {}; func paste(_ s: AnyObject?) {}
-            func hiddenFiles(_ s: AnyObject?) {}; func openIn(_ s: AnyObject?) {}; func chooseApp(_ s: AnyObject?) {}
-        }
         var s = RCSettings.default
         s.enabled = true
         s.addCustomType("yml")
@@ -496,6 +498,35 @@ import Testing
         let yml = items.first { $0.title == "YML File (.yml)" }
         #expect(yml.flatMap { rcNewFileOption(tag: $0.tag, s) } == "ext:yml")
         #expect(rcNewFileOption(tag: 999, s) == nil)
+    }
+
+    @MainActor @Test func leavesOutWhatCantBeSentForTooManyItems() {
+        var s = RCSettings.default
+        s.enabled = true
+        s.addApp(name: "Preview", path: "/System/Applications/Preview.app")
+        func titles(_ n: Int, _ h: Handler?) -> [String] {
+            let files = Array(repeating: URL(fileURLWithPath: "/a/b.txt"), count: n)
+            return rcBuildMenu(s, selected: files, cutCount: 0, showingHidden: false, openCheck: RCOpenCheck(), target: h)?.items.map(\.title) ?? []
+        }
+        #expect(titles(RCRequest.maxItems, nil).contains("Cut") && titles(RCRequest.maxItems, nil).contains("Open in"))
+        #expect(titles(RCRequest.maxItems + 1, nil) == ["Copy Path", "Copy Name"])
+        #expect(titles(RCRequest.maxItems + 1, Handler()).contains("Cut"), "the app's own menu sends nothing")
+    }
+
+    @Test func savingKeepsAFileItCantRead() throws {
+        let d = try tempDir(), url = d.appendingPathComponent("new/right-click.json")
+        let aside = d.appendingPathComponent("new/right-click-unreadable.json")
+        var s = RCSettings.default
+        s.addApp(name: "A", path: "/A.app")
+        try rcSaveSettings(s, to: url)
+        try rcSaveSettings(s, to: url)
+        #expect(try JSONDecoder().decode(RCSettings.self, from: Data(contentsOf: url)) == s)
+        #expect(!FileManager.default.fileExists(atPath: aside.path), "a good file is just replaced")
+        try Data("{ my apps".utf8).write(to: url)
+        try rcSaveSettings(s, to: url)
+        #expect(try String(contentsOf: aside, encoding: .utf8) == "{ my apps")
+        #expect(try JSONDecoder().decode(RCSettings.self, from: Data(contentsOf: url)) == s)
+        #expect(throws: (any Error).self) { try rcSaveSettings(s, to: url.appendingPathComponent("x.json")) }
     }
 
     @Test func requestThroughSymlinkIntoLibraryIsRefused() throws {

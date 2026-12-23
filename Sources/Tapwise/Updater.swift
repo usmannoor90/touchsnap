@@ -16,17 +16,55 @@ final class Updater: ObservableObject {
 
     private var current: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev" }
 
-    func check() {
-        state = .checking
+    static let dailyKey = "checkUpdatesDaily"
+    private static let lastCheckKey = "lastUpdateCheck"
+
+    /// Looks for an update at launch and then once a day, unless switched off.
+    func startDailyCheck() {
+        checkIfDue()
+        // Hourly, so a Mac that was asleep or offline catches up.
+        Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.checkIfDue() }
+    }
+
+    private func checkIfDue() {
+        let d = UserDefaults.standard
+        guard !busy, updateCheckDue(daily: d.bool(forKey: Self.dailyKey), last: d.object(forKey: Self.lastCheckKey) as? Date) else { return }
+        check(quietly: true)
+    }
+
+    private var busy: Bool {
+        switch state {
+        case .checking, .downloading, .installing: return true
+        case .idle, .upToDate, .available, .failed: return false
+        }
+    }
+
+    /// Quietly: only a found update shows; anything else leaves the page as it was.
+    func check(quietly: Bool = false) {
+        if !quietly { state = .checking; failedPage = nil }
         var req = URLRequest(url: URL(string: "https://api.github.com/repos/usmannoor90/touchsnap/releases/latest")!)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         URLSession.shared.dataTask(with: req) { data, response, error in
             let ok = (response as? HTTPURLResponse)?.statusCode == 200
             DispatchQueue.main.async {
-                guard let data, ok, error == nil else {
-                    self.state = .failed("Couldn\u{2019}t reach GitHub. Check your connection and try again."); return
+                let result: State
+                if let data, ok, error == nil {
+                    do {
+                        result = try updateOffer(fromRelease: data, current: self.current).map(State.available) ?? .upToDate
+                        UserDefaults.standard.set(Date(), forKey: Self.lastCheckKey)  // not after a failure: try again next hour
+                    } catch UpdateProblem.nothingToInstall {
+                        result = .failed("A newer TouchSnap is out, but its download isn\u{2019}t ready yet. Try again in a few minutes.")
+                    } catch {
+                        result = .failed("Couldn\u{2019}t read GitHub\u{2019}s answer. Try again later.")
+                    }
+                } else {
+                    result = .failed("Couldn\u{2019}t reach GitHub. Check your connection and try again.")
                 }
-                self.state = updateOffer(fromRelease: data, current: self.current).map(State.available) ?? .upToDate
+                if quietly {
+                    // The user may have started a check or an install meanwhile.
+                    guard case .available = result, !self.busy else { return }
+                }
+                self.state = result
             }
         }.resume()
     }
