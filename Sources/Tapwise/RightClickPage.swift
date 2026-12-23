@@ -128,6 +128,9 @@ struct RightClickPage: View {
             }
             .disabled(!settings.value.enabled)
 
+            MenuIconSection(look: Binding(get: { settings.value.icons }, set: { v in update { $0.icons = v } }))
+                .disabled(!settings.value.enabled)
+
             Section {
                 HStack {
                     Button("Reset to defaults") { reset() }
@@ -214,7 +217,7 @@ struct RightClickPage: View {
                 menuRow(item, title: item.title, group: m.main.map(\.id), indent: false)
             }
             HStack(spacing: 8) {
-                Image(nsImage: rcTile(RCAction.openIn.symbol)).frame(width: 18)
+                if let i = settings.value.icons.icon(RCAction.openIn.symbol, for: .openIn) { Image(nsImage: i).frame(width: 18) }
                 Text("Open in")
                 Spacer()
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(Theme.quiet)
@@ -258,7 +261,7 @@ struct RightClickPage: View {
         return HStack(spacing: 8) {
             Button { withAnimation(motion) { selected.value = isSel ? nil : item.id } } label: {
                 HStack(spacing: 8) {
-                    icon(item).frame(width: 18, height: 18)
+                    icon(item)
                     Text(title).lineLimit(1)
                     if item == .action(.newFile) {
                         Image(systemName: "chevron.right").font(.caption).accessibilityHidden(true)
@@ -296,8 +299,8 @@ struct RightClickPage: View {
 
     @ViewBuilder private func icon(_ item: RCItem) -> some View {
         switch item {
-        case .action(let a): Image(nsImage: rcTile(a.symbol)).resizable()
-        case .app(let app): Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable()
+        case .action(let a): if let i = settings.value.icons.icon(a.symbol, for: a) { Image(nsImage: i).resizable().frame(width: 18, height: 18) }
+        case .app(let app): if settings.value.icons.style != .none { Image(nsImage: NSWorkspace.shared.icon(forFile: app.path)).resizable().frame(width: 18, height: 18) }
         }
     }
 
@@ -391,7 +394,7 @@ struct RightClickPage: View {
         if let id = selected.value, let item = settings.value.item(id), let rule = settings.value.rule(id) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    icon(item).frame(width: 18, height: 18)
+                    icon(item)
                     Text(item.title).fontWeight(.semibold)
                 }
                 if case .action(let a) = item, let h = Self.help[a] {

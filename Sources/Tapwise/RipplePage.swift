@@ -82,30 +82,11 @@ struct RipplePage: View {
     private func isPicked(_ c: RippleColor) -> Bool { Choice.rippleColor.valid(color) == Double(c.rawValue) }
 
     private func swatch(_ c: RippleColor) -> some View {
-        Button { pick(c) } label: { dot(c, fill(c)) }
-            .buttonStyle(PressStyle())
-            .accessibilityLabel(c == .mixed ? "Mixed, a new color with every tap" : c.title)
-            .accessibilityAddTraits(isPicked(c) ? .isSelected : [])
-            .help(c == .mixed ? "A new color with every tap" : c.title)
+        Swatch(title: c.title, fill: fill(c), picked: isPicked(c), help: c == .mixed ? "A new color with every tap" : c.title) { pick(c) }
     }
 
-    /// macOS's own color picker, in the same shape as the rest.
     private var ownSwatch: some View {
-        VStack(spacing: 6) {
-            ColorPicker("My color", selection: Binding(get: { Color(nsColor: Theme.rgb(own)) }, set: { new in
-                guard let c = NSColor(new).usingColorSpace(.sRGB) else { return }
-                let byte = { (x: CGFloat) in Int((min(max(x, 0), 1) * 255).rounded()) }
-                own = byte(c.redComponent) << 16 | byte(c.greenComponent) << 8 | byte(c.blueComponent)
-                pick(.own)
-            }), supportsOpacity: false)
-            .labelsHidden()
-            .padding(4)
-            .overlay { Capsule().strokeBorder(Theme.green, lineWidth: 2).opacity(isPicked(.own) ? 1 : 0) }
-            .frame(height: 42)
-            Button { pick(.own) } label: { name(.own) }.buttonStyle(.plain)
-                .accessibilityLabel("Use my color")
-                .accessibilityAddTraits(isPicked(.own) ? .isSelected : [])
-        }
+        OwnSwatch(hex: Binding(get: { own }, set: { own = $0; pick(.own) }), picked: isPicked(.own)) { pick(.own) }
     }
 
     private func fill(_ c: RippleColor) -> AnyShapeStyle {
@@ -113,20 +94,73 @@ struct RipplePage: View {
         if c == .mixed { return AnyShapeStyle(AngularGradient(colors: (RippleColor.named.prefix(7) + [.green]).map { shade($0, 0x1F9A68) }, center: .center)) }
         return AnyShapeStyle(LinearGradient(colors: [shade(c, 0x4FD39A), shade(c, 0x0B7148)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
+}
 
-    private func dot(_ c: RippleColor, _ fill: AnyShapeStyle) -> some View {
-        VStack(spacing: 6) {
-            Circle().fill(fill).frame(width: 34, height: 34)
-                .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
-                .overlay { if isPicked(c) { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(.white).shadow(radius: 1) } }
-                .padding(4)
-                .overlay { Circle().strokeBorder(Theme.green, lineWidth: 2).opacity(isPicked(c) ? 1 : 0) }
-            name(c)
+/// One color to pick: a dot with its name.
+struct Swatch: View {
+    let title: String
+    let fill: AnyShapeStyle
+    let picked: Bool
+    var help: String?
+    let pick: () -> Void
+
+    var body: some View {
+        Button(action: pick) {
+            VStack(spacing: 6) {
+                Circle().fill(fill).frame(width: 34, height: 34)
+                    .overlay { Circle().strokeBorder(.white.opacity(0.35)) }
+                    .overlay { if picked { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(.white).shadow(radius: 1) } }
+                    .padding(4)
+                    .overlay { Circle().strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
+                SwatchName(title: title, picked: picked)
+            }
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
+        .buttonStyle(PressStyle())
+        .accessibilityLabel(help.map { $0 == title ? title : "\(title), \($0)" } ?? title)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .help(help ?? title)
     }
+}
 
-    private func name(_ c: RippleColor) -> some View {
-        Text(c.title).font(.callout.weight(isPicked(c) ? .semibold : .regular)).foregroundStyle(isPicked(c) ? Color.primary : Theme.quiet)
+/// macOS's own color picker, in the same shape as the rest.
+struct OwnSwatch: View {
+    let hex: Binding<Int>
+    let picked: Bool
+    let use: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HexPicker(title: "My color", hex: hex)
+                .padding(4)
+                .overlay { Capsule().strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
+                .frame(height: 42)
+            Button(action: use) { SwatchName(title: "My color", picked: picked) }.buttonStyle(.plain)
+                .accessibilityLabel("Use my color")
+                .accessibilityAddTraits(picked ? .isSelected : [])
+        }
+    }
+}
+
+/// macOS's color picker for a 0xRRGGBB color.
+struct HexPicker: View {
+    let title: String
+    let hex: Binding<Int>
+
+    var body: some View {
+        ColorPicker(title, selection: Binding(get: { Color(nsColor: Theme.rgb(hex.wrappedValue)) }, set: { new in
+            guard let c = NSColor(new).usingColorSpace(.sRGB) else { return }
+            let byte = { (x: CGFloat) in Int((min(max(x, 0), 1) * 255).rounded()) }
+            hex.wrappedValue = byte(c.redComponent) << 16 | byte(c.greenComponent) << 8 | byte(c.blueComponent)
+        }), supportsOpacity: false)
+        .labelsHidden()
+    }
+}
+
+private struct SwatchName: View {
+    let title: String
+    let picked: Bool
+    var body: some View {
+        Text(title).font(.callout.weight(picked ? .semibold : .regular)).foregroundStyle(picked ? Color.primary : Theme.quiet)
     }
 }
