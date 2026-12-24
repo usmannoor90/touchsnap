@@ -90,7 +90,10 @@ enum Prefs {
     static func set(_ t: Toggle_, _ on: Bool) {
         UserDefaults.standard.set(on, forKey: t.key)
         features[keyPath: t.path] = on
-        if t.path == \Features.finderKeys || t.path == \Features.finderCut { Engine.shared.restartPressGuard() }
+        if t.path == \Features.finderKeys || t.path == \Features.finderCut {
+            load()  // both as saved: the engine may have paused them (PressGuard.recover)
+            Engine.shared.restartPressGuard()
+        }
         if t.path == \Features.finderCut && !on { CutBoard.shared.clear() }
         if t.path == \Features.raiseDoubleClick && on { Engine.shared.raiseDoubleClickNow() }
     }
