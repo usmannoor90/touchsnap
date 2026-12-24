@@ -3,9 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.18.2] - 2026-12-24
+### Fixed
+- If macOS paused the Finder keys, turning one of their two switches off and on brings both back. The other one stayed off while its switch said On.
+
 ### Changed
 - Website and README: the Try It clip and animation show the new ripples from 2.18.
+- Right-Click Menu: the Reset to Defaults question says your whole icon look goes back, not only its colors.
 
 ## [2.18.1] - 2026-12-23
 ### Changed
