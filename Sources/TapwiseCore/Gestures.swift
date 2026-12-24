@@ -418,7 +418,12 @@ final class Gestures {
             if n > 1 { multiFrames += 1 }
             // A brief phantom second contact counts as one finger.
             let effective = (n == 1 || multiFrames >= MULTI_MIN_FRAMES) ? n : 1
-            if !touching { touchBegan(effective, now) } else { touchMoved(effective, now) }
+            if !touching {
+                touchBegan(effective, now)
+                // Already down (state 4) when data comes back: a finger that was resting, not a tap. 65 measured touches all began in 1-3.
+                if wentSilent && fingers[0].state >= 4 { touchStartTime = 0 }
+                wentSilent = false
+            } else { touchMoved(effective, now) }
             // A real press is handled entirely by macOS; we must not add a
             // second click (that would toggle checkboxes twice, etc.).
             // Our own held or dragging press also reads as the button being down.

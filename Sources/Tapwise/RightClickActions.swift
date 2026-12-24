@@ -108,7 +108,7 @@ final class RightClickActions {
     private func toggleHiddenFiles() {
         let before = Self.finderShowsHidden()
         let src = CGEventSource(stateID: .hidSystemState)
-        let key = currentKeycode(of: ".") ?? 47  // 47: its place on a US keyboard
+        let key = currentKeycode(of: ".") ?? KEY_SHIFTED_PERIOD
         for down in [true, false] {
             let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(key), keyDown: down)
             e?.flags = [.maskCommand, .maskShift]

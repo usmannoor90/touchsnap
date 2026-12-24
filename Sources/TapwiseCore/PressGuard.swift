@@ -11,6 +11,8 @@ let KEY_DELETE: Int64 = 51  // the Mac "delete" key = Backspace
 let KEY_DOWN_ARROW: Int64 = 125
 let KEY_LEFT_BRACKET: Int64 = 33
 let KEY_X: Int64 = 7, KEY_C: Int64 = 8, KEY_V: Int64 = 9  // ANSI positions
+/// "." where it needs Shift (French, Belgian).
+public let KEY_SHIFTED_PERIOD: Int64 = 43
 // AXDesktop: the Desktop, an AXGroup told apart by its subrole.
 let FINDER_FILE_VIEW_ROLES: Set<String> = ["AXList", "AXOutline", "AXBrowser", "AXTable", "AXDesktop"]
 // Every key press and click passes through our event tap before any app sees

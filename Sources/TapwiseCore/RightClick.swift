@@ -747,5 +747,5 @@ public let RC_MENU_CLAIM_WINDOW = 0.5  // seconds; far below the time between tw
 public func rcClaimMenu(last: String?, now: Double, pid: Int32) -> Bool {
     guard let parts = last?.split(separator: " "), parts.count == 2,
           let t = Double(parts[0]), let p = Int32(parts[1]) else { return true }
-    return p == pid || now - t > RC_MENU_CLAIM_WINDOW
+    return p == pid || abs(now - t) > RC_MENU_CLAIM_WINDOW  // abs: the clock may have been set back
 }
