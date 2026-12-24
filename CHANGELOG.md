@@ -3,6 +3,14 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.18.3] - 2026-12-24
+### Fixed
+- General and About & Help open from the sidebar again while they show a badge.
+- Right-Click Menu: Show Hidden Files works on French, Belgian and other keyboards where “.” needs Shift.
+- Lifting a resting finger no longer clicks when the trackpad had gone quiet under it.
+- With an external mouse, TouchSnap no longer reconnects to the trackpad every half minute.
+- The Finder menu no longer goes missing for a while after the Mac’s clock is set back.
+
 ## [2.18.2] - 2026-12-24
 ### Fixed
 - If macOS paused the Finder keys, turning one of their two switches off and on brings both back. The other one stayed off while its switch said On.

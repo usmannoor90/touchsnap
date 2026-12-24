@@ -309,6 +309,35 @@ extension Engine_ {
             stateLock.lock(); gestures = [:]; stateLock.unlock()
         }
 
+        /// Measured: the trackpad can stop sending data under a resting finger and start again as it lifts.
+        @Test func restingFingerIsNoTapAfterSilence() {
+            let f = Fake()
+            var g = f.install()
+            func down(_ state: Int32) {
+                var finger = MTFinger(); finger.state = state; finger.size = 0.8; finger.density = 1.25
+                for _ in 0..<3 { f.feed(g, [finger]); f.gap(0.01) }
+                f.feed(g, [])
+            }
+            for (state, clicks) in [(Int32(4), [String]()), (3, TAP)] {
+                f.raw(g, [ONE])
+                stateLock.lock(); gestures = [UnsafeMutableRawPointer(bitPattern: 1)!: g]; stateLock.unlock()
+                let real = env.monotonic
+                env.monotonic = { real() + 2 }
+                endStaleTouches()
+                env.monotonic = real
+                g = Gestures()  // reattached
+                f.ev.removeAll()
+                down(state)
+                #expect(f.ev == clicks, "finger seen first in state \(state)")
+                f.gap(1); f.ev.removeAll()
+                down(4)
+                #expect(f.ev == TAP, "later taps click")
+                f.gap(1)
+            }
+            reattachRequested = false
+            stateLock.lock(); gestures = [:]; stateLock.unlock()
+        }
+
         @Test func deadHandleDetection() {
             let mono = env.monotonic()
             reattachRequested = false

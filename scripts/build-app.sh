@@ -25,6 +25,11 @@ version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' App/In
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $version" -c "Set :CFBundleVersion $version" "$APPEX/Contents/Info.plist"
 plutil -lint "$APPEX/Contents/Info.plist" >/dev/null
 
+# Built with only the Command Line Tools, both programs say macOS 13 SDK, and macOS may then give the app its old look.
+for b in "$APP/Contents/MacOS/TouchSnap" "$APPEX/Contents/MacOS/TapwiseFinder"; do
+    xcrun vtool -set-build-version macos 13.0 "$(xcrun --show-sdk-version)" -replace -output "$b" "$b" 2>/dev/null
+done
+
 # Signing. With TAPWISE_P12 (+ TAPWISE_P12_PASSWORD) every build is signed with
 # the same certificate, so macOS keeps the Accessibility permission across
 # updates. Without it the build is ad-hoc signed: macOS then ties the permission

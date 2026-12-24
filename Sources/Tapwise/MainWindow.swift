@@ -47,7 +47,7 @@ final class SetupState: ObservableObject {
 }
 
 struct RootView: View {
-    @StateObject private var nav: Box<SettingsPage?>
+    @StateObject private var nav: Box<SettingsPage>
     @StateObject private var setup = SetupState()
     @ObservedObject private var updater = Updater.shared
     /// nil: the page viewed last.
@@ -57,14 +57,16 @@ struct RootView: View {
     }
 
     var body: some View {
-        let page = nav.value ?? .tapping
+        let page = nav.value
         NavigationSplitView {
-            List(selection: $nav.value) {
+            // A moment later: the list sets this while SwiftUI is still drawing, which macOS warns about. nil: ⌘-click deselects.
+            List(selection: Binding<SettingsPage?>(get: { nav.value }, set: { p in DispatchQueue.main.async { nav.value = p ?? nav.value } })) {
                 ForEach(SettingsGroup.allCases, id: \.self) { group in
                     Section {
                         ForEach(group.pages) { p in
+                            // The tag goes outside: a badge hides one inside, and the page couldn't be opened.
                             // Our own highlight: macOS's follows the Mac's accent color.
-                            row(p).listRowBackground(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            row(p).tag(p).listRowBackground(RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .fill(p == page ? Theme.green.opacity(0.2) : .clear).padding(.horizontal, 10))
                         }
                     } header: {
@@ -97,8 +99,7 @@ struct RootView: View {
         }
         .tint(Theme.green)
         .onReceive(SetupState.tick) { _ in setup.refresh() }
-        .onChange(of: nav.value) {
-            guard let p = $0 else { nav.value = SettingsPage.last; return }  // ⌘-click deselects
+        .onChange(of: nav.value) { p in
             SettingsPage.last = p
             // The window is made in main.swift, so SwiftUI's title doesn't reach it.
             NSApp.windows.first { $0.identifier == SettingsPage.windowID }?.title = p.rawValue
@@ -109,15 +110,15 @@ struct RootView: View {
     @ViewBuilder private func row(_ p: SettingsPage) -> some View {
         let left = setup.issues.count
         if p == .general, left > 0 {
-            label(p).tag(p)
+            label(p)
                 .badge(left)
                 .accessibilityLabel("General, \(left) setup \(left == 1 ? "step" : "steps") left")
         } else if p == .about, case .available = updater.state {
-            label(p).tag(p)
+            label(p)
                 .badge("Update")
                 .accessibilityLabel("\(p.rawValue), update available")
         } else {
-            label(p).tag(p)
+            label(p)
         }
     }
 

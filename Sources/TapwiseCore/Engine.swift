@@ -61,6 +61,7 @@ var gestures: [UnsafeMutableRawPointer: Gestures] = [:]
 let stateLock = NSLock()
 var lastFrameAny = 0.0  // monotonic time of the latest frame from any device
 var reattachRequested = false
+var wentSilent = false  // data stopped mid-touch: that finger may still be down when it comes back
 
 private let touchCallback: MTContactCallback = { device, fingers, n, timestamp, _ in
     lastFrameAny = env.monotonic()
@@ -162,6 +163,7 @@ func endStaleTouches() {
         g.reset()
         g.forgetTaps()
         reattachRequested = true  // frames died mid-touch: handle is suspect
+        wentSilent = true
     }
 }
 
@@ -467,8 +469,9 @@ public final class Engine {
                 lastFrameAny = env.monotonic()
                 nextReattach = env.monotonic() + reattachBackoff
                 reattachBackoff = min(reattachBackoff * 2, REATTACH_MAX_BACKOFF)
+            } else if mono - lastFrameAny < 1 {
+                reattachBackoff = 30  // frames flow: the handle is healthy
             }
-            if mono - lastFrameAny < 1 { reattachBackoff = 30 }  // frames flow: the handle is healthy
             if doubleClickCheck {
                 doubleClickCheck = false
                 ensureDoubleClickTime()

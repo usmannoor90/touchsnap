@@ -783,6 +783,7 @@ struct RCCutBroadcastTests {
         #expect(rcClaimMenu(last: nil, now: 100, pid: 22))
         #expect(rcClaimMenu(last: "100.0 11", now: 101.5, pid: 22))  // next right-click, any copy
         #expect(rcClaimMenu(last: "100.0 22", now: 100.05, pid: 22))  // asked again itself
+        #expect(rcClaimMenu(last: "10000.0 11", now: 6400, pid: 22), "the Mac's clock was set back an hour")
     }
     @Test func unreadableClaimDoesNotHideTheMenu() {
         #expect(rcClaimMenu(last: "garbage", now: 100, pid: 22))

@@ -99,6 +99,25 @@ struct KeyPositionTests {
             #expect(try key("c", id) == 8 && key("[", id) == 33 && key(".", id) == 47, "\(id)")
         }
     }
+
+    /// Show Hidden Files presses ⌘⇧. — French, Belgian and one Italian keyboard have no "." without Shift.
+    @MainActor @Test func findsThePeriodOnEveryKeyboard() throws {
+        let sources = try #require(TISCreateInputSourceList(nil, true)?.takeRetainedValue() as? [TISInputSource])
+        for s in sources {
+            guard let raw = TISGetInputSourceProperty(s, kTISPropertyUnicodeKeyLayoutData) else { continue }
+            let layout = Unmanaged<CFData>.fromOpaque(raw).takeUnretainedValue() as Data
+            let key = keycode(of: ".", layout: layout, keyboardType: 40) ?? KEY_SHIFTED_PERIOD
+            let types = [1, 2, 3].map { (held: UInt32) -> String in  // ⌘, ⇧, both
+                layout.withUnsafeBytes {
+                    var dead: UInt32 = 0, length = 0, chars = [UniChar](repeating: 0, count: 4)
+                    UCKeyTranslate($0.baseAddress!.assumingMemoryBound(to: UCKeyboardLayout.self), UInt16(key), UInt16(kUCKeyActionDown), held, 40,
+                                   OptionBits(kUCKeyTranslateNoDeadKeysBit), &dead, 4, &length, &chars)
+                    return String(utf16CodeUnits: chars, count: length)
+                }
+            }
+            #expect(types.contains("."), "\(TISGetInputSourceProperty(s, kTISPropertyInputSourceID).map { Unmanaged<CFString>.fromOpaque($0).takeUnretainedValue() as String } ?? "?")")
+        }
+    }
 }
 
 struct CutEscTests {
