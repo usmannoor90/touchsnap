@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Website and README: the Try It clip and animation show the new ripples from 2.18.
+
 ## [2.18.1] - 2026-12-23
 ### Changed
 - Right-Click Menu: Reset to Defaults asks first, because it also deletes your own New File types and icon colors.
