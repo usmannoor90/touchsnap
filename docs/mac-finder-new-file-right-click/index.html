@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Add “New File” to the Right-Click Menu on a Mac</title>
+<meta name="description" content="Mac Finder has New Folder but no New File. Here are the built-in ways to make an empty text file, a free Automator quick action you can copy, and the apps that add New File to the right-click menu.">
+<meta name="theme-color" content="#0d6243">
+<link rel="canonical" href="https://usmannoor90.github.io/touchsnap/mac-finder-new-file-right-click/">
+<link rel="icon" href="../logo.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TouchSnap">
+<meta property="og:title" content="How to add “New File” to the right-click menu on a Mac">
+<meta property="og:description" content="Finder has New Folder but no New File. Built-in ways, a free quick action you can copy, and apps that add it.">
+<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/og.png">
+<meta property="og:url" content="https://usmannoor90.github.io/touchsnap/mac-finder-new-file-right-click/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How to add “New File” to the right-click menu on a Mac","dateModified":"2026-12-25","author":{"@type":"Person","name":"usmannoor90","url":"https://github.com/usmannoor90"},"image":"https://usmannoor90.github.io/touchsnap/og.png","mainEntityOfPage":"https://usmannoor90.github.io/touchsnap/mac-finder-new-file-right-click/"}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../guide.css">
+<link rel="stylesheet" href="../glass.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="brand" href="../"><img src="../logo.png" alt="">TouchSnap</a>
+  <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
+</nav>
+<main>
+<article>
+<p class="meta">Mac Finder help · Updated 25 December 2026</p>
+<h1>How to add “New File” to the <span style="white-space:nowrap">right-click</span> menu on a Mac</h1>
+<p class="lead">On Windows you right-click, choose New, then Text Document. On a Mac, right-clicking in Finder offers <strong>New Folder</strong> and nothing for files. Here’s how to make an empty file with what’s already on your Mac, and how to get New File on the menu.</p>
+
+<div class="box">
+<p><strong>Short answer:</strong> Finder has no New File command, not even in macOS 27. Without installing anything, save an empty file from TextEdit, or make the small Automator quick action below. To have New File when you right-click empty space, you need an app that adds it.</p>
+</div>
+
+<h2>Without installing anything</h2>
+
+<h3>1. TextEdit</h3>
+<ol>
+<li>Open TextEdit and press <kbd>⌘N</kbd>.</li>
+<li>For a plain <code>.txt</code> file, choose <strong>Format → Make Plain Text</strong> (<kbd>⇧⌘T</kbd>).</li>
+<li>Press <kbd>⌘S</kbd>, give it a name and choose the folder.</li>
+</ol>
+<p>Nothing to set up, and fine if you only need a file now and then.</p>
+
+<h3>2. One line in Terminal</h3>
+<p>Type <code>cd</code> and a space, drag the folder from Finder into the Terminal window and press Return. Then:</p>
+<pre tabindex="0"><code>touch notes.txt</code></pre>
+<p>That makes an empty file with any name and ending you like. If the file is already there, its contents are left alone.</p>
+
+<h3>3. A quick action you can copy</h3>
+<p>Automator comes with every Mac. This adds <strong>New Text File</strong> to the menu you get when you right-click a <em>folder</em>:</p>
+<ol>
+<li>Open Automator, choose <strong>File → New</strong>, select <strong>Quick Action</strong> and click <strong>Choose</strong>.</li>
+<li>At the top, set it to receive <strong>files or folders</strong> in <strong>Finder</strong>.</li>
+<li>Find <strong>Run Shell Script</strong> in the list of actions and drag it to the right.</li>
+<li>Set <strong>Pass input</strong> to <strong>as arguments</strong>, and replace the text in the box with this:</li>
+</ol>
+<pre tabindex="0"><code>cd "$1" || exit
+n="untitled.txt"; i=2
+while [ -e "$n" ]; do n="untitled $i.txt"; i=$((i+1)); done
+touch "$n"</code></pre>
+<ol start="5">
+<li>Press <kbd>⌘S</kbd> and call it New Text File.</li>
+</ol>
+<p>Now right-click a folder and look under <strong>Quick Actions</strong> or <strong>Services</strong>. It never replaces a file: if <code>untitled.txt</code> exists, you get <code>untitled 2.txt</code>.</p>
+<p>The catch: a quick action needs something selected, so it can’t appear when you right-click the empty space inside a folder, which is where Windows has it.</p>
+
+<h2>With an app</h2>
+
+<h3>4. New File Menu (App Store)</h3>
+<p>An app that does just this job. There’s a free <a href="https://apps.apple.com/us/app/new-file-menu-lite/id1066302071?mt=12">Lite version</a> and a <a href="https://apps.apple.com/us/app/new-file-menu/id1064959555?mt=12">paid one</a>, $2.99 in the US when we checked. It comes from the App Store, so there’s no first-open warning. We haven’t tested it.</p>
+
+<h3>5. TouchSnap (free)</h3>
+<p>TouchSnap is a free, open-source Mac app. Its right-click menu is optional, and has <strong>New File</strong> on empty space and on folders:</p>
+<ol>
+<li>Open TouchSnap, go to <strong>Right-Click Menu</strong> and switch it on. If it asks, allow TouchSnap’s Finder extension in System Settings.</li>
+<li>Right-click empty space in a folder and choose <strong>New File</strong>.</li>
+<li>Pick a kind: text, rich text, Markdown, HTML, CSS, JavaScript, Python, Swift, shell, or an ending you add yourself.</li>
+</ol>
+<img class="shot" src="../media/right-click.gif" width="800" height="500" loading="lazy" alt="Recorded in Finder: right-click on empty space, and New File makes untitled.md">
+<p>It never replaces a file either. The same menu can have Copy Path, Copy Name, Show Hidden Files and Open in Terminal, VS Code or any other app, and it also works in other apps’ upload and save windows.</p>
+<p>Know these first: it isn’t notarized by Apple, so macOS warns you the first time you open it, and it needs Accessibility permission (called System &amp; App Protection Override on macOS 27.3 and later). Folders synced by Dropbox, OneDrive or Google Drive may not show the menu. It’s for macOS 13 or later.</p>
+<div class="cta"><a class="btn" href="../">See TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">Code on GitHub</a></div>
+
+<h2>Which should you pick?</h2>
+<ul>
+<li><strong>Once a month:</strong> TextEdit.</li>
+<li><strong>Often, without installing anything:</strong> the quick action.</li>
+<li><strong>Only New File, from the App Store:</strong> New File Menu.</li>
+<li><strong>New File plus <a href="../cut-and-paste-files-mac/">cut and paste for files</a> and taps like Windows:</strong> TouchSnap.</li>
+</ul>
+</article>
+</main>
+<footer>
+<p>Written by the maker of TouchSnap, so we’re not neutral, but the built-in ways above work without it. Corrections are welcome as an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>.</p>
+<p><a href="../">TouchSnap home</a> · <a href="../cut-and-paste-files-mac/">Cut and paste files in Finder</a> · <a href="../mac-finder-enter-open-backspace-back/">Enter and Backspace in Finder</a> · <a href="../mac-trackpad-drag-delay/">Fix the Mac trackpad drag delay</a></p>
+</footer>
+<script src="../ripple.js" defer></script>
+</body>
+</html>
