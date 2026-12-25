@@ -115,13 +115,36 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
 
     // MARK: Menu (built from memory only: Finder waits for it)
 
+    // The button in Finder's toolbar. Finder adds it by itself; View > Customize Toolbar takes it out or back in.
+    override var toolbarItemName: String { "Go to Path" }
+    override var toolbarItemToolTip: String { "Type or paste a path to open it" }
+    override var toolbarItemImage: NSImage {
+        NSImage(systemSymbolName: "character.cursor.ibeam", accessibilityDescription: "Go to Path") ?? NSImage()
+    }
+
     override func menu(for kind: FIMenuKind) -> NSMenu? {
         // Finder sometimes runs two copies of this extension and merges their menus:
         // the first copy to claim this right-click answers. File pickers run their own.
         guard Self.isCurrentCopy(), Self.claimMenu() else { return nil }
+        if kind == .toolbarItemMenu {
+            goToPath(nil)
+            return nil
+        }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
-        return rcBuildMenu(settings, selected: selected, cutCount: cutCount, showingHidden: showingHidden, openCheck: openCheck)
+        let menu = rcBuildMenu(settings, selected: selected, cutCount: cutCount, showingHidden: showingHidden, openCheck: openCheck)
+        // An open or save window has no toolbar button for it. The app can't move its own (Choose App).
+        if let menu, !["com.apple.finder", RCNames.appID].contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
+            let i = NSMenuItem(title: "Go to Path\u{2026}", action: #selector(goToPath(_:)), keyEquivalent: "")
+            i.image = settings.icons.icon("character.cursor.ibeam", for: .copyPath)
+            menu.addItem(i)
+        }
+        return menu
+    }
+
+    /// A menu can't hold a text field, so the app opens its own box. Recents and iCloud Drive give no folder.
+    @objc func goToPath(_ sender: AnyObject?) {
+        queue(RCRequest(action: .openIn, target: FIFinderSyncController.default().targetedURL()?.path ?? "", items: [], option: RCNames.goToPath))
     }
 
     /// Where new items go: the right-clicked folder, else the window's folder.

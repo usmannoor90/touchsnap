@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.22.0] - 2026-12-26
+### Added
+- **Go to Path, a button in Finder’s toolbar.** Click it, or press ⌘G in Finder, and a small glass box opens with the path of the folder you are in, already selected. Click the button or press ⌘G again to close it. Type or paste another path and press Return: a folder opens in the same window, a file opens in its app. Matching folders and files show as you type, in a list you can scroll: ↑ and ↓ choose one, → or the arrow beside a folder shows what is in it, ← or the round arrow goes back out, Tab fills it in. Right-click one (or press ⌃Return) for your own right-click menu: Copy Path, Cut, New File, your apps. The buttons open a folder in a new tab (⌘Return) or a new window (⇧Return), show a file in Finder (⌘Return), or open either in another app. Quotes, `~`, `file://` and Terminal’s `My\ Folder` all work. If nothing is there, the box stays open and says so. It comes with the Right-Click Menu; if you don’t see the button, drag **Go to Path** in from Finder’s **View → Customize Toolbar…**. The first time, macOS asks whether TouchSnap may control Finder: that is what opens the folder in the same window. If you say no, it opens in a new one.
+- **Go to Path in upload and save windows too.** In any app’s open or save window, press ⌘G, or right-click and choose **Go to Path…**. Pick or paste a path and press Return: the window goes to that folder, or selects that file, and you click Open yourself.
+- **A Go to Path page in the settings.** Try the box there, switch ⌘G off, choose where Return opens a folder (this window, a new tab or a new window), whether the list shows files too, and how big it is. The box has its own look with a live picture: Liquid Glass, blur, a gradient or solid, in any color.
+
 ## [2.21.1] - 2026-12-25
 ### Fixed
 - Shelf: when a new screenshot you drop on it can’t be copied to your Desktop (the disk is full, or macOS doesn’t let TouchSnap use the Desktop), it now says so and asks you to drag it out. Before, it said “Kept”, and macOS later deleted the picture.

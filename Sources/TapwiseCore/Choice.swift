@@ -58,7 +58,17 @@ public struct Choice {
     public static let shelfPlace = Choice(
         key: "shelfPlace", title: "Where the shelf opens", detail: "", symbol: "tray",
         options: [("Top of the screen", 0), ("Side bar", 1), ("Floating pill", 2)], path: \.shelfPlace)
-    public static let all = [doubleTap, typing, dragTiming, keepDragKey, shelfPlace] + Look.shelf.all + Look.window.all + ripple
+    public static let pathReturn = Choice(
+        key: "pathReturn", title: "Return opens a folder in", detail: "The other two stay in the box, on \u{2318}Return and \u{21E7}Return.", symbol: "return",
+        options: [("This window", 0), ("New tab", 1), ("New window", 2)], path: \.pathReturn)
+    public static let pathShows = Choice(
+        key: "pathShows", title: "The list shows", detail: "With folders only, a file still opens when you paste its path.", symbol: "list.bullet",
+        options: [("Folders and files", 0), ("Folders only", 1)], path: \.pathShows)
+    public static let pathRows = Choice(
+        key: "pathRows", title: "List size", detail: "How much you see at once. You can always scroll to the rest.", symbol: "arrow.up.and.down",
+        options: [("Small", 4.5), ("Medium", 7.5), ("Large", 11.5)], path: \.pathRows)
+    public static let path = [pathReturn, pathShows, pathRows]
+    public static let all = [doubleTap, typing, dragTiming, keepDragKey, shelfPlace] + path + Look.shelf.all + Look.window.all + Look.path.all + ripple
 
     private static func flag(_ f: CGEventFlags) -> Double { Double(f.rawValue) }
 }
@@ -66,14 +76,14 @@ public struct Choice {
 /// What a Look's settings are set to.
 struct LookValues { var style = 0.0, color = ShelfLook.black, color2 = 0.0, direction = 0.0, dark = 0.4, center = 1.0 }
 
-/// The settings for how something made of glass looks: the shelf, or TouchSnap's window.
+/// The settings for how something made of glass looks: the shelf, TouchSnap's window, or the Go to Path box.
 public struct Look {
     public let style, color, color2, direction, dark, center: Choice
     /// Where the user's own two colors are stored, 0xRRGGBB.
     public let ownKeys: [String]
     public var all: [Choice] { [style, color, color2, direction, dark, center] }
 
-    public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook)
+    public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook), path = Look("path", \.pathLook)
 
     private init(_ name: String, _ path: WritableKeyPath<Features, LookValues>) {
         style = Choice(key: name + "Style", title: "Style", detail: "", symbol: "square.on.square",

@@ -64,6 +64,50 @@ extension Engine_ {
             #expect(code(ev) == KEY_X && !hasCmd(ev), "x in another app is x")
         }
 
+        @Test func commandGOpensThePathBoxOnce() async {
+            let g = PressGuard(), fk = FinderKeys()
+            g.finderKeys = fk
+            var opened = 0
+            pathKeyHandler = { opened += 1 }
+            defer { pathKeyHandler = nil; features.pathKey = true }
+            let held = key(KEY_G, flags: .maskCommand)
+            held.setIntegerValueField(.keyboardEventAutorepeat, value: 1)
+            #expect(g.handle(.keyDown, key(KEY_G, flags: .maskCommand)) != nil, "typing a name, or another app")
+            fk.inPicker = true
+            #expect(g.handle(.keyDown, key(KEY_G, flags: .maskCommand)) == nil, "an open or save window")
+            await MainActor.run {}
+            #expect(opened == 1)
+            opened = 0
+            fk.inPicker = false
+            fk.remapNow = true
+            #expect(g.handle(.keyDown, key(KEY_G, flags: [.maskCommand, .maskShift])) != nil, "Finder's own Go to Folder")
+            #expect(g.handle(.keyDown, key(KEY_G)) != nil, "a letter that finds a file")
+            #expect(g.handle(.keyDown, key(KEY_G, flags: .maskCommand)) == nil && g.handle(.keyDown, held) == nil)
+            features.pathKey = false
+            #expect(g.handle(.keyDown, key(KEY_G, flags: .maskCommand)) != nil, "switched off")
+            await MainActor.run {}
+            #expect(opened == 1)
+        }
+
+        // ⌘G opens the path box in an open or save window; Return and Delete must still know its list from its text fields.
+        @Test func findsTheOpenOrSaveWindow() {
+            let list = AXUIElementCreateApplication(1), area = AXUIElementCreateApplication(2), window = AXUIElementCreateApplication(3)
+            func find(_ focused: String, id: String, anywhere: Bool = false) -> FilePicker? {
+                pickerWindow(list, anywhere: anywhere) { el, name in
+                    switch name {
+                    case kAXRoleAttribute: return (CFEqual(el, list) ? focused : CFEqual(el, area) ? kAXScrollAreaRole : kAXSheetRole) as CFString
+                    case kAXParentAttribute: return focused == kAXListRole ? (CFEqual(el, list) ? area : window) : nil
+                    case kAXTopLevelUIElementAttribute: return window
+                    default: return CFEqual(el, window) ? id as CFString : nil
+                    }
+                }?.kind
+            }
+            #expect(find(kAXListRole, id: "open-panel") == .open && find(kAXTextFieldRole, id: "save-panel") == .save)
+            #expect(find(kAXListRole, id: "main") == nil && find(kAXTextFieldRole, id: "main") == nil, "any other window")
+            #expect(find(kAXButtonRole, id: "open-panel") == nil, "Return on a button stays Return")
+            #expect(find(kAXButtonRole, id: "open-panel", anywhere: true) == .open && find(kAXButtonRole, id: "main", anywhere: true) == nil, "the path box finds it from there too")
+        }
+
         // Held ⌘X: Finder copying again would change the clipboard, which ends the cut.
         @Test func heldCutReachesFinderOnce() {
             let g = PressGuard(), fk = FinderKeys()

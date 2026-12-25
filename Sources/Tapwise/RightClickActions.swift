@@ -52,6 +52,7 @@ final class RightClickActions {
     }
 
     func handle(_ req: RCRequest) {
+        if req.action == .openIn, req.option == RCNames.goToPath { return PathBar.shared.show(folder: req.target) }  // changes no files: fine in any folder
         // Clicks come from Finder or from another app's file picker (an upload or
         // save window), signed by the extension, or from our own menu (CloudMenu).
         // Never in system or Library folders.
@@ -81,8 +82,7 @@ final class RightClickActions {
             chooseApp(for: rcOpenURLs(req))
         case .openIn:
             // Only apps the user added on the Right-Click Menu page, looked up by id.
-            let isTerminal = { (app: URL) in Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false }
-            guard let plan = rcOpenPlan(req, RCStore.load(), isTerminal: isTerminal) else { return }
+            guard let plan = rcOpenPlan(req, RCStore.load(), isTerminal: Self.isTerminal) else { return }
             guard plan.app.pathExtension == "app", FileManager.default.fileExists(atPath: plan.app.path) else {
                 Self.alert("Couldn\u{2019}t open the app", "\u{201C}\(plan.app.path)\u{201D} is gone. Remove it on TouchSnap\u{2019}s Right-Click Menu page or add it again.")
                 return
@@ -108,18 +108,42 @@ final class RightClickActions {
     /// clicked (Finder or a file picker), so it switches at once without restarting Finder.
     private func toggleHiddenFiles() {
         let before = Self.finderShowsHidden()
-        let src = CGEventSource(stateID: .hidSystemState)
-        let key = currentKeycode(of: ".") ?? KEY_SHIFTED_PERIOD
-        for down in [true, false] {
-            let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(key), keyDown: down)
-            e?.flags = [.maskCommand, .maskShift]
-            e?.post(tap: .cghidEventTap)
-        }
+        Self.press(currentKeycode(of: ".") ?? KEY_SHIFTED_PERIOD, [.maskCommand, .maskShift])
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             let after = Self.finderShowsHidden()
             // Use Finder's own setting when it changed; otherwise count the toggle.
             self.showingHidden = after != nil && after != before ? after! : !self.showingHidden
             self.postHidden()
+        }
+    }
+
+    static func isTerminal(_ app: URL) -> Bool { Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false }
+
+    /// Presses a shortcut in the app in front.
+    static func press(_ key: Int64, _ flags: CGEventFlags) {
+        let src = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(key), keyDown: down)
+            e?.flags = flags
+            e?.post(tap: .cghidEventTap)
+        }
+    }
+
+    /// Types a text in the app in front, whatever the keyboard layout. One key press holds 20 units at most.
+    static func type(_ text: String) {
+        let src = CGEventSource(stateID: .hidSystemState)
+        var rest = Substring(text)
+        while !rest.isEmpty {
+            var part = rest.prefix(20)
+            while part.utf16.count > 20, part.count > 1 { part = part.dropLast() }  // an emoji counts for more than one
+            rest = rest[part.endIndex...]
+            let units = Array(part.utf16)
+            for down in [true, false] {
+                let e = CGEvent(keyboardEventSource: src, virtualKey: 0, keyDown: down)
+                e?.flags = []
+                e?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
+                e?.post(tap: .cghidEventTap)
+            }
         }
     }
 
@@ -139,7 +163,7 @@ final class RightClickActions {
 
     /// "Choose App…": pick any app, open the items in it, and (ticked by default)
     /// keep it in Open in for next time.
-    private func chooseApp(for urls: [URL]) {
+    func chooseApp(for urls: [URL]) {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
@@ -157,8 +181,7 @@ final class RightClickActions {
             s.rememberApp(name: (FileManager.default.displayName(atPath: app.path) as NSString).deletingPathExtension, path: app.path)
             RCStore.save(s)
         }
-        let terminal = Bundle(url: app)?.bundleIdentifier.map(RCOpenCheck.terminals.contains) ?? false
-        NSWorkspace.shared.open(terminal ? rcFoldersOnly(urls) : urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+        NSWorkspace.shared.open(Self.isTerminal(app) ? rcFoldersOnly(urls) : urls, withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             guard let error else { return }
             DispatchQueue.main.async { Self.alert("Couldn\u{2019}t open in \(app.deletingPathExtension().lastPathComponent)", error.localizedDescription) }
         }

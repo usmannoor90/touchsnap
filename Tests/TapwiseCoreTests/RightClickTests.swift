@@ -2,6 +2,7 @@
 import AppKit
 import Foundation
 import Testing
+@testable import Tapwise
 @testable import TapwiseCore
 
 /// Stands in for the app's own menu.
@@ -820,4 +821,174 @@ struct RCCutBroadcastTests {
     @Test func unreadableClaimDoesNotHideTheMenu() {
         #expect(rcClaimMenu(last: "garbage", now: 100, pid: 22))
     }
+}
+
+@Test func findsWhatATypedPathLeadsTo() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("typed-\(UUID().uuidString)").standardizedFileURL.path
+    defer { try? fm.removeItem(atPath: home) }
+    try fm.createDirectory(atPath: home + "/My Folder/Thing.app/Contents", withIntermediateDirectories: true)
+    fm.createFile(atPath: home + "/My Folder/It's 100%.txt", contents: nil)
+    func find(_ s: String) -> String? {
+        rcFindTyped(s, home: home, in: home + "/My Folder").map { String($0.url.path.dropFirst(home.count)) + ($0.folder ? " folder" : " file") }
+    }
+    #expect(find(home + "/My Folder") == "/My Folder folder")
+    #expect(find("  \(home)/My Folder/\n") == "/My Folder folder")
+    #expect(find("~") == " folder")
+    #expect(find("~/My Folder") == "/My Folder folder")
+    #expect(find("\"~/My Folder\"") == "/My Folder folder")
+    #expect(find("\u{201C}~/My Folder\u{201D}") == "/My Folder folder")
+    #expect(find(#"~/My\ Folder/It\'s\ 100%.txt"#) == "/My Folder/It's 100%.txt file")
+    #expect(find("file://\(home)/My%20Folder") == "/My Folder folder")
+    #expect(find("It's 100%.txt") == "/My Folder/It's 100%.txt file")
+    #expect(find("..") == " folder")
+    #expect(find("~/My Folder/Thing.app") == "/My Folder/Thing.app file")  // an app opens, not its insides
+    for none in ["", "  ", "\"", "\"\"", "/no/such/place", "~nobody", "https://apple.com", #"C:\Users"#] { #expect(find(none) == nil) }
+    #expect(rcIsWindowsPath(#"C:\Users\me"#) && rcIsWindowsPath(#""\\server\share""#))
+    #expect(!rcIsWindowsPath(#"~/My\ Folder"#) && !rcIsWindowsPath("/Users/me"))
+}
+
+@Test func suggestsWhatAHalfTypedPathMeans() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("suggest-\(UUID().uuidString)").standardizedFileURL.path
+    defer { try? fm.removeItem(atPath: home) }
+    for d in ["Documents/Work", "Downloads", "Old Downloads", "Day 1/Notes", "Day 10", "My Folder", ".secret", "Thing.app/Contents"] {
+        try fm.createDirectory(atPath: home + "/" + d, withIntermediateDirectories: true)
+    }
+    for f in ["Do it.txt", "Day 1/a.txt", "My Folder/été.txt"] { fm.createFile(atPath: home + "/" + f, contents: nil) }
+    func tab(_ s: String, in folder: String = "", limit: Int = 20, files: Bool = true) -> [String] {
+        rcPathMatches(s, home: home, in: home + folder, limit: limit, files: files).map { $0.text.replacingOccurrences(of: home, with: "HOME") }
+    }
+    #expect(tab("~/Do") == ["~/Documents/", "~/Downloads/", "~/Do it.txt", "~/Old Downloads/"])  // folders first, names that start with it first
+    #expect(tab("~/down") == ["~/Downloads/", "~/Old Downloads/"])
+    #expect(tab(home + "/Doc") == ["HOME/Documents/"])  // written the way it was typed
+    #expect(tab("~/Documents/") == ["~/Documents/Work/"])
+    #expect(tab("~/Day 1") == ["~/Day 1/Notes/", "~/Day 1/a.txt", "~/Day 10/"])  // what is in it, then what it may still become
+    #expect(tab("\"~/My Fol") == ["~/My Folder/"] && tab(#"~/My\ Fol"#) == ["~/My Folder/"])
+    #expect(tab("~/My Folder/ete") == ["~/My Folder/été.txt"])
+    #expect(tab("~/Thi") == ["~/Thing.app"] && tab("~/Thing.app/") == [])  // an app is a file here
+    #expect(tab("~/.s") == ["~/.secret/"] && !tab("~/").contains("~/.secret/"))
+    #expect(tab("down", in: "/Documents") == ["~/Downloads/", "~/Old Downloads/"])  // a word alone: home too
+    #expect(tab("wor", in: "/Documents") == ["HOME/Documents/Work/"])
+    #expect(tab("down", in: "/") == tab("down") && tab("down").count == 2)  // Finder ends a folder in "/": still the home folder, not looked in twice
+    #expect(tab("~/Do", files: false) == ["~/Documents/", "~/Downloads/", "~/Old Downloads/"] && tab("~/Thi", files: false) == [])  // folders only: an app isn't one
+    #expect(tab("", limit: 2) == ["~/Day 1/", "~/Day 10/"])
+    #expect(tab("/no/such/pla") == [] && tab("~/nothing") == [] && tab("~/Do it.txt") == [])
+}
+
+/// Finder shows apps' folders in iCloud Drive, but on the disk they are beside it.
+@Test func iCloudDriveShowsTheAppsFolders() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("cloud-\(UUID().uuidString)").standardizedFileURL.path
+    defer { try? fm.removeItem(atPath: home) }
+    let root = home + "/Library/Mobile Documents/", drive = root + "com~apple~CloudDocs"
+    for d in ["com~apple~CloudDocs/Work", "com~apple~CloudDocs/Documents", "com~apple~TextEdit/Documents/Letters", "com~unused/Documents", "com~nothing"] {
+        try fm.createDirectory(atPath: root + d, withIntermediateDirectories: true)
+    }
+    var unused = URL(fileURLWithPath: root + "com~unused"), hidden = URLResourceValues()
+    hidden.isHidden = true
+    try unused.setResourceValues(hidden)
+    func list(_ path: String) -> [String] {
+        rcPathMatches(path, home: home, in: home, limit: 20).map { $0.url.standardizedFileURL.path.replacingOccurrences(of: root, with: "") }.sorted()
+    }
+    #expect(list(drive + "/") == ["com~apple~CloudDocs/Documents", "com~apple~CloudDocs/Work", "com~apple~TextEdit/Documents"])
+    #expect(list(root + "com~apple~TextEdit/Documents/") == ["com~apple~TextEdit/Documents/Letters"])
+    #expect(rcFolderAround(root + "com~apple~TextEdit/Documents", home: home) == drive, "out of an app's folder: iCloud Drive")
+    #expect(rcFolderAround(drive + "/Work", home: home) == drive && rcFolderAround(drive, home: home) == home)
+    #expect(rcFolderAround("/Volumes/Disk/A", home: home) == "/Volumes/Disk")
+}
+
+@Test func returnDoesWhatTheUserPicked() {
+    #expect(PathBar.ways(0) == [.here, .tab, .window] && PathBar.ways(1) == [.tab, .here, .window] && PathBar.ways(2) == [.window, .here, .tab])
+    #expect(Choice.pathReturn.options.map(\.value) == PathBar.Way.allCases.map(\.rawValue))
+}
+
+/// The times are from real clicks.
+@Test func aSecondClickOnTheButtonClosesTheBox() {
+    #expect(PathBar.wasOpen(opened: 23.78, closed: 24.65, now: 24.69))  // the click closed it just now: it stays closed
+    #expect(!PathBar.wasOpen(opened: 9.42, closed: 10.55, now: 11.71))  // closed by a click elsewhere, a second before: it opens
+    #expect(PathBar.wasOpen(opened: 5, closed: 9, now: 9))  // still open, while it was reading a folder: it closes
+    #expect(!PathBar.wasOpen(opened: 5, closed: 5.2, now: 5.25))  // a double-click: it opens
+    #expect(!PathBar.wasOpen(opened: 0, closed: 0, now: 100))  // the first time
+}
+
+@Test func leftGoesOutOfTheFolderAndPicksIt() {
+    let home = NSHomeDirectory(), m = PathBarModel()
+    func row(_ path: String, folder: Bool = true) -> PathRow {
+        PathRow(match: RCPathMatch(url: URL(fileURLWithPath: path, isDirectory: folder), folder: folder, text: path), icon: NSImage())
+    }
+    func outside(_ text: String, _ target: String?, _ rows: [PathRow] = []) -> [String]? {
+        m.begin(in: text)
+        m.answer(target: target.map { (URL(fileURLWithPath: $0, isDirectory: true), true) }, matches: rows)
+        return m.outside.map { [$0.text, $0.from.path] }
+    }
+    #expect(outside("~/Documents/", home + "/Documents") == ["~/", home + "/Documents"])
+    #expect(outside("/Volumes/Disk/A/", "/Volumes/Disk/A") == ["/Volumes/Disk/", "/Volumes/Disk/A"])
+    #expect(outside("~/", home) == [(home as NSString).deletingLastPathComponent + "/", home])  // above the home folder "~" has no meaning
+    #expect(outside("/Users/", "/Users") == ["/", "/Users"])
+    #expect(outside("/", "/") == nil && outside("/nothing", nil) == nil)
+    #expect(outside("~/Do", nil, [row(home + "/Documents")]) == [(home as NSString).deletingLastPathComponent + "/", home])  // half typed: the list shows the home folder
+
+    m.begin(in: "/Volumes/Disk/")
+    m.cameFrom = URL(fileURLWithPath: "/Volumes/Disk/B", isDirectory: true)
+    m.answer(target: (URL(fileURLWithPath: "/Volumes/Disk", isDirectory: true), true), matches: [row("/Volumes/Disk/A"), row("/Volumes/Disk/B")])
+    #expect(m.picked == 1)
+    #expect(m.browsing)
+    m.text = "/Vol"  // typing: ← moves the cursor again
+    #expect(!m.browsing && m.cameFrom == nil)
+}
+
+@Test func theBoxStaysInsideFindersWindow() {
+    func across(_ mouse: CGFloat, _ window: ClosedRange<CGFloat>?) -> [CGFloat] {
+        let a = PathBar.across(mouse: mouse, window: window, screen: 0...1500)
+        return [a.x, a.width]
+    }
+    #expect(across(800, 100...1300) == [280, 560])   // under the button
+    #expect(across(1280, 100...1300) == [730, 560])  // the button is at the window's right edge
+    #expect(across(150, 100...1300) == [110, 560])   // and at its left
+    #expect(across(620, 100...640) == [110, 520])    // a small window: a smaller box
+    #expect(across(1490, 1000...1900) == [1010, 480])  // the window is partly off the screen
+    #expect(across(1490, nil) == [930, 560])         // the window wasn't found: only the screen counts
+}
+
+@Test func theBoxOpensWhatItShows() {
+    let m = PathBarModel(), here = (url: URL(fileURLWithPath: "/a", isDirectory: true), folder: true)
+    let rows = ["b", "c"].map { PathRow(match: RCPathMatch(url: URL(fileURLWithPath: "/a/" + $0), folder: false, text: "/a/" + $0), icon: NSImage()) }
+    m.begin(in: "/a")
+    m.answer(target: here, matches: rows)
+    #expect(m.picked == nil && m.goal?.url == here.url)  // the text leads somewhere: that is what Return opens
+    m.move(1); m.move(1); m.move(1)
+    #expect(m.goal?.url.path == "/a/c")
+    m.move(-1); m.move(-1)
+    #expect(m.goal?.url == here.url)
+    m.move(1)
+    m.text = "/a/x"
+    #expect(m.picked == nil)  // the choice was for the old text
+    m.answer(target: nil, matches: rows)
+    #expect(m.goal?.url.path == "/a/b")
+    m.move(-1)
+    #expect(m.goal?.url.path == "/a/b")
+    m.answer(target: nil, matches: [])
+    #expect(m.goal == nil)
+    // Keys pressed before the answer wait for it, in order, but not once the text changed.
+    m.reading = true
+    m.ready { m.move(1) }
+    m.ready { m.move(1) }
+    #expect(m.picked == nil)
+    m.answer(target: here, matches: rows)
+    #expect(m.goal?.url.path == "/a/c")
+    var opened = 0
+    m.reading = true
+    m.ready { opened += 1 }
+    m.text = "/a/y"
+    m.answer(target: here, matches: [])
+    #expect(opened == 0)
+    // Tab, then Return: Return waits for what Tab wrote.
+    m.reading = true
+    m.ready { m.text = "/a/z"; m.reading = true }
+    m.ready { opened += 1 }
+    m.answer(target: here, matches: rows)
+    #expect(opened == 0)
+    m.answer(target: here, matches: rows)
+    #expect(opened == 1)
 }

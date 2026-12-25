@@ -24,6 +24,7 @@ extension SettingsPage: Identifiable {
         case .cutPaste: return "scissors"
         case .shelf: return "tray"
         case .rightClickMenu: return "contextualmenu.and.cursorarrow"
+        case .goToPath: return "character.cursor.ibeam"  // as in Finder's toolbar
         case .appearance: return "drop"
         case .about: return "questionmark.circle"
         }
@@ -96,6 +97,7 @@ struct RootView: View {
                 case .cutPaste: CutPastePage()
                 case .shelf: ShelfPage()
                 case .rightClickMenu: RightClickPage()
+                case .goToPath: GoToPathPage { nav.value = .rightClickMenu }
                 case .appearance: AppearancePage()
                 case .about: AboutPage()
                 }

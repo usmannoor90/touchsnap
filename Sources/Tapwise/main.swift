@@ -39,6 +39,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Self.termSource.resume()
         RightClickActions.shared.start()
         CutBoard.shared.start()
+        pathKeyHandler = { PathBar.shared.showByKey() }
         CloudMenu.shared.start()
         Updater.shared.startDailyCheck()
         // First launch, or something still needs doing: open General (setup).
