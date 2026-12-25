@@ -538,6 +538,8 @@ public enum RCNames {
     public static let settingsChanged = "io.github.usmannoor90.Tapwise.rc.settingsChanged"
     /// Open in's option for "Choose App…": Tapwise asks which app.
     public static let chooseApp = "choose"
+    /// Open in's option for the button in Finder's toolbar: Tapwise asks for a path.
+    public static let goToPath = "path"
     /// Tapwise to extension: how many items are cut (object: the count as text).
     public static let cutChanged = "io.github.usmannoor90.Tapwise.rc.cutChanged"
     /// Tapwise → extension: object "1" when Finder shows hidden files, "0" when not.
@@ -624,6 +626,103 @@ public func rcWindowsPath(_ posix: String) -> String {
         return parts[1] + ":\\" + parts.dropFirst(2).joined(separator: "\\")
     }
     return "\\" + parts.joined(separator: "\\")
+}
+
+/// A typed or pasted path as full paths to try. It may be written as in a document ("quotes"), a browser
+/// (file://) or Terminal (My\ Folder), or start in the folder being looked at.
+private func rcTypedPaths(_ text: String, home: String, in folder: String) -> [String] {
+    var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    if s.count > 1, ["\"\"", "''", "\u{201C}\u{201D}", "\u{2018}\u{2019}"].contains("\(s.first!)\(s.last!)") { s = String(s.dropFirst().dropLast()) }
+    if s.hasPrefix("file://") { s = URL(string: s)?.path ?? String(s.dropFirst(7)) }
+    guard !s.isEmpty else { return [] }
+    return [s, s.replacingOccurrences(of: #"\\(.)"#, with: "$1", options: .regularExpression)].map {
+        $0 == "~" || $0.hasPrefix("~/") ? home + $0.dropFirst() : $0.hasPrefix("/") ? $0 : folder + "/" + $0
+    }
+}
+
+/// Whether it is there, and opens in a Finder window: app bundles and other packages don't.
+private func rcOpensInFinder(_ path: String) -> Bool? {
+    var isDir: ObjCBool = false
+    guard FileManager.default.fileExists(atPath: path, isDirectory: &isDir) else { return nil }
+    return isDir.boolValue && !rcIsPackage(URL(fileURLWithPath: path))
+}
+
+/// The file or folder a typed or pasted path leads to; nil when there is none.
+/// Asks the disk, and a network drive can take its time: not on the main thread. The same goes for rcPathMatches.
+public func rcFindTyped(_ text: String, home: String, in folder: String) -> (url: URL, folder: Bool)? {
+    for path in rcTypedPaths(text, home: home, in: folder) {
+        if let isFolder = rcOpensInFinder(path) { return (URL(fileURLWithPath: path, isDirectory: isFolder).standardizedFileURL, isFolder) }
+    }
+    return nil
+}
+
+/// A file or folder a half-typed path may mean.
+public struct RCPathMatch: Equatable {
+    public let url: URL
+    public let folder: Bool
+    /// What Tab writes in the box. A folder ends in "/", so what is in it comes next.
+    public let text: String
+    /// As Finder shows it: an app's folder in iCloud Drive has the app's name.
+    public let name: String
+
+    public init(url: URL, folder: Bool, text: String, name: String? = nil) { self.url = url; self.folder = folder; self.text = text; self.name = name ?? url.lastPathComponent }
+}
+
+/// What a half-typed path may mean, best first: what is in the folder it names, then the names next to it that go
+/// on from it, folders before files. A word alone is looked up in the home folder too. Nothing typed: the home folder.
+public func rcPathMatches(_ text: String, home: String, in folder: String, limit: Int, files: Bool = true) -> [RCPathMatch] {
+    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}")))  // the closing quote may still come
+    let paths = rcTypedPaths(typed.isEmpty ? "~/" : typed, home: home, in: folder)
+    return paths.lazy.map { matches(of: $0, typed: typed, home: home, in: folder, limit: limit, files: files) }.first { !$0.isEmpty } ?? []
+}
+
+private func matches(of path: String, typed: String, home: String, in folder: String, limit: Int, files: Bool) -> [RCPathMatch] {
+    var places: [(dir: String, name: String)] = []
+    let exact = rcOpensInFinder(path)
+    if exact == true { places.append((path, "")) }
+    if exact != true || !path.hasSuffix("/") { places.append(((path as NSString).deletingLastPathComponent, (path as NSString).lastPathComponent)) }
+    if !typed.isEmpty, !typed.contains("/"), !typed.hasPrefix("~"), URL(fileURLWithPath: folder).path != home { places.append((home, typed)) }
+
+    let own = URL(fileURLWithPath: path).standardizedFileURL
+    var found: [RCPathMatch] = []
+    for (dir, name) in places where found.count < limit {
+        let all = ((try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: dir, isDirectory: true), includingPropertiesForKeys: [.isDirectoryKey, .isHiddenKey])) ?? [])
+            .map { ($0.lastPathComponent, $0) } + rcCloudAppFolders(in: dir, home: home)
+        let ranked = all.compactMap { n, url -> (rank: Int, name: String, url: URL)? in
+            let at = name.isEmpty ? n.startIndex : n.range(of: name, options: [.caseInsensitive, .diacriticInsensitive])?.lowerBound
+            // Next to a folder that is there, only names that go on from it: "Day 1" means "Day 10" too, not "Old Day 1".
+            guard let at, at == n.startIndex || exact == nil else { return nil }
+            // Only now the disk: asking it about every file in a big folder is slow.
+            guard url.lastPathComponent != own.lastPathComponent || url.standardizedFileURL.path != own.path else { return nil }
+            let v = try? url.resourceValues(forKeys: [.isDirectoryKey, .isHiddenKey])
+            guard v?.isHidden != true || name.hasPrefix("."), files || v?.isDirectory == true else { return nil }
+            return ((at == n.startIndex ? 0 : 2) + (v?.isDirectory == true ? 0 : 1), n, url)
+        }.sorted { $0.rank != $1.rank ? $0.rank < $1.rank : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        for m in ranked.prefix(limit - found.count) {
+            let p = m.url.standardizedFileURL.path, isFolder = rcOpensInFinder(p) ?? false
+            guard files || isFolder else { continue }  // an app is a folder to the disk only
+            let short = (typed.hasPrefix("~") || typed.isEmpty || dir == home && !typed.contains("/")) && p.hasPrefix(home + "/")
+            found.append(RCPathMatch(url: m.url, folder: isFolder, text: (short ? "~" + p.dropFirst(home.count) : p) + (isFolder ? "/" : ""), name: m.name))
+        }
+    }
+    return found
+}
+
+/// Apps' own folders, which Finder shows in iCloud Drive though they are beside it on the disk. It hides those of
+/// apps that keep nothing there.
+private func rcCloudAppFolders(in dir: String, home: String) -> [(String, URL)] {
+    let root = URL(fileURLWithPath: home + "/Library/Mobile Documents", isDirectory: true)
+    guard URL(fileURLWithPath: dir).standardizedFileURL.path == root.path + "/com~apple~CloudDocs" else { return [] }
+    let apps = (try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: [.isHiddenKey], options: .skipsHiddenFiles)) ?? []
+    return apps.filter { $0.lastPathComponent != "com~apple~CloudDocs" }.compactMap {
+        let folder = $0.appendingPathComponent("Documents", isDirectory: true)
+        return (try? folder.resourceValues(forKeys: [.localizedNameKey]))?.localizedName.map { ($0, folder) }
+    }
+}
+
+/// C:\Users\… or \\server\…: it can't lead anywhere on a Mac.
+public func rcIsWindowsPath(_ text: String) -> Bool {
+    text.range(of: #"^[\s"]*([A-Za-z]:\\|\\\\)"#, options: .regularExpression) != nil
 }
 
 /// New and pasted items are shown in a Finder window, except on the Desktop,

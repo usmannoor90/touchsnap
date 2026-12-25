@@ -15,13 +15,25 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.21.1</string>
+	<string>2.22.0</string>
 	<key>CFBundleVersion</key>
-	<string>2.21.1</string>
+	<string>2.22.0</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>To open a path you type in the Finder window you are in. Without it, the path opens in a new window.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>To keep a screenshot you drop on the shelf, and to show what is here while you type a path.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>To show what is here while you type a path.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>To show what is here while you type a path.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>To show what is here while you type a path.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>To show what is here while you type a path.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>MIT License</string>
 </dict>

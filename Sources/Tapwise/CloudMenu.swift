@@ -18,7 +18,8 @@ final class CloudMenu: NSObject, RCMenuHandler {
     private var menuOpen = false
     private var enabled = false
     // Main thread only: what the open menu acts on.
-    private var spot: FinderSpot?
+    private var folder: URL?
+    private var selected: [URL] = []
     private var point = CGPoint.zero
     private var settings = RCSettings.default
     private let openCheck = RCOpenCheck()
@@ -91,17 +92,10 @@ final class CloudMenu: NSObject, RCMenuHandler {
     }
 
     private func show(_ spot: FinderSpot, at p: CGPoint) {
-        self.spot = spot
         point = p
-        settings = RCStore.load()
-        openCheck.clear()  // apps may have been installed or removed since
-        guard let menu = rcBuildMenu(settings, selected: spot.selected, cutCount: CutBoard.shared.items.count,
-                                     showingHidden: RightClickActions.shared.showingHidden, openCheck: openCheck, target: self) else {
+        guard let menu = menu(for: spot.selected, in: spot.folder) else {
             menuOpen = false
             return finderMenu(nil)  // nothing to show here
-        }
-        if spot.selected.contains(where: { rcIsCloudAppFolder($0.path, home: home) }) {
-            menu.items.removeAll { $0.action == #selector(RCMenuHandler.cut(_:)) }
         }
         spot.select()
         menu.addItem(.separator())
@@ -112,6 +106,39 @@ final class CloudMenu: NSObject, RCMenuHandler {
         // Event positions count down from the main screen's top, AppKit's up from its bottom.
         // 2 points aside, or the first item (New File) is under the pointer and opens its submenu.
         menu.popUp(positioning: nil, at: NSPoint(x: p.x + 2, y: (NSScreen.screens.first?.frame.height ?? 0) - p.y), in: nil)
+        menuOpen = false
+    }
+
+    private func menu(for selected: [URL], in folder: URL) -> NSMenu? {
+        self.folder = folder
+        self.selected = selected
+        settings = RCStore.load()
+        openCheck.clear()  // apps may have been installed or removed since
+        let menu = rcBuildMenu(settings, selected: selected, cutCount: CutBoard.shared.items.count,
+                               showingHidden: RightClickActions.shared.showingHidden, openCheck: openCheck, target: self)
+        if selected.contains(where: { rcIsCloudAppFolder($0.path, home: home) }) {
+            menu?.items.removeAll { $0.action == #selector(RCMenuHandler.cut(_:)) }
+        }
+        return menu
+    }
+
+    /// The same items for a row in the path box, below the box's own (`first`).
+    func boxMenu(for url: URL, first: [NSMenuItem]) -> NSMenu {
+        let all = NSMenu(), own = menu(for: [url], in: url.deletingLastPathComponent())
+        first.forEach(all.addItem)
+        // Hidden files are switched in Finder's window, not for a row here.
+        let items = (own?.items ?? []).filter { $0.action != #selector(RCMenuHandler.hiddenFiles(_:)) }
+        if !items.isEmpty { all.addItem(.separator()) }
+        for i in items {
+            own?.removeItem(i)
+            all.addItem(i)
+        }
+        return all
+    }
+
+    func popUp(_ menu: NSMenu, at point: NSPoint) {
+        menuOpen = true
+        menu.popUp(positioning: nil, at: point, in: nil)
         menuOpen = false
     }
 
@@ -131,10 +158,10 @@ final class CloudMenu: NSObject, RCMenuHandler {
 
     private func send(_ action: RCAction, target: URL?, items: [URL] = [], option: String? = nil) {
         guard let target else { return }
+        PathBar.shared.close()  // when the click came from its menu
         RightClickActions.shared.handle(RCRequest(action: action, target: target.path, items: items.map(\.path), option: option))
     }
-    private var selected: [URL] { spot?.selected ?? [] }
-    private var createTarget: URL? { rcCreateTarget(selected: selected, folder: spot?.folder) }
+    private var createTarget: URL? { rcCreateTarget(selected: selected, folder: folder) }
 
     func newFile(_ sender: AnyObject?) {
         guard let tag = (sender as? NSMenuItem)?.tag, let option = rcNewFileOption(tag: tag, settings) else { return }
@@ -142,19 +169,21 @@ final class CloudMenu: NSObject, RCMenuHandler {
     }
     func newFolder(_ sender: AnyObject?) { send(.newFolder, target: createTarget) }
     func paste(_ sender: AnyObject?) { send(.paste, target: createTarget) }
-    func cut(_ sender: AnyObject?) { send(.cut, target: spot?.folder, items: selected) }
-    func hiddenFiles(_ sender: AnyObject?) { send(.hiddenFiles, target: spot?.folder) }
-    func chooseApp(_ sender: AnyObject?) { send(.openIn, target: spot?.folder, items: selected, option: RCNames.chooseApp) }
+    func cut(_ sender: AnyObject?) { send(.cut, target: folder, items: selected) }
+    func hiddenFiles(_ sender: AnyObject?) { send(.hiddenFiles, target: folder) }
+    func chooseApp(_ sender: AnyObject?) { send(.openIn, target: folder, items: selected, option: RCNames.chooseApp) }
     func openIn(_ sender: AnyObject?) {
         guard let tag = (sender as? NSMenuItem)?.tag, settings.apps.indices.contains(tag) else { return }
-        send(.openIn, target: spot?.folder, items: selected, option: settings.apps[tag].id)
+        send(.openIn, target: folder, items: selected, option: settings.apps[tag].id)
     }
     func copyPath(_ sender: AnyObject?) {
-        rcCopyPaths(selected.isEmpty ? [spot?.folder].compactMap { $0 } : selected, windows: NSEvent.modifierFlags.contains(.option))
+        rcCopyPaths(selected.isEmpty ? [folder].compactMap { $0 } : selected, windows: NSEvent.modifierFlags.contains(.option))
+        PathBar.shared.done("Path copied")
     }
     func copyName(_ sender: AnyObject?) {
         // An app's folder is called "Documents" on disk but shown as the app's name.
         rcCopyText(selected.map { rcIsCloudAppFolder($0.path, home: home) ? FileManager.default.displayName(atPath: $0.path) : $0.lastPathComponent }
             .joined(separator: "\n"))
+        PathBar.shared.done("Name copied")
     }
 }

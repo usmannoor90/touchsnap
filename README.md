@@ -4,7 +4,7 @@
 
 <p align="center"><b>Your Mac trackpad, without the wait.</b><br>
 Taps click the instant you lift. Drags drop the moment you let go.<br>
-And Finder gets the right-click menu it always needed.</p>
+And Finder gets the tools you miss from Windows.</p>
 
 <p align="center"><a href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip"><b>Download for Mac</b></a> · free and open source · macOS 13 or later · <a href="https://usmannoor90.github.io/touchsnap/">Website</a> · <a href="https://www.patreon.com/TouchSnap">☕ Support on Patreon</a></p>
 
@@ -18,8 +18,10 @@ And Finder gets the right-click menu it always needed.</p>
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill that shows what’s cut.
 - **A shelf for files.** Collect files from different folders at the top of the screen, in a side bar or in a floating pill, then drag them into any folder or app, like Mail or a website. Off until you switch it on.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more, with icons in your own style and color. It also works in upload and save windows.
+- **Go to Path:** paste a path in Finder, press Return, and you're there, like the address bar in Windows Explorer. Matching folders and files show as you type.
+- **Finder keys like Windows:** Return opens, Delete goes back.
 
-It's a tiny native menu-bar app (a 3 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
+It's a tiny native menu-bar app (a 4 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
 
 ## Install
 
@@ -91,7 +93,7 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 
 ### Cut & Paste
 
-<p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Recorded in Finder: three photos cut with ⌘X spring a pill out of the notch with a card for each, and ⌘V moves them; then cut again, × keeps one, and ⌘V moves the other two"></p>
+<p align="center"><img src="docs/media/cut-paste.gif" width="640" alt="Three photos cut with ⌘X: a glass pill springs out of the notch with a card for each, and ⌘V moves them to another folder; then cut again, × keeps one, and ⌘V moves the other two back"></p>
 
 1. Select files and press **⌘X** (or right-click → Cut). A pill springs out of the notch with a card for each file.
 2. Open another folder and press **⌘V** (or right-click → Paste Here) to move them. After ⌘V, **⌘Z** undoes the move; after Paste Here it can’t. While Paste Here works on a big move, the pill says “Moving…”.
@@ -118,7 +120,7 @@ The files stay in their folder until you drag them out; the shelf only remembers
 
 ### Right-Click Menu
 
-<p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File makes untitled.md; Open In on a file lists the apps that can open it; New Folder"></p>
+<p align="center"><img src="docs/media/right-click.gif" width="640" alt="Right-click on empty space, New File makes untitled.md; on a file the menu has Cut, Copy Path, Copy Name and Open in"></p>
 
 Optional. Switch it on in the TouchSnap window → **Right-Click Menu**. You get:
 
@@ -139,6 +141,37 @@ To set it up:
 
 Each app shows only on what it can open. Works in Finder windows on your Mac and external drives, in other apps’ upload and save windows, and on the Desktop on recent macOS.
 
+### Go to Path
+
+<p align="center"><img src="docs/media/go-to-path.gif" width="640" alt="The button in Finder's toolbar opens a box; a pasted path and Return open that folder in the same window; then ⌘G, a few typed letters and the arrow keys lead to another folder"></p>
+
+Got a path? Paste it, press Return, and the folder or file opens.
+
+1. Press **⌘G** in Finder, or click the **Go to Path** button in its toolbar. The button comes with the [Right-Click Menu](#right-click-menu).
+2. Paste a path, or start typing. Matching folders and files show below.
+3. Press **Return**. A folder opens in the same window, a file in its app.
+
+Press ⌘G or click the button again to close the box; **Esc** closes it too.
+
+| Key | What it does |
+|---|---|
+| **↑ ↓**, **Page Up**, **Page Down** | choose from the list |
+| **→**, or the arrow beside a folder | shows what is in it |
+| **←**, or the round arrow | goes back out |
+| **Tab** | fills in the name |
+| **⌘Return** | opens a folder in a new tab, or shows a file in Finder |
+| **⇧Return** | opens a folder in a new window |
+| **⌃Return**, or a right-click | the same menu you have in Finder |
+
+While you type, **← →** move the cursor as usual. **Open in** picks another app. On the **Go to Path** page you choose what Return does, what the list shows, its size and how the box looks.
+
+**In other apps’ upload and save windows:** press **⌘G** there, or right-click and choose **Go to Path…**. Return goes to the folder or selects the file; you still click Open yourself.
+
+**Good to know**
+- Quotes, `~` and `file://` are fine. Windows paths like `C:\…` can’t work on a Mac.
+- No button? In Finder, choose **View → Customize Toolbar…** and drag **Go to Path** in. Drag it out there if you don’t want it. Turning the Right-Click Menu off takes the button away, and macOS does not put it back by itself.
+- The first time, macOS asks whether TouchSnap may control Finder. Say no, and folders open in a new window instead. It may also ask whether TouchSnap may see your Desktop, Documents or Downloads: only to show what is in there while you type.
+
 ## The TouchSnap window
 
 Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSnap again from Applications. Each page does one job. A small demo shows the gesture and what it does, and **How to use it** by the title has the steps.
@@ -147,18 +180,19 @@ The menu itself shows whether TouchSnap is working, with a Pause button and a ti
 
 <p align="center"><img src="docs/media/settings-general.webp" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.webp" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.webp" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-shelf.webp" width="400" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does"><br>
-<img src="docs/media/settings-right-click-menu.webp" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
+<img src="docs/media/settings-right-click-menu.webp" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.webp" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
 <img src="docs/media/settings-shelf-look.webp" width="400" alt="How it looks, on the Shelf page: a live shelf, the four styles, and the colors"> <img src="docs/media/settings-tap-ripple.webp" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"><br>
-<img src="docs/media/settings-try-it.webp" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"> <img src="docs/media/settings-appearance.webp" width="400" alt="Appearance page: the four styles, how clear the glass is, and the colors of the TouchSnap window"></p>
+<img src="docs/media/settings-try-it.webp" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"> <img src="docs/media/settings-appearance.webp" width="400" alt="Appearance page: the four styles, how clear the glass is, and the colors of the TouchSnap window"><br>
+<img src="docs/media/settings-go-to-path.webp" width="400" alt="Go to Path page: the button to look for in Finder’s toolbar, Try It, the ⌘G switch, what Return does and what the list shows"></p>
 
 | | Pages |
 |---|---|
 | | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Tap Ripple** · **Try It** |
-| Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** |
+| Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** · **Go to Path** |
 | TouchSnap | **Appearance** (how this window looks) · **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
-**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style and color; **Appearance** gives the window itself the same choices, from clear Liquid Glass to a plain page; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
+**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style and color; **Go to Path** has the ⌘G switch, what Return does, what the list shows, its size, style and color; **Appearance** gives the window itself the same choices, from clear Liquid Glass to a plain page; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
 **Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications. The icon comes back by itself while a setup step is undone, such as a missing permission, so you can see the warning.
 

@@ -97,8 +97,11 @@ public struct Features {
     public var shelf = false
     /// ShelfPlace, as a Choice stores it.
     public var shelfPlace = 0.0
+    /// ⌘G in Finder opens the path box.
+    public var pathKey = true
+    public var pathReturn = 0.0, pathRows = 7.5, pathShows = 0.0
     /// How the shelf (and the ⌘X pill) and TouchSnap's own window look.
-    var shelfLook = LookValues(), windowLook = LookValues(color: ShelfLook.none)
+    var shelfLook = LookValues(), windowLook = LookValues(color: ShelfLook.none), pathLook = LookValues(color: ShelfLook.none)
     public var raiseDoubleClick = true
     /// A ripple on screen where you tap.
     public var tapRipple = false

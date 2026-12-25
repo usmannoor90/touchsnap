@@ -290,19 +290,7 @@ private struct ShelfPreview: View {
     }()
 
     var body: some View {
-        CutPillView(model: model)
-            .environment(\.colorScheme, .dark)
-            .frame(height: 192)
-            .background {
-                LinearGradient(colors: [0xF0508C, 0x7C3AED, 0x2F8CF5].map { Color(nsColor: Theme.rgb($0)) }, startPoint: .leading, endPoint: .trailing)
-                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF59A45))).frame(width: 130).offset(x: -150, y: 40) }
-                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF4F9F6))).frame(width: 90).offset(x: 190, y: -50) }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .allowsHitTesting(false)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("How the shelf looks now")
-            .padding(.vertical, 4)
+        CutPillView(model: model).lookPreview("How the shelf looks now")
     }
 }
 

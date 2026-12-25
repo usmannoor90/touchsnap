@@ -6,11 +6,12 @@ import CoreGraphics
 // Only when Finder is frontmost, no modifier is held, and keyboard focus is on
 // a file view (never while renaming, in the search box, or in a dialog).
 // The same in other apps' open and save windows (see FilePicker).
-let KEY_RETURN: Int64 = 36
+public let KEY_RETURN: Int64 = 36
 let KEY_DELETE: Int64 = 51  // the Mac "delete" key = Backspace
-let KEY_DOWN_ARROW: Int64 = 125
+public let KEY_DOWN_ARROW: Int64 = 125, KEY_UP_ARROW: Int64 = 126, KEY_LEFT_ARROW: Int64 = 123, KEY_RIGHT_ARROW: Int64 = 124, KEY_PAGE_UP: Int64 = 116, KEY_PAGE_DOWN: Int64 = 121, KEY_TAB: Int64 = 48, KEY_ENTER: Int64 = 76
 let KEY_LEFT_BRACKET: Int64 = 33
 let KEY_X: Int64 = 7, KEY_C: Int64 = 8, KEY_V: Int64 = 9  // ANSI positions
+public let KEY_G: Int64 = 5
 /// "." where it needs Shift (French, Belgian).
 public let KEY_SHIFTED_PERIOD: Int64 = 43
 // AXDesktop: the Desktop, an AXGroup told apart by its subrole.
@@ -78,6 +79,8 @@ public func cutAgain(failed: [URL], cutNow: [URL], countAtPaste: Int, count: Int
 
 /// Set by the app: something is cut, so ⌘V in Finder moves instead of copying.
 public var cutPending = false
+/// Set by the app: its path box has the keyboard, though Finder is still in front.
+public var pathBarOpen = false
 /// Keycode of C in the current keyboard layout (the app keeps it current).
 public var copyKeycode: Int64 = KEY_C
 /// Keycode of [ in the current layout: Finder's Back is ⌘[. nil when [ needs
@@ -100,6 +103,8 @@ public func keycode(of c: Character, layout: Data, keyboardType: UInt32) -> Int6
 }
 /// Called on the main thread after ⌘X became Copy, and after ⌘V became a move.
 public var finderCutHandler: ((CutRemap.Action) -> Void)?
+/// Called on the main thread after ⌘G in a Finder file view or in an open or save window.
+public var pathKeyHandler: (() -> Void)?
 
 /// Windows-style keys in Finder: Return opens the selection (Cmd+Down),
 /// Delete/Backspace goes back (Cmd+[). Decided on key-down and remembered
@@ -111,8 +116,9 @@ final class FinderKeys {
     /// Set while a file picker's file list has focus in the front app; same threads. Never text:
     /// the poll thread could free it while the tap reads it, which crashes the app.
     var pickerNow: FilePicker?
+    var inPicker = false  // the same, or its name or search field: ⌘G works there too
     private var pickerApp: (pid: pid_t, el: AXUIElement)?
-    private var lastFocused: AXUIElement?, lastPanel: FilePicker?
+    private var lastFocused: AXUIElement?, lastPanel: FilePicker?, lastIsList = false
     var busy = false  // the app in front was too slow to answer
     private var stopped = false
     private var app: AXUIElement?
@@ -123,7 +129,9 @@ final class FinderKeys {
             while !stopped {
                 let finderView = shouldRemap()
                 remapNow = finderView
-                pickerNow = finderView ? nil : pickerPanel()
+                let picker = finderView ? nil : pickerPanel()
+                inPicker = picker != nil
+                pickerNow = lastIsList ? picker : nil
                 Thread.sleep(forTimeInterval: FINDER_POLL_SECONDS)
             }
         }
@@ -135,6 +143,7 @@ final class FinderKeys {
         stopped = true
         remapNow = false
         pickerNow = nil
+        inPicker = false
     }
 
     private func finder() -> AXUIElement? {
@@ -178,10 +187,10 @@ final class FinderKeys {
             })
     }
 
-    /// In another app's open or save window with its file list focused: which kind, else nil.
+    /// In another app's open or save window, with its file list or a text field focused: which kind, else nil.
     /// Runs on the poll thread.
     private func pickerPanel() -> FilePicker? {
-        guard features.finderKeys, let front = NSWorkspace.shared.frontmostApplication,
+        guard features.finderKeys || features.pathKey, let front = NSWorkspace.shared.frontmostApplication,
               front.bundleIdentifier != "com.apple.finder", front.processIdentifier != getpid() else { return nil }
         let pid = front.processIdentifier
         if pickerApp?.pid != pid {
@@ -205,20 +214,13 @@ final class FinderKeys {
         return lastPanel.flatMap { launcherOpen() ? nil : $0 }
     }
 
-    /// The open or save window a file list is in, else nil.
     private func findPicker(_ focused: AXUIElement) -> FilePicker? {
-        if let role = attr(focused, "AXRole").1 as? String, FINDER_FILE_VIEW_ROLES.contains(role) {
-            var el = focused
-            for _ in 0..<30 {  // up to the window or sheet the list is in
-                guard let up = attr(el, "AXParent").1, CFGetTypeID(up) == AXUIElementGetTypeID() else { break }
-                el = up as! AXUIElement
-                let r = attr(el, "AXRole").1 as? String
-                if r == "AXWindow" || r == "AXSheet" {
-                    return (attr(el, "AXIdentifier").1 as? String).flatMap(FilePicker.init)
-                }
-            }
-        }
-        return nil
+        lastIsList = false
+        return pickerWindow(focused) { [self] el, name in
+            let value = attr(el, name).1
+            if name == kAXRoleAttribute, CFEqual(el, focused) { lastIsList = value as? String != kAXTextFieldRole }
+            return value
+        }?.kind
     }
 
     /// What Return or Delete becomes in a file picker. Return opens the selected folder
@@ -240,6 +242,7 @@ final class FinderKeys {
     /// True while Spotlight, Raycast, Alfred or a similar panel is on screen
     /// above normal windows.
     static func launcherOpen() -> Bool {
+        if pathBarOpen { return true }
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
             as? [[String: Any]] else { return false }
         for info in list {
@@ -287,10 +290,7 @@ final class FinderKeys {
             DispatchQueue.main.async { finderCutHandler?(.cancel) }
             return false
         }
-        var length = 0
-        var chars = [UniChar](repeating: 0, count: 4)
-        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &chars)
-        guard let r = FinderKeys.cutPaste(letter: String(utf16CodeUnits: chars, count: length), keycode: keycode,
+        guard let r = FinderKeys.cutPaste(letter: letter(of: event), keycode: keycode,
                                           flags: event.flags, fileView: remapNow, cutPending: cutPending,
                                           copyKey: copyKeycode) else { return false }
         cutActive[keycode] = (r.key, r.flags)
@@ -298,6 +298,24 @@ final class FinderKeys {
         event.flags = r.flags
         if r.action == .copy { cutPending = false }  // before ⌘V can arrive
         DispatchQueue.main.async { finderCutHandler?(r.action) }
+        return true
+    }
+
+    /// What the key types on the user's keyboard layout.
+    private func letter(of event: CGEvent) -> String {
+        var length = 0
+        var chars = [UniChar](repeating: 0, count: 4)
+        event.keyboardGetUnicodeString(maxStringLength: 4, actualStringLength: &length, unicodeString: &chars)
+        return String(utf16CodeUnits: chars, count: length)
+    }
+
+    /// ⌘G in a Finder file view opens the path box; Finder has no use for it (Go to Folder is ⇧⌘G). Not while typing a name.
+    /// The same in open and save windows.
+    func opensPathBox(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        guard type == .keyDown, features.pathKey, remapNow || inPicker, event.flags.intersection(MODIFIER_MASK) == .maskCommand else { return false }
+        let l = letter(of: event)
+        guard l.isEmpty ? event.getIntegerValueField(.keyboardEventKeycode) == KEY_G : l.lowercased() == "g" else { return false }
+        if !isRepeat(event) { DispatchQueue.main.async { pathKeyHandler?() } }
         return true
     }
 
@@ -378,7 +396,7 @@ final class PressGuard {
     @discardableResult
     func start() -> Bool {
         var mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue)
-        if features.finderKeys || features.finderCut {
+        if features.finderKeys || features.finderCut || features.pathKey {
             mask |= CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         }
         guard let port = env.tapCreate(mask, Unmanaged.passUnretained(self).toOpaque()) else {
@@ -399,7 +417,7 @@ final class PressGuard {
         }
         t.qualityOfService = .userInteractive
         t.start()
-        if features.finderKeys || features.finderCut {
+        if features.finderKeys || features.finderCut || features.pathKey {
             keysPaused = false
             finderKeys = FinderKeys()
             finderKeys?.start()
@@ -424,6 +442,7 @@ final class PressGuard {
             stop()
             features.finderKeys = false
             features.finderCut = false
+            features.pathKey = false
             keysPaused = true
             log.warning("macOS reported the event tap as too slow; Finder keys are off until TouchSnap restarts so typing can't lag")
         } else {
@@ -454,7 +473,7 @@ final class PressGuard {
             return event
         case .keyDown, .keyUp:
             guard let finderKeys else { return event }
-            return finderKeys.dropsRepeat(type, event) ? nil : finderKeys.handle(type, event)
+            return finderKeys.dropsRepeat(type, event) || finderKeys.opensPathBox(type, event) ? nil : finderKeys.handle(type, event)
         default:
             break
         }

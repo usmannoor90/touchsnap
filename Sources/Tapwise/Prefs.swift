@@ -53,7 +53,10 @@ enum Prefs {
     static let shelf = Toggle_(key: "shelf", title: "Open the shelf when I drag files", short: "Shelf",
                                detail: "It stays open with your files, in every app, until you take them out.",
                                symbol: "tray", path: \.shelf)
-    static let all = gestures + system + cut + [ripple, shelf]
+    static let pathKey = Toggle_(key: "pathKey", title: "\u{2318}G opens it", short: "\u{2318}G",
+                                 detail: "In Finder and in upload and save windows. Not while you rename a file.",
+                                 symbol: "keyboard", path: \.pathKey)
+    static let all = gestures + system + cut + [ripple, shelf, pathKey]
     /// The menu's tiles, by heading; the pill's switches stay on its page.
     static let trackpadTiles = gestures, finderTiles = [system[0], cut[0]], macTiles = [system[1]]
     static let quick = trackpadTiles + finderTiles + macTiles
@@ -98,7 +101,7 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.shelf.ownKeys + Look.window.ownKeys + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.shelf.ownKeys + Look.window.ownKeys + Look.path.ownKeys + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
         CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()
@@ -109,8 +112,8 @@ enum Prefs {
     static func set(_ t: Toggle_, _ on: Bool) {
         UserDefaults.standard.set(on, forKey: t.key)
         features[keyPath: t.path] = on
-        if t.path == \Features.finderKeys || t.path == \Features.finderCut {
-            load()  // both as saved: the engine may have paused them (PressGuard.recover)
+        if [\Features.finderKeys, \.finderCut, \.pathKey].contains(t.path) {
+            load()  // all as saved: the engine may have paused them (PressGuard.recover)
             Engine.shared.restartPressGuard()
         }
         if t.path == \Features.finderCut && !on { CutBoard.shared.clear() }

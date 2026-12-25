@@ -104,6 +104,24 @@ struct AppearancePage: View {
     }
 }
 
+extension View {
+    /// Shows this over something colorful, so the glass shows. Only to look at.
+    func lookPreview(_ label: String) -> some View {
+        environment(\.colorScheme, .dark)
+            .padding(.vertical, 16).frame(maxWidth: .infinity, minHeight: 192)
+            .background {
+                LinearGradient(colors: [0xF0508C, 0x7C3AED, 0x2F8CF5].map { Color(nsColor: Theme.rgb($0)) }, startPoint: .leading, endPoint: .trailing)
+                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF59A45))).frame(width: 130).offset(x: -150, y: 40) }
+                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF4F9F6))).frame(width: 90).offset(x: 190, y: -50) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label)
+            .padding(.vertical, 4)
+    }
+}
+
 /// Everything a Look can be, with a live one on top.
 struct LookSections<Preview: View>: View {
     let name: String, standard: String
@@ -135,7 +153,7 @@ struct LookSections<Preview: View>: View {
                 note("Reduce Transparency is on in macOS, so the \(name) stays solid.")
             }
             if style < 2, look.color != ShelfLook.none { ChoiceRow(l.dark) }
-            if #available(macOS 26.0, *), style == 0, look.color == ShelfLook.none, !look.noGlass { ChoiceRow(l.center) }  // the frosted one before it is always blurred
+            if #available(macOS 26.0, *), style == 0, look.color == ShelfLook.none, !look.noGlass, l.center.key != Look.path.center.key { ChoiceRow(l.center) }  // the frosted one before it is always blurred, and so is the path box: other words are right behind it
             if style == 2 { ChoiceRow(l.direction) }
         } header: {
             if Preview.self != EmptyView.self { Text("How it looks") }  // else the page's own title says it

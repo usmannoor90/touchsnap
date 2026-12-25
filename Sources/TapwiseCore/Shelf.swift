@@ -133,3 +133,15 @@ public func appUnder(_ p: CGPoint) -> pid_t? {
     }
     return window?[kCGWindowOwnerPID as String] as? pid_t
 }
+
+/// An app's window in front, in CGEvent coordinates. Tiny ones are tooltips and the like. Of Finder's tabs, the one
+/// that shows: AppleScript knows it by the same `id`, but calls the first tab the front one.
+public func frontWindow(of pid: pid_t) -> (id: Int, bounds: CGRect)? {
+    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+    return list.lazy.filter { $0[kCGWindowLayer as String] as? Int == 0 && $0[kCGWindowOwnerPID as String] as? pid_t == pid }
+        .compactMap { w in
+            guard let id = w[kCGWindowNumber as String] as? Int, let b = w[kCGWindowBounds as String] as? NSDictionary else { return nil }
+            return CGRect(dictionaryRepresentation: b).map { (id, $0) }
+        }
+        .first { $0.1.width > 200 && $0.1.height > 100 }
+}
