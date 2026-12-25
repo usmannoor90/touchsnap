@@ -343,6 +343,17 @@ let pressGuardCallback: CGEventTapCallBack = { _, type, event, refcon in
     return guard_.handle(type, event).map { Unmanaged.passUnretained($0) }
 }
 
+/// Something several threads read and replace. Without the lock, one could free it while another takes it, which crashes the app.
+@propertyWrapper final class Locked<T> {
+    private let lock = NSLock()
+    private var value: T
+    init(wrappedValue: T) { value = wrappedValue }
+    var wrappedValue: T {
+        get { lock.withLock { value } }
+        set { lock.withLock { value = newValue } }
+    }
+}
+
 /// Event tap that swallows a real trackpad press (and its release) while a
 /// synthetic tap-drag is in progress. Measured on a real user: when dragging a
 /// window they often press the trackpad 80-150 ms after landing, i.e. after
@@ -351,8 +362,9 @@ let pressGuardCallback: CGEventTapCallBack = { _, type, event, refcon in
 /// down. Events we post are tagged and always pass through. The same tap does
 /// the Finder keys and sees our own clicks for the dropped-click check.
 final class PressGuard {
-    var port: CFMachPort?
-    var finderKeys: FinderKeys?
+    // Shared by the tap, the supervisor and, while quitting, the main thread.
+    @Locked var port: CFMachPort?
+    @Locked var finderKeys: FinderKeys?
     var swallowUp = false
     var timeouts: [Double] = []
     var turnedOff = false  // macOS turned the tap off: maybe the permission is gone (see TrustWatch)

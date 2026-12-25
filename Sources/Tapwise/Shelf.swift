@@ -58,7 +58,7 @@ final class Shelf: NSObject, ObservableObject, NSDraggingSource {
 
     func add(_ urls: [URL]) {
         let kept = urls.map { shelfKeeping($0) }
-        set(shelfAdding(kept, to: items), .kept(urls.count, saved: zip(urls, kept).filter { $0 != $1 }.count))
+        set(shelfAdding(zip(kept, urls).map { $0 ?? $1 }, to: items), shelfNote(dropped: urls, kept: kept))
         endDrag()
     }
 

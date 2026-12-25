@@ -213,6 +213,19 @@ extension Engine_ {
             #expect(DispatchTime.now().uptimeNanoseconds - start < 50_000_000, "launcher check is fast (<50 ms)")
         }
 
+        /// Quitting stops the guard on the main thread while the supervisor does too, and the tap still reads from it.
+        @Test func stoppedByTwoThreadsAtOnce() {
+            let pg = PressGuard()
+            for _ in 0..<5000 {
+                pg.port = CFMachPortCreate(nil, { _, _, _, _ in }, nil, nil)
+                pg.finderKeys = FinderKeys()
+                DispatchQueue.concurrentPerform(iterations: 3) { i in
+                    if i < 2 { pg.stop() } else { _ = pg.finderKeys?.busy }
+                }
+            }
+            #expect(pg.port == nil && pg.finderKeys == nil)
+        }
+
         @Test func slowTapCutoff() {
             // One timeout re-arms, a second within the window gives up.
             let pg = PressGuard()
