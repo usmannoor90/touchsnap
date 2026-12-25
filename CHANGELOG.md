@@ -3,6 +3,19 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.21.0] - 2026-12-25
+### Added
+- **The TouchSnap window is Liquid Glass too:** clear glass from edge to edge that bends what is behind it, with the list and the page on two panels of their own so every word reads. Its look is yours (TouchSnap window → Appearance): Liquid Glass, Blur, Gradient or Solid, without a color, in black, eight other colors or your own, with the same Darkness, Direction and **Center** settings as the shelf. The window changes at once as you pick. For a plain page, choose Solid without a color. Without a color it follows your Mac’s light or dark mode; the colors are dark, so the text turns light on them.
+
+### Changed
+- Website: the glass is clear in the middle now, without the tint. Only the bar at the top stays soft, so its words read over the page.
+- On macOS before 26 the shelf’s Center setting is gone: it did nothing there. With Increase Contrast on, the look settings say why the shelf stays black.
+
+### Fixed
+- The shelf and the ⌘X pill go back to their place at once when you plug in a screen, change the resolution or move the Dock. Before, they waited for the next app switch.
+- If the shelf changes while you are dragging it, it no longer stays in the wrong spot until the next drag.
+- Website: it no longer keeps the glass it made for old window sizes, and the settings pictures, taken again with the new window, are 3 to 8 times smaller.
+
 ## [2.20.0] - 2026-12-25
 ### Added
 - **Choose where the shelf opens** (TouchSnap window → Shelf → Where it opens), for when another app uses the notch or you want it closer. **Top of the screen** is as before. **Side bar** sits at the edge of the screen; drag it up, down or to the other side. **Floating pill** goes wherever you drag it and remembers the spot. All three work the same, and the ⌘X pill opens in the same place.

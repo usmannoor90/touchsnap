@@ -205,6 +205,10 @@ final class CutPill {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
         ) { [weak self] _ in self?.update() }
+        // A screen plugged in or out, another resolution, or the Dock moved: back to its place.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.update() }
         // The pill lives on one desktop at a time (macOS left an "every desktop" window behind):
         // once a switch has ended, bring it to the desktop now on screen.
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -541,23 +545,15 @@ struct CutPillView: View {
     var onSmall: (Bool) -> Void = { _ in }
     var onShelf: (Bool) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.accessibilityReduceTransparency) private var noGlass
-    @Environment(\.colorSchemeContrast) private var contrast
-    // Its look. Read here, so it changes on the screen while the user picks.
-    @AppStorage(Choice.shelfStyle.key) private var style = Choice.shelfStyle.standard
-    @AppStorage(Choice.shelfColor.key) private var color = Choice.shelfColor.standard
-    @AppStorage(Choice.shelfColor2.key) private var color2 = Choice.shelfColor2.standard
-    @AppStorage(Choice.shelfDirection.key) private var direction = Choice.shelfDirection.standard
-    @AppStorage(Choice.shelfDark.key) private var darkness = Choice.shelfDark.standard
-    @AppStorage(Choice.shelfCenter.key) private var center = Choice.shelfCenter.standard
-    @AppStorage(Prefs.ownShelfKeys[0]) private var own = Prefs.ownShelfColor
-    @AppStorage(Prefs.ownShelfKeys[1]) private var own2 = Prefs.ownShelfColor2
+    private let look = LookStyle(.shelf)
+    private var accent: Color { look.accent }
 
     var body: some View {
         // Square where it meets the notch or the edge of the screen.
         let r = model.radius, left = model.left ? 0 : r, right = model.place == .side && !model.left ? 0 : r
         let shape = UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : left, bottomLeadingRadius: left,
                                            bottomTrailingRadius: right, topTrailingRadius: model.notch > 0 ? 0 : right)
+        let bare = look.bare, clearness = look.clearness
         let lit = model.catching && model.over  // files above it: the edge lights up
         // The content keeps its open layout and fades; only the glass changes size. Never fade the glass: it goes flat.
         content
@@ -570,7 +566,7 @@ struct CutPillView: View {
             .clipShape(shape)
             .background { notch.clipShape(shape) }
             .background {
-                surface(shape).overlay(shape.strokeBorder(accent.opacity(lit ? 0.9 : 0), lineWidth: 1.5))
+                LookGlass(look: look, shape: shape).overlay(shape.strokeBorder(accent.opacity(lit ? 0.9 : 0), lineWidth: 1.5))
                     .padding(model.notch > 0 ? .top : model.place != .side ? [] : model.left ? .leading : .trailing, -20)  // no edge along the screen's own
             }
             .background(shape.fill(.black).shadow(color: .black.opacity(model.open ? 0.35 : 0), radius: 14, y: 6)
@@ -578,43 +574,6 @@ struct CutPillView: View {
             // At least 0: else a window that is still small centres the taller pill, and it hangs below the notch for a moment.
             .padding(model.up ? .bottom : .top, model.place == .floating ? PillModel.margin : 0)
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: model.anchor)
-    }
-
-    /// No color, in a style that can be clear.
-    private var bare: Bool {
-        let style = Choice.shelfStyle.valid(style)
-        return style != 3 && !noGlass && contrast != .increased
-            && (Choice.shelfColor.valid(color) == ShelfLook.none || style == 2 && Choice.shelfColor2.valid(color2) == ShelfLook.none)
-    }
-    /// How much of the blur behind the words the user took away: 0 is all of it there.
-    private var clearness: Double { bare && Choice.shelfStyle.valid(style) == 0 ? 1 - Choice.shelfCenter.valid(center) : 0 }
-    private var accent: Color { Color(nsColor: Theme.rgb(ShelfLook.accent(Choice.shelfColor.valid(color), own: own))) }
-    private func shade(deep: Bool) -> Color { Color(nsColor: Theme.rgb(ShelfLook.shade(Choice.shelfColor.valid(color), own: own, deep: deep))) }
-
-    /// What the shelf is made of. Glass and blur are darker behind the words, so they read over a white page or other text too;
-    /// glass stays clear towards the edge, where it bends what is behind it.
-    @ViewBuilder private func surface(_ shape: UnevenRoundedRectangle) -> some View {
-        let edge = shape.strokeBorder(.white.opacity(0.16)), first = Choice.shelfColor.valid(color), last = Choice.shelfColor2.valid(color2)
-        // A color is lighter than black, so it needs a little more of it.
-        let dark = shade(deep: true).opacity(first == ShelfLook.none ? 0 : Choice.shelfDark.valid(darkness) + (first == ShelfLook.black ? 0 : 0.12))
-        switch Choice.shelfStyle.valid(style) {
-        case _ where contrast == .increased: shape.fill(.black).overlay(edge)
-        case 2:
-            let ends = [(UnitPoint.top, UnitPoint.bottom), (.leading, .trailing), (.topLeading, .bottomTrailing)][Int(Choice.shelfDirection.valid(direction))]
-            let second = Color(nsColor: Theme.rgb(ShelfLook.shade(last, own: own2, deep: false))), clear = !noGlass
-            // No color: the other one fades out over the blur.
-            let colors = [clear && first == ShelfLook.none ? second.opacity(0) : shade(deep: false), clear && last == ShelfLook.none ? shade(deep: false).opacity(0) : second]
-            shape.fill(.ultraThinMaterial).overlay(shape.fill(LinearGradient(colors: colors, startPoint: ends.0, endPoint: ends.1))).overlay(edge)
-        case 3: shape.fill(shade(deep: true)).overlay(edge)
-        case _ where noGlass: shape.fill(shade(deep: true)).overlay(edge)
-        case 0:
-            ZStack {
-                Rectangle().fill(.ultraThinMaterial).mask(shape.inset(by: 9).fill(.black.opacity(1 - clearness)).blur(radius: 5))
-                shape.inset(by: 6).fill(dark).blur(radius: 5)
-            }
-            .clipShape(shape).glassPanel(shape, clear: true)
-        default: shape.fill(.ultraThinMaterial).overlay(shape.fill(dark)).overlay(edge)
-        }
     }
 
     /// The notch's black, which melts into the shelf on every side.

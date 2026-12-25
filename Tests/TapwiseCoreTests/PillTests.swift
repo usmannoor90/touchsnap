@@ -85,6 +85,13 @@ import Testing
 }
 
 struct ShelfLookTests {
+    /// The shelf's look is stored on users' Macs under these names since 2.20.0; the window must not share them.
+    @Test func looksKeepTheirOwnSettings() {
+        #expect(Look.shelf.all.map(\.key) + Look.shelf.ownKeys == ["shelfStyle", "shelfColor", "shelfColor2", "shelfDirection", "shelfDark", "shelfCenter", "shelfOwnColor", "shelfOwnColor2"])
+        #expect(Set(Choice.all.map(\.key)).count == Choice.all.count)
+        #expect(Look.shelf.color.standard == ShelfLook.black && Look.window.color.standard == ShelfLook.none)
+    }
+
     /// The cream words (85% for the small ones) read on every color, and the icons too, also with the user's own color.
     @Test func wordsReadOnEveryColor() {
         func light(_ hex: Int) -> Double {
@@ -99,7 +106,7 @@ struct ShelfLookTests {
         }
         #expect(ShelfLook.shade(ShelfLook.black, own: 0, deep: true) == 0)
         for own in [0xFF0000, 0x0000FF, 0xFFFF00, 0x000000, 0xFFFFFF, 0xE0457B] {
-            for (name, c) in Choice.shelfColor.options {
+            for (name, c) in Look.shelf.color.options {
                 for deep in [true, false] {
                     let back = ShelfLook.shade(c, own: own, deep: deep), words = contrast(over(0xF3EBD6, back), back), icons = contrast(ShelfLook.accent(c, own: own), back)
                     #expect(words >= 4.5 && icons >= 4.5, "\(name) \(String(own, radix: 16)) \(words) \(icons)")

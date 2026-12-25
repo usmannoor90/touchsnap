@@ -1,8 +1,8 @@
-/* Liquid Glass on the web: a panel's edge bends what is behind it, like a lens, and its middle stays soft so the words read.
+/* Liquid Glass on the web: a panel's edge bends what is behind it, like a lens, and its middle is clear. Only the bar's is soft: words pass under it.
    Only Chrome, Edge and other Chromium browsers can bend a backdrop; the rest keep the clear, bright-edged glass of glass.css. */
 (() => {
 if(!navigator.userAgentData||matchMedia('(prefers-reduced-transparency: reduce),(prefers-contrast: more)').matches)return;
-const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'), made=new Map;
+const NS='http://www.w3.org/2000/svg', svg=document.createElementNS(NS,'svg'), made=new Map;let count=0;
 svg.setAttribute('style','position:absolute;width:0;height:0');svg.setAttribute('aria-hidden','true');document.body.append(svg);
 const corners=e=>{const s=getComputedStyle(e);return ['TopLeft','TopRight','BottomRight','BottomLeft'].map(c=>parseFloat(s['border'+c+'Radius'])||0)};
 
@@ -21,19 +21,21 @@ function map(w,h,radii,rim){
   g.putImageData(im,0,0);return c.toDataURL()}
 
 function lens(e){
-  const w=Math.round(e.offsetWidth), h=Math.round(e.offsetHeight), radii=corners(e), key=[w,h,...radii].join('-');
+  const w=Math.round(e.offsetWidth), h=Math.round(e.offsetHeight), radii=corners(e), soft=e.tagName==='NAV'?14:1, key=[w,h,soft,...radii].join('-');
   if(!w||!h||e.dataset.lens===key)return;
-  e.dataset.lens=key;
+  const old=e.dataset.lens;e.dataset.lens=key;
   if(!made.has(key)){
-    const id='lens'+made.size, rim=Math.min(26,Math.min(w,h)*.27);made.set(key,id);
+    const id='lens'+count++, rim=Math.min(26,Math.min(w,h)*.27);made.set(key,id);
     svg.insertAdjacentHTML('beforeend',`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
       <feImage href="${map(w,h,radii,rim)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>
       <feDisplacementMap in="SourceGraphic" in2="map" scale="${Math.round(rim*3)}" xChannelSelector="R" yChannelSelector="G" result="bent"/>
-      <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="soft"/>
+      <feGaussianBlur in="SourceGraphic" stdDeviation="${soft}" result="soft"/>
       <feColorMatrix in="map" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="middle"/>
       <feComposite in="soft" in2="middle" operator="in" result="calm"/>
       <feMerge><feMergeNode in="bent"/><feMergeNode in="calm"/></feMerge></filter>`)}
-  e.style.setProperty('backdrop-filter',`url(#${made.get(key)}) saturate(1.5)`)}
+  e.style.setProperty('backdrop-filter',`url(#${made.get(key)})`);
+  /* a panel that changes size gets a new one each time: drop the old one once nothing uses it */
+  if(old&&![...document.querySelectorAll('[data-lens]')].some(x=>x.dataset.lens===old)){document.getElementById(made.get(old))?.remove();made.delete(old)}}
 
 /* Made when a panel first comes near the screen, and again when its size changes. Not for the big cards: only soft rings
    are behind them, so little bends, and it made scrolling half as smooth. */

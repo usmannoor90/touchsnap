@@ -206,8 +206,15 @@ struct MoveHandle: NSViewRepresentable {
             if moved || hypot(d.width, d.height) > 3 { moved = true; CutPill.shared.dragged(to: d) }
         }
         override func mouseUp(with e: NSEvent) {
+            guard press != nil else { return }
             press = nil
             if moved { CutPill.shared.dragEnded() } else { click() }
+        }
+        /// The pill can change under the pointer, and a view that is gone never hears that the button went up.
+        override func viewWillMove(toWindow new: NSWindow?) {
+            guard new == nil, press != nil else { return }
+            press = nil
+            if moved { DispatchQueue.main.async { CutPill.shared.dragEnded() } }  // later: SwiftUI is still drawing
         }
     }
 }
@@ -254,7 +261,7 @@ struct ShelfPage: View {
                 Text("Dragging out works like a drag in Finder: on the same disk files move, so they leave the old folder. On another disk they are copied, and holding \u{2325} always copies. The shelf says which one it was. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is saved on your Desktop first. Emptying the shelf, or quitting TouchSnap, never touches the files.")
                     .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             }
-            ShelfLookSections()
+            LookSections(look: .shelf, name: "shelf", standard: "black Liquid Glass") { ShelfPreview() }
         }
     }
 
@@ -264,74 +271,6 @@ struct ShelfPage: View {
         case .floating: return "A pill you can put anywhere: drag it by an empty part, and it remembers the spot. Good if another app uses the notch. The \u{2318}X pill opens here too."
         default: return "Under the notch, or at the top of a screen without one. If another app uses the notch, choose one of the others. The \u{2318}X pill opens here too."
         }
-    }
-}
-
-/// The look of the shelf, picked over a live one.
-private struct ShelfLookSections: View {
-    @AppStorage(Choice.shelfStyle.key) private var style = Choice.shelfStyle.standard
-    @AppStorage(Choice.shelfColor.key) private var color = Choice.shelfColor.standard
-    @Environment(\.accessibilityReduceTransparency) private var noGlass
-
-    var body: some View {
-        let style = Choice.shelfStyle.valid(style)
-        Section {
-            ShelfPreview()
-            HStack(spacing: 8) {
-                ForEach(Choice.shelfStyle.options, id: \.value) { o in
-                    PictureTile(title: o.label, picked: style == o.value, action: { Prefs.set(.shelfStyle, o.value) }) {
-                        Image(systemName: ["drop.fill", "circle.dotted", "circle.righthalf.filled", "circle.fill"][Int(o.value)]).font(.title2).frame(height: 26)
-                    }
-                }
-            }
-            .padding(.vertical, 4)
-            if noGlass, style < 2 {
-                Text("Reduce Transparency is on in macOS, so the shelf stays solid.").font(.callout).foregroundStyle(Theme.quiet)
-            }
-            if style < 2, Choice.shelfColor.valid(color) != ShelfLook.none { ChoiceRow(.shelfDark) } else if style == 0, !noGlass { ChoiceRow(.shelfCenter) }
-            if style == 2 { ChoiceRow(.shelfDirection) }
-        } header: { Text("How it looks") } footer: {
-            Text("The \u{2318}X pill looks the same.").font(.callout).foregroundStyle(Theme.quiet)
-        }
-        Section(style == 2 ? "First color" : "Color") { ShelfColors(choice: .shelfColor, clear: style != 3, ownKey: Prefs.ownShelfKeys[0], own: Prefs.ownShelfColor) }
-        if style == 2 { Section("Second color") { ShelfColors(choice: .shelfColor2, clear: true, ownKey: Prefs.ownShelfKeys[1], own: Prefs.ownShelfColor2) } }
-        Section {
-            HStack {
-                RowText("Reset the look", "Puts the shelf back to black Liquid Glass.").accessibilityElement(children: .combine)
-                Spacer()
-                Button("Reset Look") { Prefs.resetShelfLook() }
-            }
-        }
-    }
-}
-
-private struct ShelfColors: View {
-    let choice: Choice
-    let clear: Bool  // a solid shelf can't be: it is black then
-    @AppStorage private var color: Double
-    @AppStorage private var own: Int
-
-    init(choice: Choice, clear: Bool, ownKey: String, own: Int) {
-        self.choice = choice
-        self.clear = clear
-        _color = AppStorage(wrappedValue: choice.standard, choice.key)
-        _own = AppStorage(wrappedValue: own, ownKey)
-    }
-
-    var body: some View {
-        let mine = Double(RippleColor.own.rawValue), stored = choice.valid(color), picked = !clear && stored == ShelfLook.none ? ShelfLook.black : stored
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: clear ? 6 : 5), spacing: 12) {
-            ForEach(choice.options.filter { $0.value != mine && (clear || $0.value != ShelfLook.none) }, id: \.value) { o in
-                if o.value == ShelfLook.none {
-                    Swatch(title: o.label, fill: AnyShapeStyle(.clear), picked: picked == o.value, help: "Clear, without a tint", check: .primary) { Prefs.set(choice, o.value) }
-                        .overlay(alignment: .top) { if picked != o.value { Image(systemName: "line.diagonal").font(.system(size: 22, weight: .light)).foregroundStyle(Theme.quiet).frame(height: 42).allowsHitTesting(false) } }
-                } else {
-                    Swatch(title: o.label, fill: RippleColor(rawValue: Int(o.value)).map(swatchFill) ?? AnyShapeStyle(.black), picked: picked == o.value) { Prefs.set(choice, o.value) }
-                }
-            }
-            OwnSwatch(hex: Binding(get: { own }, set: { own = $0; Prefs.set(choice, mine) }), picked: picked == mine) { Prefs.set(choice, mine) }
-        }
-        .padding(.vertical, 6)
     }
 }
 

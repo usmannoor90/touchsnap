@@ -145,20 +145,20 @@ Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSna
 
 The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. Point at a tile to see what it does; click it and the menu says what changed. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
 
-<p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
-<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-shelf.png" width="400" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does"><br>
-<img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
-<img src="docs/media/settings-shelf-look.png" width="400" alt="How it looks, on the Shelf page: a live shelf, the four styles, and the colors"> <img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"><br>
-<img src="docs/media/settings-try-it.png" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"></p>
+<p align="center"><img src="docs/media/settings-general.webp" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.webp" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
+<img src="docs/media/settings-cut-paste.webp" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-shelf.webp" width="400" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does"><br>
+<img src="docs/media/settings-right-click-menu.webp" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
+<img src="docs/media/settings-shelf-look.webp" width="400" alt="How it looks, on the Shelf page: a live shelf, the four styles, and the colors"> <img src="docs/media/settings-tap-ripple.webp" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"><br>
+<img src="docs/media/settings-try-it.webp" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"> <img src="docs/media/settings-appearance.webp" width="400" alt="Appearance page: the four styles, how clear the glass is, and the colors of the TouchSnap window"></p>
 
 | | Pages |
 |---|---|
 | | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Tap Ripple** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** |
-| TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
+| TouchSnap | **Appearance** (how this window looks) · **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
-**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style and color; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
+**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style and color; **Appearance** gives the window itself the same choices, from clear Liquid Glass to a plain page; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
 **Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications. The icon comes back by itself while a setup step is undone, such as a missing permission, so you can see the warning.
 

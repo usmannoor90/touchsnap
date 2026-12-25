@@ -5,7 +5,7 @@ public enum SettingsPage: String, CaseIterable {
     case general = "General"
     case tapping = "Tapping", dragging = "Dragging", rightClick = "Right-Click", ripple = "Tap Ripple", tryIt = "Try It"
     case keys = "Keys", cutPaste = "Cut & Paste", shelf = "Shelf", rightClickMenu = "Right-Click Menu"
-    case about = "About & Help"
+    case appearance = "Appearance", about = "About & Help"
 
     /// The page saved last time, with the 2.0–2.7 page names mapped to their nearest page.
     /// Nothing saved: General (setup) until setup is done, then Tapping.
@@ -30,7 +30,7 @@ public enum SettingsGroup: String, CaseIterable {
         case .start: return [.general]
         case .trackpad: return [.tapping, .dragging, .rightClick, .ripple, .tryIt]
         case .finder: return [.keys, .cutPaste, .shelf, .rightClickMenu]
-        case .app: return [.about]
+        case .app: return [.appearance, .about]
         }
     }
 }

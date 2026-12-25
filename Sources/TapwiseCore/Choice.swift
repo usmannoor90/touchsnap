@@ -58,25 +58,35 @@ public struct Choice {
     public static let shelfPlace = Choice(
         key: "shelfPlace", title: "Where the shelf opens", detail: "", symbol: "tray",
         options: [("Top of the screen", 0), ("Side bar", 1), ("Floating pill", 2)], path: \.shelfPlace)
-    public static let shelfStyle = Choice(
-        key: "shelfStyle", title: "Style", detail: "", symbol: "square.on.square",
-        options: [("Liquid Glass", 0), ("Blur", 1), ("Gradient", 2), ("Solid", 3)], path: \.shelfStyle)
-    public static let shelfColor = Choice(
-        key: "shelfColor", title: "Color", detail: "", symbol: "paintpalette", options: ShelfLook.colors, path: \.shelfColor)
-    public static let shelfColor2 = Choice(
-        key: "shelfColor2", title: "Second color", detail: "", symbol: "paintpalette.fill", options: ShelfLook.colors, path: \.shelfColor2)
-    public static let shelfDirection = Choice(
-        key: "shelfDirection", title: "Direction", detail: "Which way the first color turns into the second.", symbol: "arrow.down.right",
-        options: [("Down", 0), ("Across", 1), ("Diagonal", 2)], path: \.shelfDirection)
-    public static let shelfDark = Choice(
-        key: "shelfDark", title: "Darkness", detail: "Darker hides more of what is behind, so names are easier to read.", symbol: "circle.lefthalf.filled",
-        options: [("Normal", 0.4), ("Dark", 0.6), ("Very dark", 0.8)], path: \.shelfDark)
-    /// Only for Liquid Glass without a color: how much of the blur is behind the words.
-    public static let shelfCenter = Choice(
-        key: "shelfCenter", title: "Center", detail: "How much the glass hides behind the words. Over a busy page, names are easier to read with more.", symbol: "circle.dotted",
-        options: [("Clear", 0), ("Light", 0.35), ("Soft", 0.7), ("Frosted", 1)], path: \.shelfCenter)
-    public static let shelfLook = [shelfStyle, shelfColor, shelfColor2, shelfDirection, shelfDark, shelfCenter]
-    public static let all = [doubleTap, typing, dragTiming, keepDragKey, shelfPlace] + shelfLook + ripple
+    public static let all = [doubleTap, typing, dragTiming, keepDragKey, shelfPlace] + Look.shelf.all + Look.window.all + ripple
 
     private static func flag(_ f: CGEventFlags) -> Double { Double(f.rawValue) }
+}
+
+/// What a Look's settings are set to.
+struct LookValues { var style = 0.0, color = ShelfLook.black, color2 = 0.0, direction = 0.0, dark = 0.4, center = 1.0 }
+
+/// The settings for how something made of glass looks: the shelf, or TouchSnap's window.
+public struct Look {
+    public let style, color, color2, direction, dark, center: Choice
+    /// Where the user's own two colors are stored, 0xRRGGBB.
+    public let ownKeys: [String]
+    public var all: [Choice] { [style, color, color2, direction, dark, center] }
+
+    public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook)
+
+    private init(_ name: String, _ path: WritableKeyPath<Features, LookValues>) {
+        style = Choice(key: name + "Style", title: "Style", detail: "", symbol: "square.on.square",
+                       options: [("Liquid Glass", 0), ("Blur", 1), ("Gradient", 2), ("Solid", 3)], path: path.appending(path: \.style))
+        color = Choice(key: name + "Color", title: "Color", detail: "", symbol: "paintpalette", options: ShelfLook.colors, path: path.appending(path: \.color))
+        color2 = Choice(key: name + "Color2", title: "Second color", detail: "", symbol: "paintpalette.fill", options: ShelfLook.colors, path: path.appending(path: \.color2))
+        direction = Choice(key: name + "Direction", title: "Direction", detail: "Which way the first color turns into the second.", symbol: "arrow.down.right",
+                           options: [("Down", 0), ("Across", 1), ("Diagonal", 2)], path: path.appending(path: \.direction))
+        dark = Choice(key: name + "Dark", title: "Darkness", detail: "Darker hides more of what is behind, so words are easier to read.", symbol: "circle.lefthalf.filled",
+                      options: [("Normal", 0.4), ("Dark", 0.6), ("Very dark", 0.8)], path: path.appending(path: \.dark))
+        // Only for Liquid Glass without a color: how much of the blur is behind the words.
+        center = Choice(key: name + "Center", title: "Center", detail: "How much the glass hides behind the words. Over a busy page, words are easier to read with more.", symbol: "circle.dotted",
+                        options: [("Clear", 0), ("Light", 0.35), ("Soft", 0.7), ("Frosted", 1)], path: path.appending(path: \.center))
+        ownKeys = [name + "OwnColor", name + "OwnColor2"]
+    }
 }
