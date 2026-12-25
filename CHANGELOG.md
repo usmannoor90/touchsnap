@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.21.1] - 2026-12-25
+### Fixed
+- Shelf: when a new screenshot you drop on it can’t be copied to your Desktop (the disk is full, or macOS doesn’t let TouchSnap use the Desktop), it now says so and asks you to drag it out. Before, it said “Kept”, and macOS later deleted the picture.
+- TouchSnap could, very rarely, crash while quitting or pausing.
+
 ## [2.21.0] - 2026-12-25
 ### Added
 - **The TouchSnap window is Liquid Glass too:** clear glass from edge to edge that bends what is behind it, with the list and the page on two panels of their own so every word reads. Its look is yours (TouchSnap window → Appearance): Liquid Glass, Blur, Gradient or Solid, without a color, in black, eight other colors or your own, with the same Darkness, Direction and **Center** settings as the shelf. The window changes at once as you pick. For a plain page, choose Solid without a color. Without a color it follows your Mac’s light or dark mode; the colors are dark, so the text turns light on them.

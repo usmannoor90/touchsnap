@@ -32,15 +32,31 @@ struct ShelfTests {
         let shot = hidden.appendingPathComponent("Screenshot 1.png"), old = desktop.appendingPathComponent("Screenshot 1.png")
         try "new".write(to: shot, atomically: true, encoding: .utf8)
         try "old".write(to: old, atomically: true, encoding: .utf8)
-        func kept(_ u: URL) -> URL { shelfKeeping(u, temporary: [hidden.path + "/"], desktop: desktop) }
+        func kept(_ u: URL) -> URL? { shelfKeeping(u, temporary: [hidden.path + "/"], desktop: desktop) }
 
-        let copy = kept(shot)
+        let copy = try #require(kept(shot))
         #expect(copy.lastPathComponent == "Screenshot 1 2.png")
         #expect(try String(contentsOf: copy, encoding: .utf8) == "new")
         #expect(try String(contentsOf: old, encoding: .utf8) == "old", "nothing is replaced")
         #expect(kept(old) == old, "any other file stays where it is")
         let gone = hidden.appendingPathComponent("gone.png")
-        #expect(kept(gone) == gone)
+        #expect(kept(gone) == nil)
+    }
+
+    /// The disk is full, or macOS doesn't let TouchSnap use the Desktop.
+    @Test func saysWhenACopyCouldNotBeSaved() throws {
+        let fm = FileManager.default, root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: root) }
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        let shot = root.appendingPathComponent("Screenshot.png"), other = url("/x/a")
+        try "new".write(to: shot, atomically: true, encoding: .utf8)
+        let files = [shot, other]
+        let kept = files.map { shelfKeeping($0, temporary: [root.path + "/"], desktop: root.appendingPathComponent("no such folder")) }
+        #expect(kept == [nil, other])
+        #expect(shelfNote(dropped: files, kept: kept) == .unsaved(1), "never says it kept a file that macOS will delete")
+        #expect(shelfNote(dropped: files, kept: [url("/Desktop/Screenshot.png"), other]) == .kept(2, saved: 1))
+        #expect(shelfNote(dropped: [other], kept: [other]) == .kept(1))
+        #expect(ShelfNote.unsaved(1).detail != nil)
     }
 
     @Test func filesFinderDidNotMoveStay() {

@@ -272,8 +272,12 @@ final class CutPill {
 
     /// `note`: what just happened, shown for a moment. After a drop the whole shelf opens.
     func shelf(_ urls: [URL], _ note: ShelfNote?) {
-        var dropped = false
-        if case .kept = note { dropped = true }
+        var dropped = false, seconds = 3.0
+        switch note {
+        case .kept: dropped = true; if note?.detail == nil { seconds = 1.6 }
+        case .unsaved: dropped = true; seconds = 10  // time to read it and act
+        default: break
+        }
         // A file that comes back later may have changed: it gets a new picture.
         model.previews = model.previews.filter { urls.contains($0.key) || model.urls.contains($0.key) }
         loadPreviews(urls.prefix(20))  // shortcut: later ones show their plain icon, load on scroll if shelves get that long
@@ -282,7 +286,7 @@ final class CutPill {
             self.model.note = note
             if dropped { self.model.shelfOpen = true; self.model.shelfAway = false }
         }
-        hideNote(after: dropped && note?.detail == nil ? 1.6 : 3)
+        hideNote(after: seconds)
     }
 
     private func hideNote(after seconds: Double) {
@@ -763,8 +767,11 @@ struct CutPillView: View {
     private var shelfTitle: some View {
         let (icon, title) = model.catching ? model.over ? ("tray.and.arrow.down.fill", "Let go to keep them here") : ("tray.and.arrow.down", "Drop to keep")
             : model.note.map { note in
-                if case .missing = note { return ("questionmark.circle.fill", note.title) }
-                return ("checkmark.circle.fill", note.title)
+                switch note {
+                case .missing: return ("questionmark.circle.fill", note.title)
+                case .unsaved: return ("exclamationmark.triangle.fill", note.title)
+                default: return ("checkmark.circle.fill", note.title)
+                }
             } ?? ("tray.full.fill", "\(model.shelf.count) on the shelf")
         let detail = side && !model.shelf.isEmpty ? nil : shelfHint  // the side bar has it below
         return HStack(spacing: 8) {

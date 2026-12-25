@@ -64,24 +64,28 @@ public func isFileDrag(countAtPress: Int, count: Int, types: [String]) -> Bool {
 
 /// macOS soon deletes a file from its hidden temporary folder, such as a new screenshot dragged from
 /// its floating preview: a copy goes on the Desktop, and the shelf keeps that one.
+/// Nil: the copy failed, because the disk is full or macOS doesn't let TouchSnap use the Desktop.
 public func shelfKeeping(_ url: URL, temporary: [String] = ["/var/folders/", "/private/var/folders/"],
-                         desktop: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")) -> URL {
+                         desktop: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop")) -> URL? {
     guard temporary.contains(where: url.path.hasPrefix) else { return url }
     let copy = rcUniqueURL(in: desktop, base: url.deletingPathExtension().lastPathComponent,
                            ext: url.pathExtension.isEmpty ? nil : url.pathExtension, exists: rcExists)
-    return (try? FileManager.default.copyItem(at: url, to: copy)) == nil ? url : copy
+    return (try? FileManager.default.copyItem(at: url, to: copy)) == nil ? nil : copy
 }
 
 /// What the shelf says for a moment about what just happened.
 public enum ShelfNote: Equatable {
     /// `saved`: how many of them were copied to the Desktop (see shelfKeeping).
     case kept(Int, saved: Int = 0), missing(Int), copied(Int), moved(Int, byFinder: Bool)
+    /// So many are on the shelf, but only until macOS deletes them (see shelfKeeping).
+    case unsaved(Int)
     /// Another place was picked in the settings.
     case here(ShelfPlace)
 
     public var title: String {
         switch self {
         case .kept(let n, _): return "Kept \(n) \(n == 1 ? "item" : "items")"
+        case .unsaved(let n): return n == 1 ? "Couldn\u{2019}t save a copy" : "Couldn\u{2019}t save \(n) copies"
         case .missing(let n): return n == 1 ? "1 item is no longer there" : "\(n) items are no longer there"
         case .copied(let n): return "Copied \(n) \(n == 1 ? "item" : "items")"
         case .moved(let n, _): return "Moved \(n) \(n == 1 ? "item" : "items")"
@@ -91,6 +95,7 @@ public enum ShelfNote: Equatable {
     public var detail: String? {
         switch self {
         case .kept(_, let saved) where saved > 0: return saved == 1 ? "A copy is saved on your Desktop" : "\(saved) copies are saved on your Desktop"
+        case .unsaved(let n): return n == 1 ? "Drag it out now, or you lose it" : "Drag them out now, or you lose them"
         case .copied(let n): return n == 1 ? "The original stays in its folder" : "The originals stay in their folder"
         case .moved(_, byFinder: true): return "\u{2318}Z in Finder to undo"
         case .here(.side): return "Drag it up, down or to the other side"
@@ -98,6 +103,12 @@ public enum ShelfNote: Equatable {
         default: return nil
         }
     }
+}
+
+/// `kept`: what shelfKeeping made of each of the dropped `files`.
+public func shelfNote(dropped files: [URL], kept: [URL?]) -> ShelfNote {
+    let unsaved = kept.filter { $0 == nil }.count
+    return unsaved > 0 ? .unsaved(unsaved) : .kept(files.count, saved: zip(files, kept).filter { $0 != $1 }.count)
 }
 
 /// `dragged` files were let go somewhere, and `gone` of them left their folder. What the app there answered isn't
