@@ -634,14 +634,14 @@ public func rcRevealInWindow(_ dir: URL, home: String) -> Bool {
 
 /// Paste Here: moves items into `dir` the way Finder does. A taken name gets a
 /// free one ("x 2.txt"); nothing is ever replaced. Items already in `dir` stay
-/// put. One failure doesn't stop the rest.
-public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory(), fm: FileManager = .default) -> (moved: [URL], failed: [(URL, Error)]) {
+/// put. One failure doesn't stop the rest. `copied`: all there, but the original couldn't be deleted.
+public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory(), fm: FileManager = .default) -> (moved: [URL], copied: [URL], failed: [(URL, Error)]) {
     var isDir: ObjCBool = false
     guard fm.fileExists(atPath: dir.path, isDirectory: &isDir), isDir.boolValue, !rcIsPackage(dir) else {
-        return ([], items.map { ($0, RCError.notAFolder(dir.path)) })
+        return ([], [], items.map { ($0, RCError.notAFolder(dir.path)) })
     }
     let to = dir.resolvingSymlinksInPath().path
-    var moved: [URL] = [], failed: [(URL, Error)] = []
+    var moved: [URL] = [], copied: [URL] = [], failed: [(URL, Error)] = []
     for item in items {
         // Resolve the folder it's in, not the item: a symlink moves as itself.
         let from = item.deletingLastPathComponent().resolvingSymlinksInPath().path + "/" + item.lastPathComponent
@@ -657,9 +657,14 @@ public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory
         let base = ext == nil ? item.lastPathComponent : item.deletingPathExtension().lastPathComponent
         let dest = rcUniqueURL(in: dir, base: base, ext: ext, exists: rcExists)
         // moveItem refuses an existing destination, so a race can't replace anything.
-        do { try fm.moveItem(at: item, to: dest); moved.append(dest) } catch { failed.append((item, error)) }
+        do { try fm.moveItem(at: item, to: dest); moved.append(dest) } catch {
+            // To another drive macOS copies, then deletes. A copy that failed is cleaned up, so one that is there is whole.
+            // Unless the name was taken just now: then it is someone else's file.
+            let taken = (error as? CocoaError)?.code == .fileWriteFileExists
+            if !taken && rcExists(dest) { copied.append(dest) } else { failed.append((item, error)) }
+        }
     }
-    return (moved, failed)
+    return (moved, copied, failed)
 }
 
 /// " .YAML " -> "yaml". nil unless it is one plain extension: letters and
@@ -706,6 +711,13 @@ public final class RCOpenCheck {
         }
         cache[key] = v
         return v
+    }
+
+    /// Without the spare copies an updater keeps (Edge has some in ~/Library): they vanish after an update.
+    public static func withoutCopies(_ apps: [URL], main: (URL) -> URL? = {
+        Bundle(url: $0)?.bundleIdentifier.flatMap(NSWorkspace.shared.urlForApplication(withBundleIdentifier:))
+    }) -> [URL] {
+        apps.filter { (main($0) ?? $0).standardizedFileURL.path == $0.standardizedFileURL.path }
     }
 
     /// Apps can be installed or removed while this runs.

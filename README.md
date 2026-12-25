@@ -16,6 +16,7 @@ And Finder gets the right-click menu it always needed.</p>
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor. Hold fn for a long drag.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
 - **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
+- **A shelf for files.** Collect files from different folders at the top of the screen, then drag them into any folder or app, like Mail or a website. Off until you switch it on.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more, with icons in your own style and color. It also works in upload and save windows.
 
 It's a tiny native menu-bar app (a 3 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
@@ -64,7 +65,7 @@ A light touch clicks right away, like a Windows touchpad.
 2. Tap twice quickly in the same spot to open a folder; three times to select a line.
 3. Hold ⌘, ⇧, ⌥ or ⌃ while tapping for ⌘-click, ⇧-click and so on.
 
-A resting palm never clicks. Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.
+A resting palm or thumb never clicks, and you can tap with a finger while it rests there. Pressing the trackpad down, scrolling, pinching and swiping stay exactly as macOS does them.
 
 ### Dragging
 Tap, then touch again and slide. It drops the moment you lift.
@@ -98,6 +99,15 @@ The **Try It** page in the TouchSnap window is a practice board that shows what 
 
 With more than four files, click **+N** to see them all. In other apps the pill stays small, as a reminder, on whichever desktop you’re on. If it covers something in Finder, its **⌃ arrow** makes it small, just the count; click it to open it again. To always start small, turn off **Open the pill full size** on the Cut & Paste page. While renaming or searching, ⌘X and ⌘V work on text as usual. Nothing is ever replaced without Finder asking first.
 
+### Shelf
+Optional. Collect files from different folders, then drag them into any folder or app, like Mail or a website. Switch it on in the TouchSnap window → **Shelf**. (To move files inside Finder only, [Cut & Paste](#cut--paste) is quicker.)
+
+1. Start dragging files. A place to drop them opens at the top of the screen, under the notch if your Mac has one. Let go there.
+2. Go to another folder, app or desktop. The shelf stays open with your files. If it covers something, its **⌃ arrow** makes it small, just the count; click it to open it again. Over a full-screen app it is small by itself.
+3. Drag out one file, or **Drag all**. The shelf says whether they were moved or copied.
+
+The files stay in their folder until you drag them out; the shelf only remembers them. Dragging out works like a drag in Finder: on the same disk files **move**, so they leave the old folder (⌘Z in Finder undoes it). On another disk they are copied, and holding **⌥** always copies. **×** takes a file off the shelf and never deletes it. If Finder doesn’t move a file, for example because its name is taken and you choose Stop, it stays on the shelf. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is first saved on your Desktop; the shelf says so. The shelf is for files and folders, not text or pictures dragged from a website, and it is empty again after TouchSnap quits.
+
 ### Right-Click Menu
 
 <p align="center"><img src="docs/media/right-click.gif" width="640" alt="Recorded in Finder: right-click on empty space, New File makes untitled.md; Open In on a file lists the apps that can open it; New Folder"></p>
@@ -128,14 +138,15 @@ Open it from the menu-bar icon → **Open TouchSnap…**, or by opening TouchSna
 The menu itself shows whether TouchSnap is working, with a Pause button and a tile for each quick switch. Point at a tile to see what it does; click it and the menu says what changed. With Full Keyboard Access or VoiceOver on, the tiles are plain menu items instead.
 
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
-<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"><br>
-<img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"></p>
+<img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-shelf.png" width="400" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does"><br>
+<img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
+<img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"> <img src="docs/media/settings-try-it.png" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"></p>
 
 | | Pages |
 |---|---|
 | | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Tap Ripple** · **Try It** |
-| Finder | **Keys** · **Cut & Paste** · **Right-Click Menu** |
+| Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
 **Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
@@ -163,7 +174,7 @@ Restart Finder once so it picks up the new double-click speed: `killall Finder`
 
 <details><summary><b>A tap right after typing doesn't click</b></summary>
 
-That's the palm guard. Taps within 0.3 s of a key press are ignored. Change or turn off **Ignore taps while typing** on the **Tapping** page.
+That's the palm guard. Taps within 0.3 s of a key press, or with a key pressed during the touch, are ignored. Change or turn off **Ignore taps while typing** on the **Tapping** page.
 </details>
 
 <details><summary><b>Tap-drag only starts sometimes</b></summary>

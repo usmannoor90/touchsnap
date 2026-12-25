@@ -22,6 +22,7 @@ extension SettingsPage: Identifiable {
         case .tryIt: return "sparkles"
         case .keys: return "keyboard"
         case .cutPaste: return "scissors"
+        case .shelf: return "tray"
         case .rightClickMenu: return "contextualmenu.and.cursorarrow"
         case .about: return "questionmark.circle"
         }
@@ -89,6 +90,7 @@ struct RootView: View {
                 case .tryIt: TryItPage()
                 case .keys: KeysPage()
                 case .cutPaste: CutPastePage()
+                case .shelf: ShelfPage()
                 case .rightClickMenu: RightClickPage()
                 case .about: AboutPage()
                 }
@@ -401,7 +403,7 @@ struct StatusHero: View {
         }
         .foregroundStyle(.white)
         .padding(16)
-        .glassPanel(18)
+        .glassPanel(RoundedRectangle(cornerRadius: 18))
         .environment(\.colorScheme, .dark)  // light text: the backdrop is green in both modes
         .padding(EdgeInsets(top: 34, leading: 18, bottom: 18, trailing: 18))
         .background { TapBackdrop(pulse: pulse, kind: kind).saturation(on ? 1 : 0.35) }

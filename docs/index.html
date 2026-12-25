@@ -30,7 +30,7 @@
   "url": "https://usmannoor90.github.io/touchsnap/",
   "operatingSystem": "macOS 13 or later",
   "author": {"@type": "Person", "name": "usmannoor90", "url": "https://github.com/usmannoor90"},
-  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Long drags: hold a key to keep dragging", "Adjustable tap and drag timing", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app", "Right-click menu in upload and save windows", "Right-click menu icons in your own style and color", "Tap ripple with your own color, animation, size and speed", "Palm rejection"],
+  "featureList": ["Instant tap to click", "Tap-and-drag that releases when you lift", "Long drags: hold a key to keep dragging", "Adjustable tap and drag timing", "Two-finger tap right-click", "Windows-style Finder keys", "Finder right-click menu: New File, Cut and Paste, Copy Path, Open in Terminal, VS Code or any app", "Right-click menu in upload and save windows", "Right-click menu icons in your own style and color", "Shelf: collect files from different folders and drag them into any folder or app", "Tap ripple with your own color, animation, size and speed", "Palm rejection"],
   "applicationCategory": "UtilitiesApplication",
   "description": "Free macOS app. Fixes the MacBook trackpad drag delay: tap-and-drag releases the instant you lift your finger, taps click instantly, two-finger tap right-clicks, like a Windows Precision Touchpad.",
   "downloadUrl": "https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip",
@@ -124,8 +124,6 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 /* problem/tap */
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:center}
 @media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
-.taps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.tap{border:0;border-radius:18px;min-height:170px;padding:16px;text-align:left;cursor:pointer;font:inherit;color:#fff;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
 .playgrid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(20px,3vw,40px);margin-top:clamp(8px,2vw,20px);align-items:start}
 @media(max-width:860px){.playgrid{grid-template-columns:minmax(0,1fr)}}
 .seg{display:inline-flex;padding:4px;border-radius:99px;background:var(--soft);box-shadow:inset 0 0 0 1px var(--line);margin-bottom:14px}
@@ -151,7 +149,6 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .bars em{display:block;height:100%;width:0;background:var(--blue);border-radius:99px;transition:width .35s ease-out}
 .bars b{text-align:right;font-variant-numeric:tabular-nums}
 .meterline{color:var(--mute);font-size:15px;margin-top:12px}
-.tap .n{font:800 56px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}.tap small{font-size:14px;opacity:.85}
 @keyframes ring{from{opacity:1;transform:scale(.35)}to{opacity:0;transform:scale(1.8)}}
 /* finder */
 .finderband{background:var(--soft)}
@@ -212,15 +209,10 @@ nav .btn{min-height:40px;padding:0 16px;font-size:15px}
 .chips span{padding:6px 12px;border-radius:99px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line);font-size:14px}
 @media(max-width:600px){.wbody{grid-template-columns:minmax(0,1fr)}.side{display:none}}
 /* video, install, faq */
-.video{border-radius:18px;overflow:hidden;box-shadow:0 30px 60px -24px #04160f40;background:#000}
-.video video{display:block;width:100%}
-#recorded .split+.split{margin-top:56px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px;counter-reset:s}
 .steps li{list-style:none;padding:22px;border-radius:16px;background:var(--bg);counter-increment:s}
 .steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue);color:var(--on);font-weight:700;margin-bottom:12px}
 .steps{padding:0}
-.steps.plain li::before{content:none}.steps.plain h3 span{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-top:4px}
-.steps.plain ol{margin:10px 0 0;padding-left:20px}.steps.plain ol li{list-style:decimal;padding:0;background:none;border-radius:0;margin:4px 0}
 @media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
 details{border-bottom:1px solid var(--line);padding:16px 0;max-width:860px}
 summary{cursor:pointer;font-weight:600;font-size:18px}details p{margin:10px 0 0;color:var(--mute)}
@@ -335,6 +327,17 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 @keyframes kx{0%,9%,16%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}12%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
 @keyframes kv{0%,52%,59%,100%{transform:none;box-shadow:0 3px 0 #a99d7c}55%{transform:translateY(3px);box-shadow:0 0 0 #a99d7c}}
 /* right-click menu: New File ▸ Markdown makes untitled.md */
+.d-shelf{--T:5s}.d-shelf .b-fold{left:78%;bottom:22px;animation-name:sfold}
+.d-shelf .pill2{position:absolute;left:50%;top:0;width:170px;height:46px;border-radius:0 0 18px 18px;background:#000;color:#fff;font-size:12px;font-weight:600;text-align:center;line-height:46px;box-shadow:0 10px 24px #0007;animation-name:spill}
+.d-shelf .pill2 span{position:absolute;inset:0}.d-shelf .pa{animation-name:spa}.d-shelf .pb{animation-name:spb}.d-shelf .pc{animation-name:spc}
+.d-shelf .mv{position:absolute;left:22%;top:128px;z-index:2;animation-name:smove}.d-shelf .mv .b-file{position:relative}.d-shelf .mv .b-dot{left:0;top:22px;animation-name:sdot}
+@keyframes spill{0%,8%{transform:translate(-50%,-115%)}14%,88%{transform:translate(-50%,0)}95%,100%{transform:translate(-50%,-115%)}}
+@keyframes spa{0%,33%{opacity:1}36%,100%{opacity:0}}
+@keyframes spb{0%,33%{opacity:0}36%,80%{opacity:1}82%,100%{opacity:0}}
+@keyframes spc{0%,80%{opacity:0}82%,100%{opacity:1}}
+@keyframes smove{0%,8%{left:22%;top:128px;opacity:1;transform:none}30%{left:50%;top:26px;opacity:1;transform:scale(.9)}35%,50%{left:50%;top:14px;opacity:0;transform:scale(.3)}56%{left:50%;top:26px;opacity:1;transform:scale(.9)}78%{left:78%;top:120px;opacity:1;transform:none}83%,94%{left:78%;top:130px;opacity:0;transform:scale(.3)}95%{left:22%;top:128px;opacity:0;transform:none}100%{left:22%;top:128px;opacity:1}}
+@keyframes sdot{0%{opacity:0;transform:scale(1.7)}6%,31%{opacity:1;transform:none}35%,48%{opacity:0;transform:scale(1.3)}55%,79%{opacity:1;transform:none}83%,100%{opacity:0;transform:scale(1.3)}}
+@keyframes sfold{0%,79%,90%,100%{transform:none}84%{transform:scale(1.16)}}
 .d-menu{--T:4.8s}.d-menu .b-win{inset:16px 16px 16px}
 .d-menu .m1{left:16%;top:44px;animation-name:mm}.d-menu .m2{left:calc(16% + 136px);top:96px;min-width:96px;animation-name:ms}
 .d-menu .m1 .nf{animation-name:mhi1}.d-menu .m2 .md{animation-name:mhi2}
@@ -406,8 +409,8 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="factstrip rv" aria-label="TouchSnap in numbers">
   <div><b data-count="0" data-from="0.5" data-dec="1" data-unit=" s">0 s</b><span>drag hold after you lift</span></div>
   <div><b data-count="0.2" data-dec="1" data-unit="%">0.2%</b><span>CPU when idle</span></div>
-  <div><b data-count="18" data-unit=" MB">18 MB</b><span>memory when idle</span></div>
-  <div><b data-count="2" data-unit=" MB">3 MB</b><span>download</span></div>
+  <div><b data-count="18" data-unit=" MB">18 MB</b><span>memory in the menu bar</span></div>
+  <div><b data-count="3" data-unit=" MB">3 MB</b><span>download</span></div>
   <div><b>13+</b><span>macOS, Apple silicon &amp; Intel</span></div>
   <div><b>$0</b><span>free and open source</span></div>
 </section>
@@ -446,7 +449,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <article class="bcard rv w3" style="--i:1"><div class="demo d-drag" aria-hidden="true"><div class="b-tp"></div><div class="b-fold"><i></i>Projects</div><div class="mv"><div class="b-file"><i></i>notes.txt</div><i class="b-dot"></i></div><div class="b-res"><span class="b-chip">Dropped the instant you lift</span></div></div><h3>Dragging<span>It drops the moment you lift.</span></h3><ol><li>Tap once, then put your finger straight back down.</li><li>Slide to move the item; lift to drop it.</li><li>Just moving the cursor after a tap never drags.</li><li>Long way to go? Hold fn while you lift, and carry on with another stroke.</li></ol></article>
     <article class="bcard rv " style="--i:2"><div class="demo d-rc" aria-hidden="true"><div class="b-tp"><i class="b-dot"></i><i class="b-dot"></i></div><div class="b-menu"><i class="off">Open</i><i class="off">Get Info</i><hr><i class="tw">Copy Path</i><i class="tw">Open in Terminal</i></div></div><h3>Right-click<span>Two fingers, anywhere.</span></h3><ol><li>Rest two fingers lightly and lift them together.</li><li>The menu opens where the cursor is.</li></ol></article>
     <article class="bcard rv " style="--i:3"><div class="demo d-draw" aria-hidden="true"><div class="sel"></div><i class="b-dot"></i><span class="b-chip">580 × 310</span></div><h3>Drawing and screenshots<span>Tap, tap and drag to draw a selection.</span></h3><ol><li>Works in ⌘⇧5, screen recorders and drawing apps.</li><li>Lift to finish the selection.</li></ol></article>
-    <article class="bcard rv " style="--i:4"><div class="demo d-palm" aria-hidden="true"><div class="b-keys"><span class="b-key">T</span><span class="b-key">y</span><span class="b-key">p</span><span class="b-key">e</span><span class="b-key">s</span></div><div class="b-tp"></div><i class="palm"></i><div class="b-res"><span class="b-chip">Palm on the pad: no click</span></div></div><h3>Palm guard<span>A resting palm never clicks.</span></h3><ol><li>Taps right after a key press are ignored.</li><li>Scroll, pinch and swipe stay as macOS does them.</li></ol></article>
+    <article class="bcard rv " style="--i:4"><div class="demo d-palm" aria-hidden="true"><div class="b-keys"><span class="b-key">T</span><span class="b-key">y</span><span class="b-key">p</span><span class="b-key">e</span><span class="b-key">s</span></div><div class="b-tp"></div><i class="palm"></i><div class="b-res"><span class="b-chip">Palm on the pad: no click</span></div></div><h3>Palm guard<span>A resting palm never clicks.</span></h3><ol><li>Tap with a finger while your thumb or palm rests there.</li><li>Taps right after a key press are ignored.</li><li>Scroll, pinch and swipe stay as macOS does them.</li></ol></article>
   </div>
 </section>
 
@@ -473,8 +476,9 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
   <div class="in bento" aria-label="How to use each Finder feature">
     <article class="bcard rv w4" style="--i:0"><div class="demo d-cut" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file"><i></i>01.jpg</div><div class="b-file"><i></i>02.jpg</div><div class="b-file"><i></i>03.jpg</div><div class="b-fold"><i></i>Photos</div></div><div class="pill2"><div class="pa">✂ 3 items cut · ⌘V to move<div class="cards"><s></s><s></s><s></s></div></div><span class="pb">✓ Moved 3 items</span></div><div class="b-keys"><span class="b-key">⌘X</span><span class="b-key">⌘V</span></div></div><h3>Cut &amp; Paste<span>Move files with ⌘X and ⌘V.</span></h3><ol><li>Select files and press ⌘X. A pill springs out of the notch with a card for each.</li><li>Open another folder and press ⌘V. ⌘Z undoes it.</li><li>Esc cancels; × on a card keeps that one file. In other apps the pill stays small.</li></ol></article>
     <article class="bcard rv " style="--i:1"><div class="demo d-menu" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Desktop</header><div class="b-file made"><i></i>untitled.md</div></div><div class="b-menu m1"><i class="off">Get Info</i><hr><i class="tw nf">New File<span class="k">▸</span></i><i class="tw">New Folder</i><i class="tw">Copy Path</i></div><div class="b-menu m2"><i>Text</i><i class="md">Markdown</i><i>Python</i></div></div><h3>Right-Click Menu<span>New File, Copy Path, Open in…</span></h3><ol><li>Switch it on in TouchSnap → Right-Click Menu.</li><li>Pick what shows on folders, files and empty space.</li><li>Under Menu icons, choose their style and color.</li></ol></article>
-    <article class="bcard rv w3" style="--i:2"><div class="demo d-keys" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u><span class="pa">Desktop</span><span class="pb">Desktop ▸ Projects</span></header><div class="va"><div class="b-fold"><i></i>Projects</div><div class="b-file"><i></i>notes.txt</div><div class="b-file"><i></i>photo.jpg</div></div><div class="vb"><div class="b-file"><i></i>app.py</div><div class="b-file"><i></i>README.md</div><div class="b-fold"><i></i>assets</div></div></div><div class="b-keys"><span class="b-key">Return</span><span class="b-key">Delete</span></div></div><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a folder and press Return to open it.</li><li>Press Delete to go back.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></article>
-    <article class="bcard rv w3" style="--i:3"><div class="demo d-up" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Choose files to upload</header><div class="row"><b></b>notes.txt</div><div class="row on"><b></b>report.pdf</div><div class="row"><b></b>photo.jpg</div><div class="row"><b></b>todo.md</div></div><div class="b-menu"><i class="off">Quick Look</i><hr><i class="tw">New Folder</i><i class="tw cp">Copy Path</i><i class="tw">Open in Terminal</i></div><span class="b-chip">Copied /Users/you/report.pdf</span></div><h3>Upload and save windows<span>The same menu in every Open and Save panel.</span></h3><ol><li>Right-click in another app’s upload or save window.</li><li>New Folder, Copy Path and Open in are there too.</li></ol></article>
+    <article class="bcard rv " style="--i:2"><div class="demo d-shelf" aria-hidden="true"><div class="pill2"><span class="pa">Drop to keep</span><span class="pb">✓ Kept 1 item</span><span class="pc">✓ Moved 1 item</span></div><div class="b-fold"><i></i>Projects</div><div class="mv"><div class="b-file"><i></i>notes.txt</div><i class="b-dot"></i></div></div><h3>Shelf<span>Collect files, then drag them into any folder or app.</span></h3><ol><li>Switch it on in TouchSnap → Shelf.</li><li>Drag files up to the notch and let go. They stay in their folder.</li><li>Drag them out in another folder, in Mail or on a website. In Finder they move; hold ⌥ to copy.</li></ol></article>
+    <article class="bcard rv " style="--i:3"><div class="demo d-keys" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u><span class="pa">Desktop</span><span class="pb">Desktop ▸ Projects</span></header><div class="va"><div class="b-fold"><i></i>Projects</div><div class="b-file"><i></i>notes.txt</div><div class="b-file"><i></i>photo.jpg</div></div><div class="vb"><div class="b-file"><i></i>app.py</div><div class="b-file"><i></i>README.md</div><div class="b-fold"><i></i>assets</div></div></div><div class="b-keys"><span class="b-key">Return</span><span class="b-key">Delete</span></div></div><h3>Keys<span>Like Windows Explorer.</span></h3><ol><li>Select a folder and press Return to open it.</li><li>Press Delete to go back.</li><li>Renaming, search and ⌘Delete work as usual.</li></ol></article>
+    <article class="bcard rv " style="--i:4"><div class="demo d-up" aria-hidden="true"><div class="b-win"><header><u></u><u></u><u></u>Choose files to upload</header><div class="row"><b></b>notes.txt</div><div class="row on"><b></b>report.pdf</div><div class="row"><b></b>photo.jpg</div><div class="row"><b></b>todo.md</div></div><div class="b-menu"><i class="off">Quick Look</i><hr><i class="tw">New Folder</i><i class="tw cp">Copy Path</i><i class="tw">Open in Terminal</i></div><span class="b-chip">Copied /Users/you/report.pdf</span></div><h3>Upload and save windows<span>The same menu in every Open and Save panel.</span></h3><ol><li>Right-click in another app’s upload or save window.</li><li>New Folder, Copy Path and Open in are there too.</li></ol></article>
   </div>
   <div class="in builder" id="builder">
     <div>
@@ -505,7 +509,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="band" id="settings">
   <div class="in">
     <h2>One job per page, with how to use it</h2>
-    <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Tap Ripple, Try It), Finder (Keys, Cut &amp; Paste, Right-Click Menu) and TouchSnap (About &amp; Help). Tapping and Dragging let you adjust the timing and pick the long-drag key, Tap Ripple shows a ripple wherever you tap, in the color, animation, size and speed you like, and General can reset everything. Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
+    <p class="lead">General walks you through setup, counts down what's left, and shows whether TouchSnap is working. Then Trackpad (Tapping, Dragging, Right-Click, Tap Ripple, Try It), Finder (Keys, Cut &amp; Paste, Shelf, Right-Click Menu) and TouchSnap (About &amp; Help). Tapping and Dragging let you adjust the timing and pick the long-drag key, Tap Ripple shows a ripple wherever you tap, in the color, animation, size and speed you like, and General can reset everything. Every page says what it's for and how to use it, and it all works with VoiceOver and the keyboard.</p>
   </div>
   <div class="shotrow" tabindex="0" aria-label="Screenshots of the TouchSnap window, scroll sideways">
     <figure><img src="media/settings-general.png" width="1640" height="1280" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar" loading="lazy" decoding="async"><figcaption>General: status, Pause, Start at Login and the menu bar icon</figcaption></figure>
@@ -513,10 +517,9 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <figure><img src="media/settings-tap-ripple.png" width="1640" height="1280" alt="Tap Ripple page: a preview to tap, the on switch and the colors" loading="lazy" decoding="async"><figcaption>Tap Ripple: a ripple wherever you tap, in your color and animation</figcaption></figure>
     <figure><img src="media/settings-try-it.png" width="1640" height="1280" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw" loading="lazy" decoding="async"><figcaption>Try It: practise on a board that names every gesture it saw</figcaption></figure>
     <figure><img src="media/settings-cut-paste.png" width="1640" height="1280" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size" loading="lazy" decoding="async"><figcaption>Cut &amp; Paste: a switch for each part</figcaption></figure>
+    <figure><img src="media/settings-shelf.png" width="1640" height="1280" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does" loading="lazy" decoding="async"><figcaption>Shelf: collect files, then drag them where you need them</figcaption></figure>
     <figure><img src="media/settings-right-click-menu.png" width="1640" height="1280" alt="Right-Click Menu page: a sample Finder window and the menu you build" loading="lazy" decoding="async"><figcaption>Right-Click Menu: build your menu in a sample Finder window</figcaption></figure>
     <figure><img src="media/settings-menu-icons.png" width="1184" height="924" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors" loading="lazy" decoding="async"><figcaption>Menu icons: the style, thickness and color of the icons in Finder’s menu</figcaption></figure>
-  </div>
-  <div>
   </div>
 </section>
 
@@ -612,7 +615,7 @@ const path=t=>{const w=panes[0].el.clientWidth,h=panes[0].el.clientHeight,F=(fol
   if(t<.15)return[w*.12,h*.75,0];if(t<.25)return[w*.2,h*.45,0];
   if(t<.6){const k=(t-.25)/.35;return[w*(.2+(F-.2)*k),h*(.45-.04*Math.sin(k*3.1)),1]}
   if(t<.62)return[w*F,h*.41,2];const k=Math.min(1,(t-.62)/.2);return[w*(F-.45*k),h*(.41+.35*k),0]};
-let t0=performance.now(),phase=0;
+let t0=performance.now(),phase=0,frame=0;
 function tick(now){
   // hand the demo back to the loop after 3 s without pointer activity
   // a file the loop was carrying when the visitor took over is let go, or the loop could never resume
@@ -621,8 +624,10 @@ function tick(now){
     if(t<phase)for(const p of panes)if(!p.held)home(p);
     if(s===1&&!panes[0].held&&!dragging&&panes[0].file.style.opacity!=='0'){off=[0,0];move(x,y);grab(panes[0].fx+20,panes[0].fy+20)}
     move(x,y);if(s===2&&panes[0].held)lift();phase=t}
-  requestAnimationFrame(tick)}
-function start(){panes.forEach(home);if(!reduce)requestAnimationFrame(tick)}
+  frame=requestAnimationFrame(tick)}
+/* it rests off screen, and starts over when it is back */
+function start(){panes.forEach(home);if(!reduce)new IntersectionObserver(([e])=>{cancelAnimationFrame(frame);
+  if(e.isIntersecting){user=true;lastUser=-1e9;frame=requestAnimationFrame(tick)}}).observe(panes[0].el.parentElement)}
 new ResizeObserver(()=>panes.forEach(p=>{if(!p.held)home(p)})).observe(panes[0].el);start();
 
 /* trackpad playground: every gesture, felt as TouchSnap or as macOS */

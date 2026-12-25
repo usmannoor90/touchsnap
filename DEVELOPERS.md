@@ -9,7 +9,7 @@ TouchSnap was called LiftDrop from 2.2.0 to 2.7.0, and Tapwise before that. The 
 | Path | What it is |
 |---|---|
 | `Sources/TapwiseCore/` | Everything that can be tested without a Mac UI. `Gestures.swift`: the touch state machine and its timing constants. `Engine.swift`: wires touches to clicks. `PressGuard.swift`: the event tap (press guard, Finder keys, also in open and save windows, ⌘X/⌘V and Esc rules). `RightClick.swift`: right-click menu settings, file actions, safety checks and messages to the extension. `RightClickMenu.swift`: builds the menu, for the extension and the app. `FinderSpot.swift`: what was right-clicked in an iCloud Drive window. `Update.swift`: picks a newer release |
-| `Sources/Tapwise/` | The menu-bar app. `main.swift`: app start, menu, moving an old Tapwise.app aside. `MainWindow.swift`: the settings window. `RightClickPage.swift`: the right-click editor and Cut and Paste section. `RightClickActions.swift`: runs what the Finder extension asks for. `CloudMenu.swift`: the app's own right-click menu in iCloud Drive. `CutBoard.swift`: what's cut, the clipboard, the notch pill. `Updater.swift`: in-app updates. `Prefs.swift`: switches |
+| `Sources/Tapwise/` | The menu-bar app. `main.swift`: app start, menu, moving an old Tapwise.app aside. `MainWindow.swift`: the settings window. `RightClickPage.swift`: the right-click editor and Cut and Paste section. `RightClickActions.swift`: runs what the Finder extension asks for. `CloudMenu.swift`: the app's own right-click menu in iCloud Drive. `CutBoard.swift`: what's cut, the clipboard, the notch pill. `Shelf.swift`: files parked in that pill, dragging in and out. `Updater.swift`: in-app updates. `Prefs.swift`: switches |
 | `Sources/TapwiseFinder/` | The sandboxed Finder Sync extension (`TapwiseFinder.appex`): builds the right-click menu and draws the scissors badges. It asks the app to do the work |
 | `Tests/TapwiseCoreTests/` | Swift Testing suites for gestures, the event tap, right-click rules, cut keys and updates |
 | `App/` | `Info.plist` files for the app and the extension |
@@ -58,10 +58,13 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 | `MULTITOUCH_COOLDOWN` | 0.35 s | Taps are ignored this long after a scroll or other two-finger gesture |
 | `TYPING_COOLDOWN` | 0.30 s | Taps are ignored this long after a key press (palm guard) |
 | `PALM_MIN_SIZE` | 1.5 | A touch whose largest contact is bigger than this is a palm and never clicks. Measured: fingertips 0.5–1.3, palms 1.6–10.5 |
-| `PALM_EDGE_MAX_DENSITY` | 0.3 | A touch that never gets denser than this is the faint edge of a palm. Measured: fingertips 1.15–1.5, palm edges 0.05–0.12 |
+| `PALM_EDGE_MAX_DENSITY` | 0.5 | A touch that never gets denser than this is the faint edge of a palm, or a finger hovering beside a tap: it never clicks and is no second finger. Measured: fingertips 1.15–1.5, the lightest of a two-finger tap 0.79, palm edges 0.05–0.21, hovering fingers up to 0.30 |
+| `LAST_FINGER` | 5 | macOS numbers each contact: 1 the thumb to 5 the little finger, higher the parts of a palm. A flat thumb gets a palm's number from its 3rd frame, though it is as small as a fingertip |
 | `DOUBLE_TAP_MAX_FINGER_TRAVEL` | 0.10 | How far the finger may slide during the second tap of a double-tap |
 | `MULTI_MIN_FRAMES` | 3 | Frames (8 ms each) with two contacts before a touch counts as two-finger |
 | `RIGHT_TAP_MAX_DURATION` | 0.25 s | Longest two-finger touch that still right-clicks |
+| `CARRIED_MOVE_SECONDS` | 0.25 s | How often a tap-drag sends its own moves once an app has started to drag something out (a file). macOS already sends one per screen refresh, and more than an app can handle pile up: the file trailed up to 1 s behind |
+| `POINTER_SETTLE_SECONDS` | 0.003 s | A tap-drag's move waits this long, so it reads the pointer after macOS has moved it. Measured: 0.2–2.7 ms |
 | `RIGHT_TAP_MAX_CENTROID_TRAVEL` | 0.03 | How far the midpoint between the two fingers may move during a two-finger tap |
 
 `DOUBLE_TAP_MAX_GAP`, `DRAG_ARM_WINDOW` and `TYPING_COOLDOWN` are the standard values of settings the user can change: see [Sources/TapwiseCore/Choice.swift](Sources/TapwiseCore/Choice.swift). Diagnostics lists the ones that were changed.
@@ -92,7 +95,7 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 ### Safeguards
 
 - **Physical clicks are left alone.** If the trackpad is pressed during a touch, TouchSnap does nothing, so a click never counts twice (a checkbox won't toggle on and back off).
-- **Palm guard:** taps within 0.3 s of a key press are ignored, so resting your palm while typing doesn't move the text cursor. Touches the size of a palm, or as faint as a palm's edge, never click, right-click or drag (see `PALM_MIN_SIZE`).
+- **Palm guard:** taps within 0.3 s of a key press, or with a key pressed during the touch, are ignored, so resting your palm while typing doesn't move the text cursor. Touches the size of a palm, as faint as a palm's edge, or numbered as one by macOS never click, right-click or drag (see `PALM_MIN_SIZE`, `LAST_FINGER`). They are left out, not a reason to stop: a finger still taps, right-clicks and drags while a thumb or palm rests on the pad (`Gestures.fingertips`).
 - **Scroll guard:** for 0.35 s after a two-finger gesture, one-finger taps are ignored, so lifting your fingers unevenly after a scroll doesn't click.
 - **Phantom contacts ignored:** the trackpad sometimes reports a second contact for a frame or two as a finger lands. A touch only counts as two-finger after 3 frames (24 ms), so a tap never turns into a right-click.
 - **Magic Mouse is skipped.** Only trackpads are used.
@@ -117,6 +120,12 @@ The timing and distance values are constants at the top of [Sources/TapwiseCore/
 /usr/bin/log stream --predicate 'subsystem == "io.github.usmannoor90.Tapwise"' --level debug
 pluginkit -mAvvv -i io.github.usmannoor90.Tapwise.FinderExtension   # is the Finder extension registered, and where from?
 killall TapwiseFinder                                                # Finder starts a fresh copy on the next right-click
+```
+
+Each right-click writes one line with its two contacts (number, place, size, density, when they landed). After a menu nobody asked for:
+
+```sh
+/usr/bin/log show --last 10m --predicate 'subsystem == "io.github.usmannoor90.Tapwise" AND eventMessage BEGINSWITH "right click"'
 ```
 
 About → **Diagnostics** → **Copy** in the app gives the permission, event tap, click path and trackpad state for bug reports.

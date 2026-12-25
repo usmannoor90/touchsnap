@@ -2,7 +2,6 @@ import AppKit
 import ApplicationServices
 import Foundation
 
-let DEVICE_WAIT_SECONDS = 30  // how long to wait for trackpad hardware per attempt
 // A tap clicks when the finger lifts, so the two clicks of a double-tap land
 // 0.15-0.25 s apart (measured), slower than a physical double-click. Finder
 // ignores a double-click slower than the system "Double-click speed", and at
@@ -23,7 +22,7 @@ let TAP_RECREATE_FAILURES_BEFORE_RESTART = 3
 // for this long, reattach. An external mouse also moves the cursor without
 // frames, so repeat reattaches back off up to REATTACH_MAX_BACKOFF.
 let NO_FRAMES_REATTACH_SECONDS = 3.0
-let REATTACH_MAX_BACKOFF = 600.0
+let REATTACH_MAX_BACKOFF = 60.0  // also the longest a dead handle can last after mouse use
 // No trackpad attached (only mice, which answer at once): look again this often,
 // not every second. A Magic Trackpad switched on is found within this time.
 let NO_TRACKPAD_RETRY_SECONDS = 5.0
@@ -116,41 +115,30 @@ func stopDevices() {
     stateLock.unlock()
 }
 
-/// (Re)attach to every trackpad. Waits for the hardware to show up (it can be
-/// late at boot or after wake). `keepWaiting` lets pause/quit cut the wait short.
+/// (Re)attach to every trackpad there is now. Never waits for one: the Finder keys and
+/// everything else the supervisor does come after this, and its loop looks again.
 @discardableResult
-func startDevices(keepWaiting: () -> Bool = { true }) -> Bool {
+func startDevices(find: () -> CFArray? = createDeviceList) -> Bool {
     stopDevices()
-    guard multitouchAvailable else { return false }  // no use waiting for a device
-    for _ in 0..<DEVICE_WAIT_SECONDS {
-        deviceLock.lock()
-        deviceList = createDeviceList()
-        let devices = devices(in: deviceList)
-        if !devices.isEmpty {
-            for dev in devices {
-                let d = describe(dev)
-                if d.isMouse {
-                    log.info("skipping mouse (family \(d.family))")
-                    continue
-                }
-                stateLock.lock()
-                gestures[dev] = Gestures()
-                stateLock.unlock()
-                MTRegisterContactFrameCallback!(dev, touchCallback)
-                _ = MTDeviceStart!(dev, 0)
-                activeDevices.append(dev)
-                if d.builtIn { builtInTrackpads += 1 } else { externalTrackpads += 1 }
-                log.info("attached to \(d.builtIn ? "built-in" : "external", privacy: .public) trackpad (family \(d.family))")
-            }
-            defer { deviceLock.unlock() }
-            return !activeDevices.isEmpty
+    deviceLock.lock()
+    defer { deviceLock.unlock() }
+    deviceList = find()
+    for dev in devices(in: deviceList) {
+        let d = describe(dev)
+        if d.isMouse {
+            log.info("skipping mouse (family \(d.family))")
+            continue
         }
-        deviceLock.unlock()  // not while sleeping: quit must not wait on it
-        if !keepWaiting() { return false }
-        Thread.sleep(forTimeInterval: 1)
+        stateLock.lock()
+        gestures[dev] = Gestures()
+        stateLock.unlock()
+        MTRegisterContactFrameCallback!(dev, touchCallback)
+        _ = MTDeviceStart!(dev, 0)
+        activeDevices.append(dev)
+        if d.builtIn { builtInTrackpads += 1 } else { externalTrackpads += 1 }
+        log.info("attached to \(d.builtIn ? "built-in" : "external", privacy: .public) trackpad (family \(d.family))")
     }
-    log.warning("no multitouch device found after \(DEVICE_WAIT_SECONDS) s")
-    return false
+    return !activeDevices.isEmpty
 }
 
 /// End touches whose frames stopped arriving (see STALE_TOUCH_SECONDS).
@@ -423,8 +411,6 @@ public final class Engine {
     }
 
     private func loop() {
-        // Give up waiting for a trackpad when the permission goes: the taps must close now.
-        let keepWaiting = { !self.paused && (!self.trusted || AXIsProcessTrusted()) }
         var reattachBackoff = 30.0
         var nextReattach = 0.0
         var nextTrustCheck = env.monotonic() + 10
@@ -446,7 +432,7 @@ public final class Engine {
                 running = true
                 log.info("TouchSnap engine started (pid \(getpid()))")
                 if features.raiseDoubleClick { ensureDoubleClickTime() }
-                startDevices(keepWaiting: keepWaiting)
+                startDevices()
                 if trusted { pressGuard.start() }
                 lastFrameAny = env.monotonic()
                 continue
@@ -456,16 +442,17 @@ public final class Engine {
                 wakeRequested = false
                 log.info("wake from sleep, reattaching")
                 Thread.sleep(forTimeInterval: 1.5)
-                startDevices(keepWaiting: keepWaiting)
+                startDevices()
             } else if activeDevices.isEmpty {
                 if mono >= nextDeviceSearch {
-                    startDevices(keepWaiting: keepWaiting)
-                    nextDeviceSearch = env.monotonic() + NO_TRACKPAD_RETRY_SECONDS
+                    startDevices()
+                    // Nothing at all yet, as just after start or wake: look again on the next pass.
+                    nextDeviceSearch = devices(in: deviceList).isEmpty ? 0 : mono + NO_TRACKPAD_RETRY_SECONDS
                 }
             } else if let why = needsReattach(mono, nextReattach) {
                 log.warning("\(why, privacy: .public); reattaching")
                 reattachRequested = false
-                startDevices(keepWaiting: keepWaiting)
+                startDevices()
                 lastFrameAny = env.monotonic()
                 nextReattach = env.monotonic() + reattachBackoff
                 reattachBackoff = min(reattachBackoff * 2, REATTACH_MAX_BACKOFF)

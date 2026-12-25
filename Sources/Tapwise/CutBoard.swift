@@ -13,7 +13,7 @@ final class CutBoard: ObservableObject {
     @Published private(set) var items: [URL] = []
     private var clipboardCount = 0
     private var watch: Timer?
-    private let pill = CutPill()
+    private let pill = CutPill.shared
 
     func start() {
         finderCutHandler = { [weak self] action in
@@ -65,7 +65,7 @@ final class CutBoard: ObservableObject {
         watch?.invalidate()
         post()
         var tries = 0
-        watch = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] t in
+        watch = every(0.25) { [weak self] t in
             tries += 1
             if !moving.contains(where: rcExists) {
                 t.invalidate(); self?.pill.moved(moving.count, byFinder: true)
@@ -103,13 +103,18 @@ final class CutBoard: ObservableObject {
         set([])
     }
 
+    /// The "Show what's cut" switch changed: follow it now, not at the next cut.
+    func pillSwitched() {
+        if features.cutPill && !items.isEmpty { pill.show(items) } else { pill.hide() }
+    }
+
     private var copyWait: Timer?
 
     /// Takes the files once Finder put them on the clipboard; nothing if it never does.
     private func waitForFinderCopy(since count: Int) {
         copyWait?.invalidate()
         let start = Date()
-        copyWait = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] t in
+        copyWait = every(0.05) { [weak self] t in
             switch cutClipboardStep(countAtCut: count, count: NSPasteboard.general.changeCount,
                                     waited: Date().timeIntervalSince(start)) {
             case .take: t.invalidate(); self?.takeFromClipboard()
@@ -122,7 +127,7 @@ final class CutBoard: ObservableObject {
     private func endCutIfFinderCopies() {
         let count = clipboardCount, start = Date()
         copyWait?.invalidate()
-        copyWait = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] t in
+        copyWait = every(0.05) { [weak self] t in
             guard let self else { return t.invalidate() }
             switch cutClipboardStep(countAtCut: count, count: NSPasteboard.general.changeCount,
                                     waited: Date().timeIntervalSince(start)) {
@@ -150,7 +155,7 @@ final class CutBoard: ObservableObject {
         } else {
             if features.cutPill { pill.show(urls) }
             // Copying something else, or the files moving away, ends the cut.
-            watch = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+            watch = every(0.5) { [weak self] _ in
                 guard let self else { return }
                 self.pill.updateHint()
                 if cutEnded(countAtCut: self.clipboardCount, count: NSPasteboard.general.changeCount,
@@ -187,8 +192,10 @@ func currentKeycode(of c: Character) -> Int64? {
 
 /// The pill at the top of the screen, hanging from the notch on Macs that have
 /// one. In Finder it shows each cut file with its preview and its own ×; in other
-/// apps it stays small, as a reminder.
+/// apps it stays small, as a reminder. The Shelf shows in it too, below what is cut,
+/// and stays open in every app until the user makes it small.
 final class CutPill {
+    static let shared = CutPill()
     private let model = PillModel()
     private var panel: NSPanel?
     private var hideLater: DispatchWorkItem?
@@ -213,13 +220,18 @@ final class CutPill {
     func show(_ urls: [URL]) {
         hideLater?.cancel()
         // A new cut opens at the size chosen in settings; changes to this cut keep the user's size.
-        if !model.open || model.moved != nil || model.moving != nil { model.small = !features.cutPillFull }
+        if model.urls.isEmpty || model.moved != nil || model.moving != nil { model.small = !features.cutPillFull }
         model.moved = nil
         model.moving = nil
         model.urls = urls
         updateHint()
         if urls.count <= PillModel.shown { model.expanded = false }
-        for url in urls.prefix(PillModel.shown) where model.previews[url] == nil {
+        loadPreviews(urls.prefix(PillModel.shown))
+        update()
+    }
+
+    private func loadPreviews(_ urls: ArraySlice<URL>) {
+        for url in urls where model.previews[url] == nil {
             model.previews[url] = NSWorkspace.shared.icon(forFile: url.path)
             // Real previews for photos, PDFs and the like.
             let req = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 64, height: 64),
@@ -229,7 +241,48 @@ final class CutPill {
                 DispatchQueue.main.async { self?.model.previews[url] = image }
             }
         }
-        update()
+    }
+
+    // MARK: The shelf
+
+    /// Files are being dragged (or no longer): the place to drop them.
+    func catching(_ on: Bool) {
+        guard model.catching != on else { return }
+        if on { dragScreen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } }
+        present { self.model.catching = on; self.model.over = false }
+        // Above other apps' notch windows while it waits for a drop.
+        panel?.level = on ? .popUpMenu : .statusBar
+        if on { panel?.orderFrontRegardless() }
+    }
+
+    var isUnderPointer: Bool { panel?.isVisible == true && panel?.frame.contains(NSEvent.mouseLocation) == true }
+
+    func over(_ on: Bool) {
+        guard model.over != on else { return }
+        withAnimation(Theme.motion(reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)) { model.over = on }
+    }
+
+    /// Where files are dragged; the pill stays there until another app comes to the front.
+    private var dragScreen: NSScreen?
+    private var noteLater: DispatchWorkItem?
+
+    /// `note`: what just happened, shown for a moment. After a drop the whole shelf opens.
+    func shelf(_ urls: [URL], _ note: ShelfNote?) {
+        var dropped = false
+        if case .kept = note { dropped = true }
+        // A file that comes back later may have changed: it gets a new picture.
+        model.previews = model.previews.filter { urls.contains($0.key) || model.urls.contains($0.key) }
+        loadPreviews(urls.prefix(20))  // shortcut: later ones show their plain icon, load on scroll if shelves get that long
+        present {
+            self.model.shelf = urls
+            self.model.note = note
+            if dropped { self.model.shelfOpen = true; self.model.shelfAway = false }
+        }
+        noteLater?.cancel()
+        guard note != nil else { return }
+        let w = DispatchWorkItem { [weak self] in self?.present { self?.model.note = nil } }
+        noteLater = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + (dropped && note?.detail == nil ? 1.6 : 3), execute: w)
     }
 
     /// ⌘V and Esc work on the cut only while the keys are on; Pause can change that at any time.
@@ -257,7 +310,7 @@ final class CutPill {
     func moved(_ count: Int, byFinder: Bool) {
         guard features.cutPill else { return hide() }
         model.canUndo = byFinder
-        present(true) { self.model.moving = nil; self.model.moved = count }
+        present { self.model.moving = nil; self.model.moved = count }
         let w = DispatchWorkItem { [weak self] in self?.hide() }
         hideLater = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6, execute: w)
@@ -266,30 +319,36 @@ final class CutPill {
     func hide() {
         hideLater?.cancel()
         let still = features.cutPill ? running : nil
-        present(false) {
+        present {
             self.model.urls = []
             self.model.moved = nil
             self.model.moving = nil
             self.model.expanded = false
         }
-        model.previews = [:]
+        model.previews = model.previews.filter { model.shelf.contains($0.key) }
         if let still { moving(still) }
     }
 
     private func update() {
+        if !model.catching { dragScreen = nil }
+        guard model.open || !model.urls.isEmpty || !model.shelf.isEmpty || model.moving != nil else { return }  // nothing to show yet: no window
         // Shown in every app while something is cut; outside Finder only small, as a
-        // reminder, and not over a full-screen app such as a video.
+        // reminder, and not over a full-screen app such as a video. There the shelf is small.
         let front = NSWorkspace.shared.frontmostApplication
         let away = front?.bundleIdentifier != "com.apple.finder"
         let hidden = away && front.map { appIsFullScreen($0.processIdentifier) } == true
-        present(model.moved != nil || ((model.moving != nil || !model.urls.isEmpty) && !hidden)) { self.model.away = away }
+        present {
+            self.model.away = away
+            self.model.hidden = hidden
+            self.model.shelfAway = hidden
+        }
     }
 
     /// Grows out of the notch on a spring, and shrinks back into it, like the
     /// Dynamic Island. SwiftUI animates the shape; the clear window around it is
     /// made big enough at once and trimmed once the spring has settled.
-    private func present(_ visible: Bool, _ change: () -> Void = {}) {
-        guard let screen = NSScreen.main else { return }
+    private func present(_ change: () -> Void) {
+        guard let screen = NSScreen.screens.first(where: { $0 == dragScreen }) ?? NSScreen.main else { return }
         let notch = screen.safeAreaInsets.top
         let top = notch > 0 ? screen.frame.maxY : screen.visibleFrame.maxY - 6
         let m: CGFloat = 30  // room for the shadow
@@ -306,16 +365,18 @@ final class CutPill {
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         withAnimation(Theme.motion(reduced: reduce)) {
             change()
-            model.open = visible
+            model.open = model.wanted
         }
+        let visible = model.open
         let after = model.size
         p.setFrame(frame(CGSize(width: max(before.width, after.width), height: max(before.height, after.height))), display: true)
         if visible && !p.isVisible { p.orderFrontRegardless() }
-        p.ignoresMouseEvents = !visible
         settle?.cancel()
         let w = DispatchWorkItem { [weak self, weak p] in
             guard let self, let p else { return }
             p.setFrame(frame(self.model.size), display: true)
+            // Out of the way, not ignoresMouseEvents: once that is set, the clear edge around the pill takes clicks too.
+            if !self.model.open { p.orderOut(nil) }
         }
         settle = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
@@ -329,11 +390,17 @@ final class CutPill {
         p.hasShadow = false  // the shape draws its own, so it follows the animation
         p.collectionBehavior = [.moveToActiveSpace, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         p.hidesOnDeactivate = false
-        p.contentView = NSHostingView(rootView: CutPillView(model: model, onExpand: { [weak self] open in
-            self?.present(true) { self?.model.expanded = open }
+        p.appearance = NSAppearance(named: .darkAqua)  // dark glass, below the black of the notch
+        let content = NSHostingView(rootView: CutPillView(model: model, onExpand: { [weak self] open in
+            self?.present { self?.model.expanded = open }
         }, onSmall: { [weak self] small in
-            self?.present(true) { self?.model.small = small; self?.model.away = false }
+            self?.present { self?.model.small = small; self?.model.away = false }
+        }, onShelf: { [weak self] open in
+            if open { Shelf.shared.dropMissing() }
+            self?.present { self?.model.shelfOpen = open && !Shelf.shared.items.isEmpty; self?.model.shelfAway = false }
         }))
+        content.sizingOptions = []  // the pill sets the window's size
+        p.contentView = ShelfDropView(content)
         return p
     }
 }
@@ -352,39 +419,176 @@ final class PillModel: ObservableObject {
     var isSmall: Bool { small || away }
     @Published var notch: CGFloat = 0  // the top edge meets the notch when > 0
     @Published var open = false  // false: tucked into the notch (or gone, without one)
+    @Published var hidden = false  // over a full-screen app, such as a video: only the shelf, so its files stay in reach
+    // The shelf
+    @Published var shelf: [URL] = []
+    @Published var shelfOpen = false  // its files, not just the count
+    @Published var shelfAway = false  // a full-screen app is in front: small, until it is opened there
+    var showsFiles: Bool { shelfOpen && !shelfAway || catching }
+    @Published var catching = false  // files are being dragged: the place to drop them
+    @Published var over = false  // and they are above it
+    @Published var note: ShelfNote?  // what just happened
 
+    /// Is there something to show?
+    var wanted: Bool { cutSize != nil || shelfSize != nil }
+
+    /// What is cut, and what is on the shelf; nil when there is nothing to show.
+    var cutSize: CGSize? {
+        if moved != nil || moving != nil && !hidden { return CGSize(width: 460, height: 60) }
+        if urls.isEmpty || hidden { return nil }
+        if isSmall { return CGSize(width: 280, height: 42) }
+        return CGSize(width: 460, height: expanded ? 330 : 118)
+    }
+    var shelfSize: CGSize? {
+        if shelf.isEmpty { return catching ? CGSize(width: 320, height: 92) : note != nil ? CGSize(width: 320, height: 52) : nil }
+        return showsFiles ? CGSize(width: 460, height: 132) : CGSize(width: 220, height: 36)
+    }
     /// The shape's size when open, for what it shows now.
     var openSize: CGSize {
-        if moved != nil || moving != nil { return CGSize(width: 460, height: notch + 60) }
-        if isSmall { return CGSize(width: 280, height: notch + 42) }
-        return CGSize(width: 460, height: notch + (expanded ? 330 : 118))
+        let parts = [cutSize, shelfSize].compactMap { $0 }
+        return CGSize(width: parts.map(\.width).max() ?? 280, height: notch + parts.reduce(0) { $0 + $1.height })
     }
     @Published var notchWidth: CGFloat = 190
     var size: CGSize { open ? openSize : CGSize(width: notch > 0 ? notchWidth : 160, height: notch) }
-    var radius: CGFloat { !open ? min(10, notch / 2) : isSmall && moved == nil && moving == nil ? 18 : 24 }
+    var radius: CGFloat { !open ? min(10, notch / 2) : openSize.height - notch < 50 ? 18 : 24 }
 }
 
 struct CutPillView: View {
     @ObservedObject var model: PillModel
     var onExpand: (Bool) -> Void = { _ in }
     var onSmall: (Bool) -> Void = { _ in }
+    var onShelf: (Bool) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var noGlass
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : model.radius, bottomLeadingRadius: model.radius,
                                            bottomTrailingRadius: model.radius, topTrailingRadius: model.notch > 0 ? 0 : model.radius)
-        // The content keeps its open layout and fades; only the black shape changes size.
+        let lit = model.catching && model.over  // files above it: the glass lights up
+        // The content keeps its open layout and fades; only the glass changes size. Never fade the glass: it goes flat.
         content
             .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
             .modifier(BlurFade(on: model.open))
             .frame(width: model.size.width, height: model.size.height, alignment: .top)
             .clipShape(shape)
-            .background(shape.fill(.black).shadow(color: .black.opacity(model.open ? 0.35 : 0), radius: 14, y: 6))
-            .opacity(model.notch > 0 || model.open ? 1 : 0)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .background(shape.fill(LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: Theme.leaf.opacity(lit ? 0.8 : 0), location: 0.85),
+                                                          .init(color: Theme.mint.opacity(lit ? 0.7 : 0), location: 1)], startPoint: .top, endPoint: .bottom)))
+            .background(shape.fill(black))
+            .overlay(shape.strokeBorder(LinearGradient(colors: [.clear, lit ? Theme.mint : .white.opacity(0.45)], startPoint: .center, endPoint: .bottom))
+                .allowsHitTesting(false))
+            .glassPanel(shape)
+            .background(shape.fill(.black).shadow(color: .black.opacity(model.open ? 0.35 : 0), radius: 14, y: 6)
+                .overlay(shape.blendMode(.destinationOut)).compositingGroup())  // around the glass only, or it would look dirty
+            // At least 0: else a window that is still small centres the taller pill, and it hangs below the notch for a moment.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The notch's black, melting into the glass below it. Names sit on dark tiles, so they read over a white page too.
+    private var black: LinearGradient {
+        let solid = noGlass || contrast == .increased || model.note != nil && model.shelf.isEmpty  // only a message: it sits where the glass is clear
+        let notch = model.size.height > 0 ? model.notch / model.size.height : 0
+        // Dark down to the shelf's title line, also when what is cut is above it.
+        let dark = max(notch + (1 - notch) * 0.45, model.shelf.isEmpty ? 0 : 1 - 90 / max(model.size.height, 90))
+        return LinearGradient(stops: [.init(color: .black, location: notch),
+                                      .init(color: .black.opacity(solid ? 1 : 0.65), location: dark),
+                                      .init(color: .black.opacity(solid ? 1 : 0.15), location: 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
 
     private var content: some View {
+        VStack(spacing: 0) {
+            if let size = model.cutSize { cut.frame(height: size.height).transition(.blurFade) }
+            if let size = model.shelfSize { shelf.frame(height: size.height).transition(.blurFade) }
+        }
+        .padding(.top, model.notch)
+        .foregroundStyle(Theme.cream)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .animation(Theme.motion(reduced: reduceMotion), value: model.urls)
+        .animation(Theme.motion(reduced: reduceMotion), value: model.shelf)
+    }
+
+    @ViewBuilder private var shelf: some View {
+        let n = model.shelf.count
+        if n == 0 {
+            shelfTitle.frame(maxWidth: .infinity, maxHeight: .infinity).overlay { if model.catching { dropPlace } }.transition(.blurFade)
+        } else if model.showsFiles {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    shelfTitle
+                    Spacer()
+                    if !model.catching {
+                        if n > 1 {
+                            Label("Drag all", systemImage: "square.stack.3d.up.fill").font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(Theme.ink).padding(.horizontal, 10).frame(height: 24)
+                                .background(Capsule().fill(Theme.mint))
+                                .overlay(DragOut(urls: model.shelf))
+                                .help("Drag from here to take every file out at once")
+                        }
+                        pillButton("chevron.up.circle.fill", "Make the shelf small") { onShelf(false) }
+                        pillButton("xmark.circle.fill", "Empty the shelf. The files stay where they are") { Shelf.shared.remove(model.shelf) }
+                    }
+                }
+                .frame(height: 34)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 8) {  // only the cards on screen are drawn, so thousands of files stay quick
+                        ForEach(model.shelf, id: \.self) { url in
+                            FileCard(url: url, preview: model.previews[url], label: "Take \u{201C}\(url.lastPathComponent)\u{201D} off the shelf") {
+                                Shelf.shared.remove([url])
+                            }
+                        }
+                    }
+                    .padding(.top, 8).padding(.trailing, 10)  // room for the ×
+                }
+                .frame(height: 66)  // a lazy row would take all the height there is
+            }
+            .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 12)
+            .overlay { if model.catching { dropPlace } }
+            .transition(.opacity)  // not blurFade: its scale leaves the row scrolled a few points
+        } else {
+            Button { onShelf(true) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "tray.full.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.mint)
+                    Text("\(n) on the shelf").font(.system(size: 13, weight: .semibold))
+                    Spacer()
+                    Image(systemName: "chevron.down.circle.fill").font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
+                }
+                .padding(.horizontal, 16).padding(.bottom, 4)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show the files on the shelf")
+            .accessibilityLabel("\(n) \(n == 1 ? "item" : "items") on the shelf. Show them")
+            .transition(.blurFade)
+        }
+    }
+
+    private var shelfTitle: some View {
+        let (icon, title) = model.catching ? model.over ? ("tray.and.arrow.down.fill", "Let go to keep them here") : ("tray.and.arrow.down", "Drop to keep")
+            : model.note.map { note in
+                if case .missing = note { return ("questionmark.circle.fill", note.title) }
+                return ("checkmark.circle.fill", note.title)
+            } ?? ("tray.full.fill", "\(model.shelf.count) on the shelf")
+        let detail = model.catching ? nil : model.note?.detail ?? (model.shelf.isEmpty ? nil : "Drag out to move \u{00B7} hold \u{2325} to copy")
+        return HStack(spacing: 8) {
+            Image(systemName: icon).font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.mint).morphingSymbol()
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(model.catching ? Theme.mint : Theme.cream)
+                if let detail { Text(detail).font(.system(size: 11)).foregroundStyle(Theme.cream.opacity(0.85)) }
+            }
+            .contentTransition(.identity)  // at once: two titles over each other can't be read
+        }
+    }
+
+    private var dropPlace: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .strokeBorder(Theme.mint, style: StrokeStyle(lineWidth: 1.5, dash: model.over ? [] : [6, 5]))
+            .padding([.horizontal, .bottom], 8).padding(.top, model.notch > 0 ? 2 : 8)
+            .allowsHitTesting(false)
+    }
+
+    private var cut: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let n = model.moved {
                 HStack(spacing: 10) {
@@ -428,7 +632,11 @@ struct CutPillView: View {
                     cancelButton
                 }
                 HStack(spacing: 8) {
-                    ForEach(model.urls.prefix(PillModel.shown), id: \.self) { FileCard(url: $0, preview: model.previews[$0]) }
+                    ForEach(model.urls.prefix(PillModel.shown), id: \.self) { url in
+                        FileCard(url: url, preview: model.previews[url], label: "Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}", drags: false) {
+                            CutBoard.shared.remove(url)
+                        }
+                    }
                     if model.urls.count > PillModel.shown {
                         Button { onExpand(!model.expanded) } label: {
                             VStack(spacing: 2) {
@@ -438,7 +646,8 @@ struct CutPillView: View {
                             }
                             .foregroundStyle(Theme.cream.opacity(0.8))
                             .frame(width: 44, height: 58)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Theme.cream.opacity(0.12)))
+                            .background(Theme.cream.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+                            .background(PillTile())
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -455,36 +664,32 @@ struct CutPillView: View {
                         }
                     }
                     .frame(maxHeight: .infinity)
+                    .background(PillTile())
                     .transition(.blurFade)
                 }
             }
         }
-        .foregroundStyle(Theme.cream)
         .padding(.horizontal, 16)
-        .padding(.top, model.notch + 8)
+        .padding(.top, 8)
         .padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(Theme.motion(reduced: reduceMotion), value: model.urls)
     }
 
-    /// Makes the pill small, or full size again.
-    private var sizeButton: some View {
-        let label = model.isSmall ? "Show the cut files" : "Make the pill small"
-        return Button { onSmall(!model.isSmall) } label: {
-            Image(systemName: model.isSmall ? "chevron.down.circle.fill" : "chevron.up.circle.fill")
-                .font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
+    private func pillButton(_ symbol: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol).font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
                 .frame(width: 24, height: 24).contentShape(Circle())
         }
         .buttonStyle(.plain).help(label).accessibilityLabel(label)
     }
 
-    private var cancelButton: some View {
-        Button { CutBoard.shared.clear() } label: {
-            Image(systemName: "xmark.circle.fill").font(.system(size: 15)).foregroundStyle(Theme.cream.opacity(0.75))
-                .frame(width: 24, height: 24).contentShape(Circle())
-        }
-        .buttonStyle(.plain).help("Cancel the cut").accessibilityLabel("Cancel the cut")
+    /// Makes the pill small, or full size again.
+    private var sizeButton: some View {
+        pillButton(model.isSmall ? "chevron.down.circle.fill" : "chevron.up.circle.fill",
+                   model.isSmall ? "Show the cut files" : "Make the pill small") { onSmall(!model.isSmall) }
     }
+
+    private var cancelButton: some View { pillButton("xmark.circle.fill", "Cancel the cut") { CutBoard.shared.clear() } }
 }
 
 /// Apple's soft hand-off: content blurs, fades and settles in as the shape changes.
@@ -499,10 +704,18 @@ extension AnyTransition {
     static let blurFade = AnyTransition.modifier(active: BlurFade(on: false), identity: BlurFade(on: true))
 }
 
-/// One cut file: its preview, its name, and an × that takes it out of the cut.
+/// Dark, behind names on the glass.
+private struct PillTile: View {
+    var body: some View { RoundedRectangle(cornerRadius: 10).fill(.black.opacity(0.35)) }
+}
+
+/// One file in the pill: its preview, its name, and an × that takes it out.
 private struct FileCard: View {
     let url: URL
     let preview: NSImage?
+    let label: String  // the ×'s
+    var drags = true
+    let remove: () -> Void
     @StateObject private var hover = Box(false)
 
     var body: some View {
@@ -513,16 +726,17 @@ private struct FileCard: View {
                 .foregroundStyle(Theme.cream.opacity(0.85))
         }
         .frame(width: 86, height: 58)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Theme.cream.opacity(hover.value ? 0.14 : 0.08)))
+        .background(Theme.cream.opacity(hover.value ? 0.16 : 0.08), in: RoundedRectangle(cornerRadius: 10))
+        .background(PillTile())
+        .overlay { if drags { DragOut(urls: [url]).help(url.lastPathComponent) } }
         .overlay(alignment: .topTrailing) {
-            Button { CutBoard.shared.remove(url) } label: {
+            Button(action: remove) {
                 Image(systemName: "xmark.circle.fill").font(.system(size: 14))
                     .foregroundStyle(.white, Color(white: 0.35))
                     .frame(width: 24, height: 24).contentShape(Circle())
             }
             .buttonStyle(.plain).offset(x: 9, y: -9)
-            .help("Don\u{2019}t move \u{201C}\(url.lastPathComponent)\u{201D}")
-            .accessibilityLabel("Remove \(url.lastPathComponent) from the cut")
+            .help(label).accessibilityLabel(label)
         }
         .onHover { hover.value = $0 }
         .transition(.scale(scale: 0.6).combined(with: .opacity))

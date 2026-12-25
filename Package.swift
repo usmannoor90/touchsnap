@@ -13,6 +13,6 @@ let package = Package(
             swiftSettings: [.unsafeFlags(["-application-extension"])],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"]), .linkedFramework("FinderSync")]),
         // Explicit path: with the Command Line Tools, the default path loses the Testing macro plugin.
-        .testTarget(name: "TapwiseCoreTests", dependencies: ["TapwiseCore"], path: "Tests/TapwiseCoreTests"),
+        .testTarget(name: "TapwiseCoreTests", dependencies: ["TapwiseCore", "Tapwise"], path: "Tests/TapwiseCoreTests"),
     ]
 )

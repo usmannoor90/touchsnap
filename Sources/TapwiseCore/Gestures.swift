@@ -1,4 +1,4 @@
-import CoreGraphics
+import AppKit
 import Foundation
 import os
 
@@ -35,6 +35,13 @@ let HELD_ARM_WINDOW = 0.25
 let KEEP_DRAG_POLL_SECONDS = 0.02
 let KEEP_DRAG_MAX_SECONDS = 30.0
 let DRAG_START_MOVE = 6.0  // px of cursor movement that presses the button down (= tap wobble limit)
+// macOS moves the pointer 0.2-2.7 ms after we get the trackpad frame (measured), and frames come every
+// 8 ms. A drag's move waits this long, then reads where the pointer is.
+let POINTER_SETTLE_SECONDS = 0.003
+// Once an app has started to drag something out (a file), macOS carries it with its own moves. Over
+// another app it handles one per screen refresh, about 120 a second, and its own nearly fill that:
+// with ours on top the file trailed up to 1 s behind (measured). A few still tell apps that a drag is on.
+let CARRIED_MOVE_SECONDS = 0.25
 let MULTITOUCH_COOLDOWN = 0.35  // ignore 1-finger taps this long after 2+ fingers
 let RIGHT_TAP_MAX_DURATION = 0.25  // longest 2-finger tap that right-clicks
 let RIGHT_TAP_MAX_CENTROID_TRAVEL = 0.03  // how far the midpoint of the 2 fingers may move
@@ -45,9 +52,13 @@ let MULTI_MIN_FRAMES = 3
 let TYPING_COOLDOWN = 0.30  // ignore taps this soon after a key press (palm guard)
 // Palm rejection, from contacts recorded on a MacBook trackpad: fingertip taps
 // measure size 0.5-1.3 and density 1.15-1.5. A palm measures size 1.6-10.5, and
-// the faint edge of a palm density 0.05-0.12. Both made stray clicks.
+// the faint edge of a palm density 0.05-0.21. Both made stray clicks. A finger hovering just above
+// the pad beside a tap measured up to 0.30: it is no second finger. The lightest real one of a two-finger tap: 0.79.
 let PALM_MIN_SIZE: Float = 1.5
-let PALM_EDGE_MAX_DENSITY: Float = 0.3
+let PALM_EDGE_MAX_DENSITY: Float = 0.5
+// macOS numbers what it sees on the pad: 1 the thumb to 5 the little finger, higher the parts of a palm.
+// A thumb lying flat gets a palm's number too, from its 3rd frame, though it is as small as a fingertip.
+let LAST_FINGER: Int32 = 5
 // While a finger is on the pad the trackpad reports ~125 frames a second. If
 // they stop mid-touch (a system dialog grabbed input, the device reset), the
 // lift will never arrive: after this long the touch is ended and any drag
@@ -82,6 +93,8 @@ public struct Features {
     public var cutPill = true
     /// The pill opens full size; off, it opens small and the user can enlarge it.
     public var cutPillFull = true
+    /// Files dragged to the top of the screen wait there (see Shelf).
+    public var shelf = false
     public var raiseDoubleClick = true
     /// A ripple on screen where you tap.
     public var tapRipple = false
@@ -125,6 +138,8 @@ struct Env {
     /// Asks, off the touch thread, whether what's at this point is already
     /// selected; answers later on the state lock (see Selection.swift).
     var askSelected: (CGPoint, @escaping (Bool) -> Void) -> Void = askSelectedAt
+    /// Goes up when an app starts dragging something out. (0.8 µs a look.)
+    var dragClipboard: () -> Int = { dragPasteboard.changeCount }
     /// Runs `fn` on the touch thread's lock after `seconds`.
     var after: (Double, @escaping () -> Void) -> Void = { seconds, fn in
         DispatchQueue.global(qos: .userInteractive).asyncAfter(deadline: .now() + seconds) {
@@ -143,6 +158,7 @@ struct Env {
 }
 
 var env = Env()
+private let dragPasteboard = NSPasteboard(name: .drag)
 
 func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton = .left,
                     _ clickState: Int64 = 1, _ delta: CGPoint? = nil) {
@@ -308,6 +324,15 @@ struct MTFinger {
     var density: Float = 0
 }
 
+/// One contact on the pad, from the moment it came.
+private struct Contact {
+    let since: Double  // first seen, often still above the glass
+    let start: MTPoint
+    var size: Float = 0, density: Float = 0  // the largest it got, and how hard it pressed
+    var label: Int32 = 0  // what macOS takes it for (see LAST_FINGER)
+    var frames = 0  // seen as a fingertip
+}
+
 func distance(_ a: CGPoint, _ b: CGPoint) -> Double {
     ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y)).squareRoot()
 }
@@ -328,6 +353,8 @@ final class Gestures {
     var heldTapPos: CGPoint?
     var heldWindow = 0.0  // how soon a touch must follow the held tap to drag
     var lastDragPos = CGPoint.zero
+    private var lastCarriedMove = 0.0
+    private var dragClipboardAtPress = 0
     var lastFrameMono = 0.0  // monotonic time of the latest frame
 
     var touching = false
@@ -335,14 +362,14 @@ final class Gestures {
     var touchStartTime = 0.0
     var touchStartPos: CGPoint?
     var dragStartPos: CGPoint?
-    var fingerStart: [Int32: (Double, Double)] = [:]
+    private var contacts: [Int32: Contact] = [:]  // everything on the pad now
+    private var tips: [Int32: Contact] = [:]  // the fingertips of this touch
     var maxTravel = 0.0
-    var multiFrames = 0  // frames seen with 2+ contacts
+    var multiFrames = 0  // frames seen with 2+ fingertips
     var centroidStart: (Double, Double)?
     var maxCentroidTravel = 0.0
     var physicalClick = false  // trackpad was pressed during this touch
     var typing = false  // touch began right after a key press
-    var maxSize: Float = 0, maxDensity: Float = 0  // largest contact this touch (palm check)
     var touchSerial = 0  // counts touches, so a late answer can't land on the next one
     var selectedUnderTouch = false
 
@@ -352,14 +379,13 @@ final class Gestures {
         touchStartTime = 0
         touchStartPos = nil
         dragStartPos = nil
-        fingerStart.removeAll(keepingCapacity: true)
+        tips.removeAll(keepingCapacity: true)
         maxTravel = 0
         multiFrames = 0
         centroidStart = nil
         maxCentroidTravel = 0
         physicalClick = false
         typing = false
-        maxSize = 0; maxDensity = 0
         selectedUnderTouch = false
     }
 
@@ -410,16 +436,16 @@ final class Gestures {
     /// `now` is the trackpad's own frame timestamp (seconds, 125 Hz). Using it
     /// instead of the wall clock keeps tap durations and gaps correct even when
     /// a busy system delivers the frames to us late.
-    func onFrame(_ fingers: UnsafeBufferPointer<MTFinger>, now: Double) {
+    func onFrame(_ all: UnsafeBufferPointer<MTFinger>, now: Double) {
         lastFrameMono = env.monotonic()
-        let n = fingers.count
+        let fingers = fingertips(all, now), n = fingers.count
         if n > 0 {
             trackTravel(fingers)
-            if n > 1 { multiFrames += 1 }
+            if fingers.filter({ (contacts[$0.identifier]?.density ?? 0) >= PALM_EDGE_MAX_DENSITY }).count > 1 { multiFrames += 1 }
             // A brief phantom second contact counts as one finger.
             let effective = (n == 1 || multiFrames >= MULTI_MIN_FRAMES) ? n : 1
             if !touching {
-                touchBegan(effective, now)
+                touchBegan(effective, fingers.compactMap { contacts[$0.identifier]?.since }.min() ?? now)
                 // Already down (state 4) when data comes back: a finger that was resting, not a tap. 65 measured touches all began in 1-3.
                 if wentSilent && fingers[0].state >= 4 { touchStartTime = 0 }
                 wentSilent = false
@@ -433,25 +459,45 @@ final class Gestures {
                 log.debug("physical click, leaving it to macOS")
             }
         } else if touching {
-            touchEnded(now)
+            // Its contact is still on the pad, so it turned out to be a palm; or it was only the faint edge of one.
+            touchEnded(now, palm: all.contains { tips[$0.identifier] != nil }
+                || tips.values.allSatisfy { $0.density < PALM_EDGE_MAX_DENSITY })
         }
         // A held tap is a drag waiting to start: the press guard covers it too.
         if isDragging || heldTapPos != nil { dragFrameMono = lastFrameMono }
     }
 
-    private func trackTravel(_ fingers: UnsafeBufferPointer<MTFinger>) {
+    /// The contacts that are fingertips. The rest of the hand may lie on the pad: it doesn't tap, and it is no second finger.
+    private func fingertips(_ all: UnsafeBufferPointer<MTFinger>, _ now: Double) -> [MTFinger] {
+        var seen: [Int32: Contact] = [:]
+        let fingers = all.filter { f in
+            var c = contacts[f.identifier] ?? Contact(since: now, start: f.normalized.position)
+            c.size = max(c.size, f.size)
+            c.density = max(c.density, f.density)
+            if f.state < 5 && f.fingerId > 0 { c.label = f.fingerId }  // 5-7: lifting, often without a label
+            let tip = c.size <= PALM_MIN_SIZE && c.label <= LAST_FINGER
+                || isDragging && c.frames >= MULTI_MIN_FRAMES  // the finger that drags, however flat it gets
+            if tip {
+                c.frames += 1
+                tips[f.identifier] = c
+            } else if tips.count > 1, tips.removeValue(forKey: f.identifier) != nil {
+                multiFrames = 0  // a palm that landed beside a finger, not this touch's own contact; the next one starts counting afresh
+            }
+            seen[f.identifier] = c
+            return tip
+        }
+        contacts = seen
+        return fingers
+    }
+
+    private func trackTravel(_ fingers: [MTFinger]) {
         var cx = 0.0, cy = 0.0
         for f in fingers {
             let fx = Double(f.normalized.position.x), fy = Double(f.normalized.position.y)
             cx += fx
             cy += fy
-            maxSize = max(maxSize, f.size)
-            maxDensity = max(maxDensity, f.density)
-            if let start = fingerStart[f.identifier] {
-                let travel = ((fx - start.0) * (fx - start.0) + (fy - start.1) * (fy - start.1)).squareRoot()
-                maxTravel = max(maxTravel, travel)
-            } else {
-                fingerStart[f.identifier] = (fx, fy)
+            if let start = tips[f.identifier]?.start {
+                maxTravel = max(maxTravel, distance(CGPoint(x: fx, y: fy), CGPoint(x: Double(start.x), y: Double(start.y))))
             }
         }
         if fingers.count > 1 {
@@ -468,6 +514,7 @@ final class Gestures {
         }
     }
 
+    /// `now` is when the finger was first seen, a moment ago if it looked like a palm at first.
     private func touchBegan(_ n: Int, _ now: Double) {
         touching = true
         maxFingers = n
@@ -491,6 +538,7 @@ final class Gestures {
             && n == 1
             && clickCount == 1  // no drag right after a double-click
             && !typing
+            && now > lastTapUpTime  // not a hand that rested there during the tap
             && (now - lastTapUpTime) < (heldTapPos != nil ? heldWindow : features.dragWindow)
             && (now - lastMultitouchTime) > MULTITOUCH_COOLDOWN {
             dragStartPos = touchStartPos
@@ -506,7 +554,7 @@ final class Gestures {
             dragStartPos = nil
             forgetTaps()
         } else if maxFingers == 1 {
-            if let start = dragStartPos, !isDragging, maxSize <= PALM_MIN_SIZE {
+            if let start = dragStartPos, !isDragging {
                 let elapsed = now - touchStartTime
                 // Press the button once the finger actually moves, or is held
                 // longer than a tap; lifting before that is the second tap of
@@ -514,6 +562,8 @@ final class Gestures {
                 if distance(env.cursor(), start) > DRAG_START_MOVE || elapsed > TAP_MAX_DURATION {
                     isDragging = true
                     lastDragPos = start
+                    dragClipboardAtPress = env.dragClipboard()
+                    lastCarriedMove = 0
                     if heldTapPos != nil {
                         heldTapPos = nil  // the tap's press becomes the drag's
                     } else {
@@ -522,13 +572,21 @@ final class Gestures {
                     log.debug("drag started (\(Int(elapsed * 1000)) ms after landing)")
                 }
             }
-            if isDragging {
-                let cur = env.cursor()
-                let delta = CGPoint(x: cur.x - lastDragPos.x, y: cur.y - lastDragPos.y)
-                lastDragPos = cur
-                env.post(.leftMouseDragged, cur, .left, 1, delta)
-            }
+            if isDragging { env.after(POINTER_SETTLE_SECONDS) { [weak self] in self?.sendDragMove() } }
         }
+    }
+
+    /// Tells the app that the drag moved. It also puts the pointer where we say, so a place read too
+    /// early, or sent again, would hold the pointer back.
+    private func sendDragMove() {
+        let cur = env.cursor(), now = env.monotonic()
+        let carried = env.dragClipboard() != dragClipboardAtPress
+        // The first one goes out at once: it opens our shelf.
+        guard isDragging, cur != lastDragPos, !carried || now - lastCarriedMove >= CARRIED_MOVE_SECONDS else { return }
+        if carried { lastCarriedMove = now }
+        let delta = CGPoint(x: cur.x - lastDragPos.x, y: cur.y - lastDragPos.y)
+        lastDragPos = cur
+        env.post(.leftMouseDragged, cur, .left, 1, delta)
     }
 
     /// True if this touch is a candidate 2nd/3rd tap of a multi-click.
@@ -537,9 +595,11 @@ final class Gestures {
         return now - lastTapUpTime < features.doubleTapGap && distance(cur, last) < DOUBLE_TAP_MAX_SHIFT
     }
 
-    private func touchEnded(_ now: Double) {
+    private func touchEnded(_ now: Double, palm: Bool) {
         let cur = env.cursor()
         let duration = now - touchStartTime
+        // A key pressed while the hand was on the pad: typing too.
+        if features.typingGuard > 0 && env.secondsSinceKeypress() < duration { typing = true }
         let cursorMove = touchStartPos.map { distance(cur, $0) } ?? 0
         let travelLimit = followsTap(now, cur) ? DOUBLE_TAP_MAX_FINGER_TRAVEL : TAP_MAX_FINGER_TRAVEL
 
@@ -556,10 +616,11 @@ final class Gestures {
             forgetTaps()
             recordGesture(.drag)
             log.debug("drag ended")
-        } else if physicalClick || typing || maxSize > PALM_MIN_SIZE || maxDensity < PALM_EDGE_MAX_DENSITY {
+        } else if palm {
+            log.debug("touch ignored: palm")  // between two taps too: they stay a double-click
+        } else if physicalClick || typing {
             forgetTaps()
             if typing { log.debug("touch ignored: typing") }
-            if maxSize > PALM_MIN_SIZE || maxDensity < PALM_EDGE_MAX_DENSITY { log.debug("touch ignored: palm") }
         } else if features.tapToClick
             && maxFingers == 1
             && duration < TAP_MAX_DURATION
@@ -603,7 +664,12 @@ final class Gestures {
             lastMultitouchTime = now
             forgetTaps()
             recordGesture(.rightClick)
-            log.debug("right click")
+            // Kept in the log, so a menu nobody asked for can be explained: what were the two points?
+            let points = tips.values.map {
+                String(format: "%d at %.2f,%.2f size %.2f density %.2f, %d frames, %.0f ms ago",
+                       $0.label, $0.start.x, $0.start.y, $0.size, $0.density, $0.frames, 1000 * (now - $0.since))
+            }
+            log.notice("right click at \(Int(cur.x)),\(Int(cur.y)): finger \(points.joined(separator: "; finger "), privacy: .public)")
         } else {
             if maxFingers > 1 { lastMultitouchTime = now }
             forgetTaps()

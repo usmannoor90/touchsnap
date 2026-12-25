@@ -87,18 +87,28 @@ extension Engine_ {
         @Test func launcherOverAFilePicker() {
             let fk = FinderKeys(), list = AXUIElementCreateApplication(1), other = AXUIElementCreateApplication(2)
             var asked = 0, launcher = false
-            func now(_ el: AXUIElement) -> String? {
-                fk.pickerPanel(focused: el, find: { _ in asked += 1; return "open-panel" }, launcherOpen: { launcher })
+            func now(_ el: AXUIElement) -> FilePicker? {
+                fk.pickerPanel(focused: el, find: { _ in asked += 1; return .open }, launcherOpen: { launcher })
             }
-            #expect(now(list) == "open-panel")
+            #expect(now(list) == .open)
             launcher = true
             #expect(now(list) == nil, "launcher opened over the same list")
             launcher = false
-            #expect(now(list) == "open-panel" && asked == 1, "closed again, still from memory")
+            #expect(now(list) == .open && asked == 1, "closed again, still from memory")
             launcher = true
             #expect(now(other) == nil)
             launcher = false
-            #expect(now(other) == "open-panel" && asked == 2)
+            #expect(now(other) == .open && asked == 2)
+        }
+
+        // One slow answer used to be remembered: Return and Delete stayed off in that window.
+        @Test func aBusyUploadWindowIsAskedAgain() {
+            let fk = FinderKeys(), list = AXUIElementCreateApplication(1)
+            var slow = true
+            func now() -> FilePicker? { fk.pickerPanel(focused: list, find: { _ in fk.busy = slow; return slow ? nil : .open }, launcherOpen: { false }) }
+            #expect(now() == nil)
+            slow = false
+            #expect(now() == .open)
         }
 
         /// Asked off the main thread about our own window, SwiftUI stopped the app: a tap there crashed it.
@@ -147,7 +157,8 @@ extension Engine_ {
         // the folder in open windows only (in a save window it must still save). No cut there.
         @Test func filePickerKeys() {
             let fk = FinderKeys()
-            fk.pickerNow = "open-panel"
+            #expect(MemoryLayout.size(ofValue: fk.pickerNow) == 1, "two threads share it: text freed while the other reads it crashes the app")
+            fk.pickerNow = .open
             var ev = fk.handle(.keyDown, key(KEY_RETURN))
             #expect(code(ev) == KEY_DOWN_ARROW && hasCmd(ev), "Return in an open window -> Cmd+Down")
             _ = fk.handle(.keyUp, key(KEY_RETURN, down: false))
@@ -157,7 +168,7 @@ extension Engine_ {
             ev = fk.handle(.keyDown, key(KEY_X, flags: .maskCommand))
             #expect(code(ev) == KEY_X, "⌘X is not a file cut in a picker")
 
-            fk.pickerNow = "save-panel"
+            fk.pickerNow = .save
             ev = fk.handle(.keyDown, key(KEY_RETURN))
             #expect(code(ev) == KEY_RETURN && !hasCmd(ev), "Return in a save window still saves")
             ev = fk.handle(.keyDown, key(KEY_DELETE))
@@ -314,8 +325,7 @@ extension Engine_ {
             let f = Fake()
             var g = f.install()
             func down(_ state: Int32) {
-                var finger = MTFinger(); finger.state = state; finger.size = 0.8; finger.density = 1.25
-                for _ in 0..<3 { f.feed(g, [finger]); f.gap(0.01) }
+                for _ in 0..<3 { f.feed(g, [fingertip(state: state)]); f.gap(0.01) }
                 f.feed(g, [])
             }
             for (state, clicks) in [(Int32(4), [String]()), (3, TAP)] {
@@ -336,6 +346,13 @@ extension Engine_ {
             }
             reattachRequested = false
             stateLock.lock(); gestures = [:]; stateLock.unlock()
+        }
+
+        /// The Finder keys start after the search for a trackpad: on a Mac without one they came 30 s late.
+        @Test func aMacWithoutATrackpadIsNotKeptWaiting() {
+            let start = Date()
+            #expect(!startDevices(find: { [] as CFArray }))
+            #expect(Date().timeIntervalSince(start) < 1)
         }
 
         @Test func deadHandleDetection() {
