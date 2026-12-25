@@ -55,7 +55,28 @@ public struct Choice {
         key: "rippleStrength", title: "Strength", detail: "Soft lets what\u{2019}s behind show through.", symbol: "circle.lefthalf.filled",
         options: [("Soft", 0.45), ("Medium", 0.7), ("Full", 1)], path: \.rippleStrength)
     public static let ripple = [rippleColor, rippleStyle, rippleSize, rippleTime, rippleWidth, rippleStrength]
-    public static let all = [doubleTap, typing, dragTiming, keepDragKey] + ripple
+    public static let shelfPlace = Choice(
+        key: "shelfPlace", title: "Where the shelf opens", detail: "", symbol: "tray",
+        options: [("Top of the screen", 0), ("Side bar", 1), ("Floating pill", 2)], path: \.shelfPlace)
+    public static let shelfStyle = Choice(
+        key: "shelfStyle", title: "Style", detail: "", symbol: "square.on.square",
+        options: [("Liquid Glass", 0), ("Blur", 1), ("Gradient", 2), ("Solid", 3)], path: \.shelfStyle)
+    public static let shelfColor = Choice(
+        key: "shelfColor", title: "Color", detail: "", symbol: "paintpalette", options: ShelfLook.colors, path: \.shelfColor)
+    public static let shelfColor2 = Choice(
+        key: "shelfColor2", title: "Second color", detail: "", symbol: "paintpalette.fill", options: ShelfLook.colors, path: \.shelfColor2)
+    public static let shelfDirection = Choice(
+        key: "shelfDirection", title: "Direction", detail: "Which way the first color turns into the second.", symbol: "arrow.down.right",
+        options: [("Down", 0), ("Across", 1), ("Diagonal", 2)], path: \.shelfDirection)
+    public static let shelfDark = Choice(
+        key: "shelfDark", title: "Darkness", detail: "Darker hides more of what is behind, so names are easier to read.", symbol: "circle.lefthalf.filled",
+        options: [("Normal", 0.4), ("Dark", 0.6), ("Very dark", 0.8)], path: \.shelfDark)
+    /// Only for Liquid Glass without a color: how much of the blur is behind the words.
+    public static let shelfCenter = Choice(
+        key: "shelfCenter", title: "Center", detail: "How much the glass hides behind the words. Over a busy page, names are easier to read with more.", symbol: "circle.dotted",
+        options: [("Clear", 0), ("Light", 0.35), ("Soft", 0.7), ("Frosted", 1)], path: \.shelfCenter)
+    public static let shelfLook = [shelfStyle, shelfColor, shelfColor2, shelfDirection, shelfDark, shelfCenter]
+    public static let all = [doubleTap, typing, dragTiming, keepDragKey, shelfPlace] + shelfLook + ripple
 
     private static func flag(_ f: CGEventFlags) -> Double { Double(f.rawValue) }
 }

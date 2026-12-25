@@ -63,9 +63,39 @@ struct RipplePage: View {
 
     private func animation(_ title: String, _ value: Double) -> some View {
         let picked = Choice.rippleStyle.valid(style) == value
-        return Button { Prefs.set(.rippleStyle, value) } label: {
+        return PictureTile(title: title, picked: picked, action: { Prefs.set(.rippleStyle, value) }) {
+            Image(systemName: Self.symbols[Int(value)]).font(.title2).frame(height: 26)
+        }
+    }
+
+    private func pick(_ c: RippleColor) { Prefs.set(.rippleColor, Double(c.rawValue)) }
+    private func isPicked(_ c: RippleColor) -> Bool { Choice.rippleColor.valid(color) == Double(c.rawValue) }
+
+    private func swatch(_ c: RippleColor) -> some View {
+        Swatch(title: c.title, fill: swatchFill(c), picked: isPicked(c), help: c == .mixed ? "A new color with every tap" : c.title) { pick(c) }
+    }
+
+    private var ownSwatch: some View {
+        OwnSwatch(hex: Binding(get: { own }, set: { own = $0; pick(.own) }), picked: isPicked(.own)) { pick(.own) }
+    }
+
+}
+
+func swatchFill(_ c: RippleColor) -> AnyShapeStyle {
+    let shade = { (c: RippleColor, green: Int) in Color(nsColor: Theme.rgb(c.tint(green))) }
+    if c == .mixed { return AnyShapeStyle(AngularGradient(colors: (RippleColor.named.prefix(7) + [.green]).map { shade($0, 0x1F9A68) }, center: .center)) }
+    return AnyShapeStyle(LinearGradient(colors: [shade(c, 0x4FD39A), shade(c, 0x0B7148)], startPoint: .topLeading, endPoint: .bottomTrailing))
+}
+
+/// One thing to pick: a picture with its name.
+struct PictureTile<Picture: View>: View {
+    let title: String, picked: Bool, action: () -> Void
+    @ViewBuilder let picture: Picture
+
+    var body: some View {
+        Button(action: action) {
             VStack(spacing: 7) {
-                Image(systemName: Self.symbols[Int(value)]).font(.title2).frame(height: 26)
+                picture
                 Text(title).font(.callout.weight(picked ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.85)
             }
             .foregroundStyle(picked ? Color.white : .primary)
@@ -76,23 +106,6 @@ struct RipplePage: View {
         .buttonStyle(PressStyle())
         .accessibilityLabel(title)
         .accessibilityAddTraits(picked ? .isSelected : [])
-    }
-
-    private func pick(_ c: RippleColor) { Prefs.set(.rippleColor, Double(c.rawValue)) }
-    private func isPicked(_ c: RippleColor) -> Bool { Choice.rippleColor.valid(color) == Double(c.rawValue) }
-
-    private func swatch(_ c: RippleColor) -> some View {
-        Swatch(title: c.title, fill: fill(c), picked: isPicked(c), help: c == .mixed ? "A new color with every tap" : c.title) { pick(c) }
-    }
-
-    private var ownSwatch: some View {
-        OwnSwatch(hex: Binding(get: { own }, set: { own = $0; pick(.own) }), picked: isPicked(.own)) { pick(.own) }
-    }
-
-    private func fill(_ c: RippleColor) -> AnyShapeStyle {
-        let shade = { (c: RippleColor, green: Int) in Color(nsColor: Theme.rgb(c.tint(green))) }
-        if c == .mixed { return AnyShapeStyle(AngularGradient(colors: (RippleColor.named.prefix(7) + [.green]).map { shade($0, 0x1F9A68) }, center: .center)) }
-        return AnyShapeStyle(LinearGradient(colors: [shade(c, 0x4FD39A), shade(c, 0x0B7148)], startPoint: .topLeading, endPoint: .bottomTrailing))
     }
 }
 

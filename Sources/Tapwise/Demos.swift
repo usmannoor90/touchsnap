@@ -1,4 +1,5 @@
 import SwiftUI
+import TapwiseCore
 
 /// A short looping picture: what your hand does on the left, what the Mac does on the right.
 /// Plays twice when its page opens, then rests on the result; pointing at it plays it again.
@@ -170,24 +171,36 @@ struct GestureDemo: View {
 
 /// The shelf: a file goes up to it from one folder, waits, and comes out in another.
 struct ShelfDemo: View {
+    let place: ShelfPlace
+
     var body: some View {
-        DemoCanvas(cycle: 5, result: 2.3, caption: "Drop it at the top \u{2192} drag it out where you need it") { t, g, size in
+        DemoCanvas(cycle: 5, result: 2.3, caption: "Drop it on the shelf \u{2192} drag it out where you need it") { t, g, size in
             let w = min(size.width - 24, 440), x0 = (size.width - w) / 2, side = w * 0.32
+            let x1 = place == .side ? x0 + side + 20 : x0 + w - side  // room for the side bar
             let up = ramp(t, 0.6, 1.5), down = ramp(t, 3, 3.9), held = up * (1 - down)
-            for (x, title) in [(x0, "Downloads"), (x0 + w - side, "Projects")] {
+            for (x, title) in [(x0, "Downloads"), (x1, "Projects")] {
                 let r = CGRect(x: x, y: 30, width: side, height: size.height - 44)
                 g.fill(Path(roundedRect: r, cornerRadius: 9), with: .color(Theme.ink))
                 g.draw(Text(title).font(.system(size: 11, weight: .medium)).foregroundColor(Theme.cream), at: CGPoint(x: r.midX, y: r.minY + 13))
             }
-            // The shelf hangs from the top edge, and opens for as long as a file is on its way or on it.
+            // The shelf sits where the user wants it, and opens for as long as a file is on its way or on it.
             let open = ramp(t, 0.6, 0.85) - ramp(t, 3.9, 4.2)
-            let shelf = CGRect(x: size.width / 2 - 34 - 14 * open, y: -12, width: 68 + 28 * open, height: 24 + 42 * open)
-            g.fill(Path(roundedRect: shelf, cornerRadius: 12), with: .linearGradient(Gradient(colors: [.black, .black.opacity(0.6)]),
-                                                                                    startPoint: CGPoint(x: 0, y: 12), endPoint: CGPoint(x: 0, y: shelf.maxY)))
-            g.stroke(Path(roundedRect: CGRect(x: shelf.minX + 8, y: 8, width: shelf.width - 16, height: 38), cornerRadius: 8),
+            let shelf: CGRect
+            switch place {
+            case .notch: shelf = CGRect(x: size.width / 2 - 34 - 14 * open, y: -12, width: 68 + 28 * open, height: 24 + 42 * open)
+            case .side: shelf = CGRect(x: size.width - 70 * open, y: size.height / 2 - 34, width: 82, height: 68)
+            case .floating: shelf = CGRect(x: size.width / 2 - 48, y: size.height - 66 * open, width: 96, height: 54)
+            }
+            let inner = place == .notch ? CGRect(x: shelf.minX + 8, y: 17, width: shelf.width - 16, height: 30)
+                : CGRect(x: shelf.minX + 8, y: shelf.minY + 8, width: place == .side ? 54 : shelf.width - 16, height: shelf.height - 16)
+            // Dark glass, like the real one: what is behind shows through, with a thin light in the edge.
+            g.fill(Path(roundedRect: shelf, cornerRadius: 12), with: .color(.black.opacity(0.62)))
+            g.stroke(Path(roundedRect: shelf.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 11.5), with: .color(.white.opacity(0.45 * open)), lineWidth: 1)
+            if place == .notch { g.fill(Path(roundedRect: CGRect(x: size.width / 2 - 34, y: -12, width: 68, height: 24), cornerRadius: 6), with: .color(.black)) }
+            g.stroke(Path(roundedRect: inner, cornerRadius: 8),
                      with: .color(Theme.mint.opacity(open * (1 - held))), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-            let from = CGPoint(x: x0 + side / 2, y: size.height * 0.62), top = CGPoint(x: size.width / 2, y: 27)
-            let to = CGPoint(x: x0 + w - side / 2, y: from.y)
+            let from = CGPoint(x: x0 + side / 2, y: size.height * 0.62), top = place == .side ? CGPoint(x: size.width - 35, y: size.height / 2) : CGPoint(x: size.width / 2, y: place == .notch ? 32 : size.height - 39)
+            let to = CGPoint(x: x1 + side / 2, y: from.y)
             let p = CGPoint(x: from.x + (top.x - from.x) * up + (to.x - top.x) * down, y: from.y + (top.y - from.y) * up + (to.y - top.y) * down)
             g.symbol("doc.fill", 28, Theme.mint, at: p)
             if t < 1.9 || t > 2.7 { g.cursor(at: CGPoint(x: p.x + 5, y: p.y + 7)) }
