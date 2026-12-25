@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- The website has a help page on adding New File to Finder’s right-click menu, with ways that need no app.
+
 ## [2.18.3] - 2026-12-24
 ### Fixed
 - General and About & Help open from the sidebar again while they show a badge.
