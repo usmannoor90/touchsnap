@@ -11,6 +11,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Changed
 - The pill and the shelf are real Liquid Glass now, Apple’s see-through material on macOS 26 and later. What is behind them bends at the edges like in a lens, and is soft and darker behind the words, so they read over a white page too. The notch melts into the glass. On older macOS it is frosted.
 - Website: the bar, buttons and small panels are Liquid Glass too. Their edges bend what is behind them in Chrome and Edge; other browsers show clear glass with the same bright edges.
+- The website has a help page on selecting files from different folders, with ways that need no app.
 
 ## [2.19.0] - 2026-12-25
 ### Added
