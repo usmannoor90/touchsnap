@@ -97,8 +97,8 @@ public struct Features {
     public var shelf = false
     /// ShelfPlace, as a Choice stores it.
     public var shelfPlace = 0.0
-    /// How the shelf and the ⌘X pill look (see ShelfLook).
-    public var shelfStyle = 0.0, shelfColor = ShelfLook.black, shelfColor2 = 0.0, shelfDirection = 0.0, shelfDark = 0.4, shelfCenter = 1.0
+    /// How the shelf (and the ⌘X pill) and TouchSnap's own window look.
+    var shelfLook = LookValues(), windowLook = LookValues(color: ShelfLook.none)
     public var raiseDoubleClick = true
     /// A ripple on screen where you tap.
     public var tapRipple = false

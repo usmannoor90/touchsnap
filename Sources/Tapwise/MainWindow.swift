@@ -24,6 +24,7 @@ extension SettingsPage: Identifiable {
         case .cutPaste: return "scissors"
         case .shelf: return "tray"
         case .rightClickMenu: return "contextualmenu.and.cursorarrow"
+        case .appearance: return "drop"
         case .about: return "questionmark.circle"
         }
     }
@@ -51,6 +52,7 @@ struct RootView: View {
     @StateObject private var nav: Box<SettingsPage>
     @StateObject private var setup = SetupState()
     @ObservedObject private var updater = Updater.shared
+    private let look = LookStyle(.window, plain: Theme.page, veil: 0.72)
     /// nil: the page viewed last.
     init(page: SettingsPage?) {
         if let page { SettingsPage.last = page }  // onChange skips the first value
@@ -59,7 +61,8 @@ struct RootView: View {
 
     var body: some View {
         let page = nav.value
-        NavigationSplitView {
+        // Not a NavigationSplitView: it puts its list on a glass panel of its own, and glass on glass goes grey.
+        HStack(spacing: WindowWords.gap) {
             // A moment later: the list sets this while SwiftUI is still drawing, which macOS warns about. nil: ⌘-click deselects.
             List(selection: Binding<SettingsPage?>(get: { nav.value }, set: { p in DispatchQueue.main.async { nav.value = p ?? nav.value } })) {
                 ForEach(SettingsGroup.allCases, id: \.self) { group in
@@ -71,13 +74,14 @@ struct RootView: View {
                                 .fill(p == page ? Theme.green.opacity(0.2) : .clear).padding(.horizontal, 10))
                         }
                     } header: {
-                        if !group.rawValue.isEmpty { Text(group.rawValue) }
+                        if !group.rawValue.isEmpty { Text(group.rawValue).foregroundStyle(Theme.quiet) }
                     }
                 }
             }
             .background(NoSystemHighlight())
-            .navigationSplitViewColumnWidth(min: 190, ideal: 200)
-        } detail: {
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .frame(width: WindowWords.list)
             // Native grouped forms (like System Settings): the system draws the
             // sections, so they follow light/dark, accent color and Liquid Glass.
             Group {
@@ -92,13 +96,22 @@ struct RootView: View {
                 case .cutPaste: CutPastePage()
                 case .shelf: ShelfPage()
                 case .rightClickMenu: RightClickPage()
+                case .appearance: AppearancePage()
                 case .about: AboutPage()
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .background { Theme.page.ignoresSafeArea() }
+            .frame(maxWidth: .infinity)
         }
+        .padding([.horizontal, .bottom], WindowWords.rim).padding(.top, WindowWords.top)
+        .clipShape(WindowWords())  // a page scrolls inside its panel
+        .ignoresSafeArea()
+        // The less is behind the words, the more is right around them.
+        .shadow(color: look.plain.opacity(0.9 * look.clearness), radius: 1.5).shadow(color: look.plain.opacity(0.9 * look.clearness), radius: 5)
+        .background { WindowWords().stroke(.primary.opacity(0.1)).ignoresSafeArea() }  // where a page ends, in the styles without panels
+        .background { LookGlass(look: look, shape: RoundedRectangle(cornerRadius: 16, style: .continuous), words: AnyShape(WindowWords())).ignoresSafeArea() }
+        .background { SeeThrough(dark: look.dark) }
         .tint(Theme.green)
         .onReceive(SetupState.tick) { _ in setup.refresh() }
         .onChange(of: nav.value) { p in
@@ -106,7 +119,7 @@ struct RootView: View {
             // The window is made in main.swift, so SwiftUI's title doesn't reach it.
             NSApp.windows.first { $0.identifier == SettingsPage.windowID }?.title = p.rawValue
         }
-        .frame(minWidth: 780, minHeight: 560)
+        .frame(minWidth: 820, minHeight: 580)
     }
 
     @ViewBuilder private func row(_ p: SettingsPage) -> some View {
@@ -151,6 +164,37 @@ private struct NoSystemHighlight: NSViewRepresentable {
     }
     func makeNSView(context: Context) -> Finder { Finder() }
     func updateNSView(_ view: Finder, context: Context) {}
+}
+
+/// The parts of the window with words on them, the list and the page. Around and between them the glass is clear.
+private struct WindowWords: Shape {
+    static let rim = 20.0, top = 36.0  // the window's buttons sit on the clear strip on top
+    static let list = 196.0, gap = 18.0
+    func path(in r: CGRect) -> Path {
+        let y = r.minY + Self.top, h = r.height - Self.top - Self.rim, x = r.minX + Self.rim, page = x + Self.list + Self.gap
+        return Path { p in
+            for panel in [CGRect(x: x, y: y, width: Self.list, height: h), CGRect(x: page, y: y, width: r.maxX - Self.rim - page, height: h)] {
+                p.addPath(RoundedRectangle(cornerRadius: 18, style: .continuous).path(in: panel))
+            }
+        }
+    }
+}
+
+/// Lets the desktop show through the window, and gives it light words on a dark color.
+private struct SeeThrough: NSViewRepresentable {
+    let dark: Bool
+    final class Hook: NSView {
+        var dark = false { didSet { apply() } }
+        override func viewDidMoveToWindow() { apply() }
+        private func apply() {
+            window?.titlebarAppearsTransparent = true  // or it draws a grey strip over the sidebar
+            window?.isOpaque = false
+            window?.backgroundColor = .clear
+            window?.appearance = dark ? NSAppearance(named: .darkAqua) : nil
+        }
+    }
+    func makeNSView(context: Context) -> Hook { Hook() }
+    func updateNSView(_ view: Hook, context: Context) { view.dark = dark }
 }
 
 /// Every page's frame: its title, what it is for, then its settings.

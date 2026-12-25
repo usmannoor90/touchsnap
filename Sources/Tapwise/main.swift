@@ -141,7 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
             w.identifier = SettingsPage.windowID
             w.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
-            w.setContentSize(NSSize(width: 820, height: 640))
+            w.setContentSize(NSSize(width: 870, height: 670))
             w.isReleasedWhenClosed = false
             w.titleVisibility = .hidden  // each page shows its own; the Window menu and VoiceOver still read it
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) {
