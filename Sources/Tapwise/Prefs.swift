@@ -40,8 +40,8 @@ enum Prefs {
         Toggle_(key: "finderCut", title: "\u{2318}X and \u{2318}V move files", short: "\u{2318}X and \u{2318}V",
                 detail: "Finder does the move, so \u{2318}Z undoes it. In text, both keys work as usual.",
                 symbol: "scissors", path: \.finderCut),
-        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut at the top of the screen", short: "Cut pill",
-                detail: "A small pill under the notch lists the files waiting to be pasted. Its \u{00D7} cancels the cut.",
+        Toggle_(key: "cutPill", title: "Show what\u{2019}s cut", short: "Cut pill",
+                detail: "A small pill lists the files waiting to be pasted. It opens where the shelf does: under the notch, or the place you pick on the Shelf page. Its \u{00D7} cancels the cut.",
                 symbol: "rectangle.topthird.inset.filled", path: \.cutPill),
         Toggle_(key: "cutPillFull", title: "Open the pill full size", short: "Full-size pill",
                 detail: "Off: it starts small, showing only how many items are cut. Its arrow switches between the two.",
@@ -51,7 +51,7 @@ enum Prefs {
                                 detail: "It spreads from the pointer in any app. A two-finger tap makes two.",
                                 symbol: "dot.radiowaves.left.and.right", path: \.tapRipple)
     static let shelf = Toggle_(key: "shelf", title: "Open the shelf when I drag files", short: "Shelf",
-                               detail: "It opens at the top of the screen and stays open with your files, in every app, until you take them out.",
+                               detail: "It stays open with your files, in every app, until you take them out.",
                                symbol: "tray", path: \.shelf)
     static let all = gestures + system + cut + [ripple, shelf]
     /// The menu's tiles, by heading; the pill's switches stay on its page.
@@ -70,12 +70,27 @@ enum Prefs {
         UserDefaults.standard.set(value, forKey: c.key)
         c.apply(value)
         if Choice.ripple.contains(where: { $0.key == c.key }) { TapRipple.shared.preview() }
+        if c.key == Choice.shelfPlace.key { CutPill.shared.placeChanged() }
     }
+
+    /// Where the user put the side bar or the floating pill (see ShelfPlace.standardSpot).
+    static func spotKey(_ place: ShelfPlace) -> String { "shelfSpot\(place.rawValue)" }
+    static func spot(_ place: ShelfPlace) -> CGPoint {
+        UserDefaults.standard.string(forKey: spotKey(place)).map(NSPointFromString) ?? place.standardSpot
+    }
+    static func setSpot(_ p: CGPoint, _ place: ShelfPlace) { UserDefaults.standard.set(NSStringFromPoint(p), forKey: spotKey(place)) }
 
     /// The user's own ripple color, 0xRRGGBB.
     static var ownRippleColor: Int {
         get { UserDefaults.standard.object(forKey: "rippleOwnColor") as? Int ?? 0xE0457B }
         set { UserDefaults.standard.set(newValue, forKey: "rippleOwnColor") }
+    }
+    /// The user's own shelf colors, 0xRRGGBB (see CutPillView).
+    static let ownShelfColor = 0x3A5BC7, ownShelfColor2 = 0xE0457B
+    static let ownShelfKeys = ["shelfOwnColor", "shelfOwnColor2"]
+    static func resetShelfLook() {
+        for c in Choice.shelfLook { UserDefaults.standard.removeObject(forKey: c.key); c.apply(nil) }
+        for key in ownShelfKeys { UserDefaults.standard.removeObject(forKey: key) }
     }
     static func resetRipple() {
         for c in Choice.ripple { UserDefaults.standard.removeObject(forKey: c.key); c.apply(nil) }
@@ -84,7 +99,7 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + ownShelfKeys + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
         CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()

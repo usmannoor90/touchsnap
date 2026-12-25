@@ -5,7 +5,7 @@ views take colours, motion and glass from there, never their own.
 
 **The identity, meant to last:** deep green glass that answers a tap. One tap, rings spreading from it at once:
 that is what TouchSnap does, so it is what TouchSnap looks like. In the app it is `TapBackdrop` (the status
-card and the menu); on the website it is `docs/ripple.js` behind every page, with the glass in `docs/glass.css` (the guide pages share `docs/guide.css` too).
+card and the menu); on the website it is `docs/ripple.js` behind every page, with the glass in `docs/glass.css` (`docs/glass.js` bends what is behind small panels, in Chromium browsers only; the guide pages share `docs/guide.css` too).
 Use it once per screen and keep everything around it quiet.
 Each gesture has its own ripple: a tap spreads out, a double-tap sends two, two fingers make two that cross, a drop closes in.
 The light follows the day (`Daylight`, and `sun()` on the website): only the light changes, never the green, and it stays off the text.
@@ -30,7 +30,9 @@ The ripple and the icons in Finder's menu are the only things they recolor: Touc
 - **Finder's right-click menu:** plain line symbols that match Finder's own, beside the apps' own icons. Their style, thickness and color are the user's (`MenuIcons`, the Right-Click Menu page). Finished pictures, because Finder draws plain symbols black.
 - **Demos:** the hand on the left, what the Mac does on the right. Play twice, then rest on the result.
 - **Reading:** text is at least 4.5:1 (`Theme.quiet` for help text, not `.secondary`), and state is never color alone.
-- **Pill:** solid black at the notch, so it joins it, melting into dark glass below (`CutPillView.black`), with a thin light edge. Names sit on dark tiles, so they read over a white page too; all of it is at least 4.5:1 there. Files held above it light the glass green from below. Solid black with Reduce Transparency or Increase Contrast. One pill for everything up there: what is cut on top, the shelf below it. Mint marks the shelf, orange scissors a cut.
+- **Pill:** Apple's clear Liquid Glass, in a panel drawn as if it were active (`GlassPanel`): in any other window macOS draws glass flat and grey. Behind the words it is blurred and dark, fading out before the edge, where the glass bends what is behind it. Only the notch is black, melting into the glass around it. The glass runs on past the edge of the screen, so there is no line there. All text on it is at least 4.5:1, over a white page too. Files held above it light up the edge. Solid with Reduce Transparency, black with Increase Contrast.
+- **The user's pill:** style, colors and darkness are theirs to choose (`ShelfLook`, `CutPillView.surface`), over the real pill as a live preview. Every color is turned to the same dark shade, so the cream words always read; with no color a dark shadow around the words does that, stronger as the user makes the center clearer (fully clear over a page of text is their choice, and the setting says what it costs); icons, "Drag all" and the lit edge take a light shade of it. One pill for everything up there: what is cut on top, the shelf below it. Mint (or the user's color) marks the shelf, orange scissors a cut.
+- **Where the pill is:** the user's choice (`ShelfPlace`): the top of the screen, a side bar, or a floating pill. The same parts, words and glass in all three; the side bar lays them out two cards wide. The edge it is attached to stays put while it grows, and it never leaves the screen (`pillRect`). Any empty part or title moves it.
 
 Considered and left out: blue, violet, coral and lime palettes (green was already on the icon, the site and the videos, and dates slower), following the Mac's accent colour (the app looked like any other), and glass
 behind every card (hard to read, and nothing behind it to bend).

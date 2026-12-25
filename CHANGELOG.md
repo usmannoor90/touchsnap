@@ -3,7 +3,15 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.20.0] - 2026-12-25
+### Added
+- **Choose where the shelf opens** (TouchSnap window → Shelf → Where it opens), for when another app uses the notch or you want it closer. **Top of the screen** is as before. **Side bar** sits at the edge of the screen; drag it up, down or to the other side. **Floating pill** goes wherever you drag it and remembers the spot. All three work the same, and the ⌘X pill opens in the same place.
+- **Choose how the shelf looks** (Shelf → How it looks): Liquid Glass, Blur, Gradient or Solid, in black, eight other colors, your own, or no color at all for clear glass. A gradient has two colors and a direction; glass and blur can be darker, and glass without a color has a **Center** setting, from fully clear to frosted. A live shelf on the page shows each change at once. The ⌘X pill looks the same.
+
+### Changed
+- The pill and the shelf are real Liquid Glass now, Apple’s see-through material on macOS 26 and later. What is behind them bends at the edges like in a lens, and is soft and darker behind the words, so they read over a white page too. The notch melts into the glass. On older macOS it is frosted.
+- Website: the bar, buttons and small panels are Liquid Glass too. Their edges bend what is behind them in Chrome and Edge; other browsers show clear glass with the same bright edges.
+- The website has a help page on selecting files from different folders, with ways that need no app.
 
 ## [2.19.0] - 2026-12-25
 ### Added

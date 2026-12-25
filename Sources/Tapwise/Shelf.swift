@@ -2,6 +2,7 @@ import AppKit
 import os
 import SwiftUI
 import TapwiseCore
+import UniformTypeIdentifiers
 
 private let shelfLog = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "finder")
 
@@ -187,19 +188,44 @@ struct DragOut: NSViewRepresentable {
     }
 }
 
+/// The empty parts of the side bar and the floating pill: a drag moves it, a click does `click`. At the notch it stays put.
+struct MoveHandle: NSViewRepresentable {
+    var click: () -> Void = {}
+    func makeNSView(context: Context) -> Handle { Handle() }
+    func updateNSView(_ view: Handle, context: Context) { view.click = click }
+
+    final class Handle: NSView {
+        var click: () -> Void = {}
+        private var press: NSPoint?, moved = false
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        // On the screen, not in the window, which moves along.
+        override func mouseDown(with e: NSEvent) { press = NSEvent.mouseLocation; moved = false }
+        override func mouseDragged(with e: NSEvent) {
+            guard let press, ShelfPlace.current != .notch else { return }
+            let now = NSEvent.mouseLocation, d = CGSize(width: now.x - press.x, height: now.y - press.y)
+            if moved || hypot(d.width, d.height) > 3 { moved = true; CutPill.shared.dragged(to: d) }
+        }
+        override func mouseUp(with e: NSEvent) {
+            press = nil
+            if moved { CutPill.shared.dragEnded() } else { click() }
+        }
+    }
+}
+
 /// Finder › Shelf in the window.
 struct ShelfPage: View {
     @ObservedObject private var shelf = Shelf.shared
+    @AppStorage(Choice.shelfPlace.key) private var place = 0.0
 
     var body: some View {
         PageScaffold(page: .shelf,
                      summary: "Collect files from different folders, then drag them into any folder or app, like Mail or a website.",
-                     tips: ["Start dragging files. A place to drop them opens at the top of the screen.",
+                     tips: ["Start dragging files. A place to drop them opens at the top of the screen, or where you choose below.",
                             "Let go there. The files stay in their folder; the shelf only remembers them.",
                             "Go where you need them, and drag out one file or all of them. In Finder they move there; hold \u{2325} to copy.",
-                            "The \u{2303} arrow makes the shelf small. To move files inside Finder only, Cut & Paste is quicker."]) {
+                            "The arrow makes the shelf small. To move files inside Finder only, Cut & Paste is quicker."]) {
             Section {
-                FeatureCard(Prefs.shelf) { ShelfDemo() }
+                FeatureCard(Prefs.shelf) { ShelfDemo(place: ShelfPlace(rawValue: Int(Choice.shelfPlace.valid(place))) ?? .notch) }
                 HStack(spacing: 10) {
                     Image(systemName: shelf.items.isEmpty ? "tray" : "tray.full.fill")
                         .foregroundStyle(shelf.items.isEmpty ? Theme.quiet : Theme.green)
@@ -214,10 +240,143 @@ struct ShelfPage: View {
                     }
                 }
                 .padding(.vertical, 2)
-            } footer: {
+            }
+            Section {
+                HStack(spacing: 8) {
+                    ForEach(Choice.shelfPlace.options, id: \.value) { o in
+                        let picked = Choice.shelfPlace.valid(place) == o.value
+                        PictureTile(title: o.label, picked: picked, action: { Prefs.set(.shelfPlace, o.value) }) { PlacePicture(place: ShelfPlace(rawValue: Int(o.value)) ?? .notch) }
+                    }
+                }
+                .padding(.vertical, 4)
+                Text(note).font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+            } header: { Text("Where it opens") } footer: {
                 Text("Dragging out works like a drag in Finder: on the same disk files move, so they leave the old folder. On another disk they are copied, and holding \u{2325} always copies. The shelf says which one it was. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is saved on your Desktop first. Emptying the shelf, or quitting TouchSnap, never touches the files.")
                     .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             }
+            ShelfLookSections()
         }
+    }
+
+    private var note: String {
+        switch ShelfPlace(rawValue: Int(Choice.shelfPlace.valid(place))) {
+        case .side: return "A bar at the edge of the screen. Drag it up, down or to the other side. Good if another app uses the notch. The \u{2318}X pill opens here too."
+        case .floating: return "A pill you can put anywhere: drag it by an empty part, and it remembers the spot. Good if another app uses the notch. The \u{2318}X pill opens here too."
+        default: return "Under the notch, or at the top of a screen without one. If another app uses the notch, choose one of the others. The \u{2318}X pill opens here too."
+        }
+    }
+}
+
+/// The look of the shelf, picked over a live one.
+private struct ShelfLookSections: View {
+    @AppStorage(Choice.shelfStyle.key) private var style = Choice.shelfStyle.standard
+    @AppStorage(Choice.shelfColor.key) private var color = Choice.shelfColor.standard
+    @Environment(\.accessibilityReduceTransparency) private var noGlass
+
+    var body: some View {
+        let style = Choice.shelfStyle.valid(style)
+        Section {
+            ShelfPreview()
+            HStack(spacing: 8) {
+                ForEach(Choice.shelfStyle.options, id: \.value) { o in
+                    PictureTile(title: o.label, picked: style == o.value, action: { Prefs.set(.shelfStyle, o.value) }) {
+                        Image(systemName: ["drop.fill", "circle.dotted", "circle.righthalf.filled", "circle.fill"][Int(o.value)]).font(.title2).frame(height: 26)
+                    }
+                }
+            }
+            .padding(.vertical, 4)
+            if noGlass, style < 2 {
+                Text("Reduce Transparency is on in macOS, so the shelf stays solid.").font(.callout).foregroundStyle(Theme.quiet)
+            }
+            if style < 2, Choice.shelfColor.valid(color) != ShelfLook.none { ChoiceRow(.shelfDark) } else if style == 0, !noGlass { ChoiceRow(.shelfCenter) }
+            if style == 2 { ChoiceRow(.shelfDirection) }
+        } header: { Text("How it looks") } footer: {
+            Text("The \u{2318}X pill looks the same.").font(.callout).foregroundStyle(Theme.quiet)
+        }
+        Section(style == 2 ? "First color" : "Color") { ShelfColors(choice: .shelfColor, clear: style != 3, ownKey: Prefs.ownShelfKeys[0], own: Prefs.ownShelfColor) }
+        if style == 2 { Section("Second color") { ShelfColors(choice: .shelfColor2, clear: true, ownKey: Prefs.ownShelfKeys[1], own: Prefs.ownShelfColor2) } }
+        Section {
+            HStack {
+                RowText("Reset the look", "Puts the shelf back to black Liquid Glass.").accessibilityElement(children: .combine)
+                Spacer()
+                Button("Reset Look") { Prefs.resetShelfLook() }
+            }
+        }
+    }
+}
+
+private struct ShelfColors: View {
+    let choice: Choice
+    let clear: Bool  // a solid shelf can't be: it is black then
+    @AppStorage private var color: Double
+    @AppStorage private var own: Int
+
+    init(choice: Choice, clear: Bool, ownKey: String, own: Int) {
+        self.choice = choice
+        self.clear = clear
+        _color = AppStorage(wrappedValue: choice.standard, choice.key)
+        _own = AppStorage(wrappedValue: own, ownKey)
+    }
+
+    var body: some View {
+        let mine = Double(RippleColor.own.rawValue), stored = choice.valid(color), picked = !clear && stored == ShelfLook.none ? ShelfLook.black : stored
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: clear ? 6 : 5), spacing: 12) {
+            ForEach(choice.options.filter { $0.value != mine && (clear || $0.value != ShelfLook.none) }, id: \.value) { o in
+                if o.value == ShelfLook.none {
+                    Swatch(title: o.label, fill: AnyShapeStyle(.clear), picked: picked == o.value, help: "Clear, without a tint", check: .primary) { Prefs.set(choice, o.value) }
+                        .overlay(alignment: .top) { if picked != o.value { Image(systemName: "line.diagonal").font(.system(size: 22, weight: .light)).foregroundStyle(Theme.quiet).frame(height: 42).allowsHitTesting(false) } }
+                } else {
+                    Swatch(title: o.label, fill: RippleColor(rawValue: Int(o.value)).map(swatchFill) ?? AnyShapeStyle(.black), picked: picked == o.value) { Prefs.set(choice, o.value) }
+                }
+            }
+            OwnSwatch(hex: Binding(get: { own }, set: { own = $0; Prefs.set(choice, mine) }), picked: picked == mine) { Prefs.set(choice, mine) }
+        }
+        .padding(.vertical, 6)
+    }
+}
+
+/// The real shelf with made-up files, over something colorful so the glass shows. Only to look at.
+private struct ShelfPreview: View {
+    @StateObject private var model: PillModel = {
+        let m = PillModel()
+        m.place = .floating
+        for (name, type) in [("Invoice.pdf", UTType.pdf), ("Beach.jpg", .jpeg), ("Trip", .folder)] {
+            let url = URL(fileURLWithPath: "/\(name)")
+            m.shelf.append(url)
+            m.previews[url] = NSWorkspace.shared.icon(for: type)
+        }
+        m.shelfOpen = true
+        m.open = true
+        return m
+    }()
+
+    var body: some View {
+        CutPillView(model: model)
+            .environment(\.colorScheme, .dark)
+            .frame(height: 192)
+            .background {
+                LinearGradient(colors: [0xF0508C, 0x7C3AED, 0x2F8CF5].map { Color(nsColor: Theme.rgb($0)) }, startPoint: .leading, endPoint: .trailing)
+                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF59A45))).frame(width: 130).offset(x: -150, y: 40) }
+                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF4F9F6))).frame(width: 90).offset(x: 190, y: -50) }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .allowsHitTesting(false)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("How the shelf looks now")
+            .padding(.vertical, 4)
+    }
+}
+
+/// A small screen with the shelf in it.
+private struct PlacePicture: View {
+    let place: ShelfPlace
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(lineWidth: 1.5).opacity(0.55)
+            .overlay(alignment: place == .notch ? .top : place == .side ? .trailing : .bottom) {
+                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                    .frame(width: place == .side ? 8 : 24, height: place == .side ? 20 : 8)
+                    .padding(place == .floating ? 6 : 0)
+            }
+            .frame(width: 62, height: 40)
     }
 }

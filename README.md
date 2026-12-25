@@ -15,8 +15,8 @@ And Finder gets the right-click menu it always needed.</p>
 - **Taps click instantly.** With “Use trackpad for dragging” on, macOS delays each tap to see if a drag is coming. TouchSnap doesn't.
 - **Drags drop when you lift.** No more file, window or slider still stuck to the cursor. Hold fn for a long drag.
 - **Two-finger tap right-clicks**, without misfiring after a scroll.
-- **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill under the notch that shows what’s cut.
-- **A shelf for files.** Collect files from different folders at the top of the screen, then drag them into any folder or app, like Mail or a website. Off until you switch it on.
+- **Cut and paste files in Finder** with ⌘X and ⌘V, on the Desktop too, with a pill that shows what’s cut.
+- **A shelf for files.** Collect files from different folders at the top of the screen, in a side bar or in a floating pill, then drag them into any folder or app, like Mail or a website. Off until you switch it on.
 - **A better Finder right-click menu:** New File, Copy Path, Open in VS Code or Terminal, and more, with icons in your own style and color. It also works in upload and save windows.
 
 It's a tiny native menu-bar app (a 3 MB download). No Dock icon and no analytics: it only contacts GitHub, to check for updates. Formerly LiftDrop, and Tapwise before that.
@@ -106,6 +106,14 @@ Optional. Collect files from different folders, then drag them into any folder o
 2. Go to another folder, app or desktop. The shelf stays open with your files. If it covers something, its **⌃ arrow** makes it small, just the count; click it to open it again. Over a full-screen app it is small by itself.
 3. Drag out one file, or **Drag all**. The shelf says whether they were moved or copied.
 
+Another app uses the notch, or you want the shelf closer? Under **Where it opens** on the Shelf page, pick one of three places. They all work the same, and the ⌘X pill opens there too:
+
+- **Top of the screen:** as above.
+- **Side bar:** at the edge of the screen. Drag it up, down or to the other side.
+- **Floating pill:** drag it anywhere by an empty part. It remembers the spot.
+
+Under **How it looks**, pick Liquid Glass, Blur, Gradient or Solid, and a color: black, one of eight others, your own, or none for clear glass. Without a color, **Center** sets how much the glass hides behind the words, from clear to frosted. A live shelf on the page shows each change at once, and the ⌘X pill looks the same.
+
 The files stay in their folder until you drag them out; the shelf only remembers them. Dragging out works like a drag in Finder: on the same disk files **move**, so they leave the old folder (⌘Z in Finder undoes it). On another disk they are copied, and holding **⌥** always copies. **×** takes a file off the shelf and never deletes it. If Finder doesn’t move a file, for example because its name is taken and you choose Stop, it stays on the shelf. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is first saved on your Desktop; the shelf says so. The shelf is for files and folders, not text or pictures dragged from a website, and it is empty again after TouchSnap quits.
 
 ### Right-Click Menu
@@ -140,7 +148,8 @@ The menu itself shows whether TouchSnap is working, with a Pause button and a ti
 <p align="center"><img src="docs/media/settings-general.png" width="400" alt="General page: status, Pause, Start at Login and the switch to show or hide TouchSnap in the menu bar"> <img src="docs/media/settings-tapping.png" width="400" alt="Tapping page: a live demo and switch for each tap"><br>
 <img src="docs/media/settings-cut-paste.png" width="400" alt="Cut and Paste page: switches for ⌘X and ⌘V, the pill, and opening the pill full size"> <img src="docs/media/settings-shelf.png" width="400" alt="Shelf page: the switch that opens the shelf when you drag files, a small demo, and what dragging out does"><br>
 <img src="docs/media/settings-right-click-menu.png" width="400" alt="Right-Click Menu page: a sample Finder window and the menu you build"> <img src="docs/media/settings-menu-icons.png" width="400" alt="Menu icons settings: lines, tile, circle or no icons, line thickness, and white, black and other colors"><br>
-<img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"> <img src="docs/media/settings-try-it.png" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"></p>
+<img src="docs/media/settings-shelf-look.png" width="400" alt="How it looks, on the Shelf page: a live shelf, the four styles, and the colors"> <img src="docs/media/settings-tap-ripple.png" width="400" alt="Tap Ripple page: a preview to tap, the on switch and the colors"><br>
+<img src="docs/media/settings-try-it.png" width="400" alt="Try It page: a chess board to practise on and a list of every gesture TouchSnap saw"></p>
 
 | | Pages |
 |---|---|
@@ -149,7 +158,7 @@ The menu itself shows whether TouchSnap is working, with a Pause button and a ti
 | Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** |
 | TouchSnap | **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
 
-**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
+**Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style and color; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
 **Hide the icon:** turn off **Show TouchSnap in the menu bar** on the **General** page. TouchSnap keeps working. To get the window back, open TouchSnap again from Applications. The icon comes back by itself while a setup step is undone, such as a missing permission, so you can see the warning.
 

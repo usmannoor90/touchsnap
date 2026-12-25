@@ -152,9 +152,9 @@ struct PressStyle: ButtonStyle {
 
 extension View {
     /// Liquid Glass from macOS 26, the older frosted material before it.
-    @ViewBuilder func glassPanel(_ shape: some Shape) -> some View {
+    @ViewBuilder func glassPanel(_ shape: some Shape, clear: Bool = false) -> some View {
         if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: shape)
+            glassEffect(clear ? .clear : .regular, in: shape)
         } else {
             background(.ultraThinMaterial, in: shape)
         }
