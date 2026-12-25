@@ -41,6 +41,10 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
         dnc.addObserver(forName: .init(RCNames.hiddenChanged), object: nil, queue: .main) { [weak self] n in
             self?.showingHidden = (n.object as? String) == "1"
         }
+        // Started after a cut (Finder restarted, a new upload window): it was announced before this copy listened.
+        let cut = rcCutDecode(Self.privateFile(RCNames.cutPath))
+        cutCount = cut.count
+        badge(cut.paths)
     }
 
     // MARK: Cut badges
@@ -187,6 +191,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
     private func queue(_ r: RCRequest) -> Bool {
         guard r.encoded() != nil else { NSSound.beep(); return false }
         pending.append(r)
+        if giveUp != nil { return true }  // the app is starting: they all go once it is ready
         if NSRunningApplication.runningApplications(withBundleIdentifier: RCNames.appID).isEmpty {
             launchTapwise()
         } else {
@@ -203,6 +208,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
 
     private func flush() {
         giveUp?.cancel()
+        giveUp = nil
         let dnc = DistributedNotificationCenter.default()
         // Read at each send: the app may have made it after this extension started.
         let secret = Self.privateFile(RCNames.tokenPath)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -220,10 +226,9 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
         let cfg = NSWorkspace.OpenConfiguration()
         cfg.activates = false
         NSWorkspace.shared.openApplication(at: app, configuration: cfg)
-        giveUp?.cancel()
         let w = DispatchWorkItem { [weak self] in
-            guard let self, !self.pending.isEmpty else { return }
-            self.pending.removeAll()
+            self?.giveUp = nil
+            self?.pending.removeAll()
             NSSound.beep()
         }
         giveUp = w

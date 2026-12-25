@@ -26,7 +26,7 @@ enum Theme {
     /// The trackpad and what is drawn on it, the same in light and dark, like the icon.
     static let cream = Color(nsColor: rgb(0xF3EBD6)), sand = Color(nsColor: rgb(0xE0D4B4))
     static let ink = Color(nsColor: rgb(0x06291C)), leaf = Color(nsColor: rgb(0x0F7D52))
-    /// On the black pill: cut and waiting (like the Finder badge), and done.
+    /// On the pill: cut and waiting (like the Finder badge), and done.
     static let pending = Color(nsColor: rgb(0xFFB35C))
     static let mint = Color(nsColor: rgb(0xA5F3CB))
 
@@ -152,11 +152,11 @@ struct PressStyle: ButtonStyle {
 
 extension View {
     /// Liquid Glass from macOS 26, the older frosted material before it.
-    @ViewBuilder func glassPanel(_ radius: CGFloat) -> some View {
+    @ViewBuilder func glassPanel(_ shape: some Shape) -> some View {
         if #available(macOS 26.0, *) {
-            glassEffect(.regular, in: .rect(cornerRadius: radius))
+            glassEffect(.regular, in: shape)
         } else {
-            background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius))
+            background(.ultraThinMaterial, in: shape)
         }
     }
 

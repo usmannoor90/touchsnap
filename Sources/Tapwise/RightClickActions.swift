@@ -9,6 +9,7 @@ private let rcLog = Logger(subsystem: "io.github.usmannoor90.Tapwise", category:
 final class RightClickActions {
     static let shared = RightClickActions()
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
+    private let creating = DispatchQueue(label: "Tapwise.create")  // its own, so New Folder never waits for a long move
     /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
     private(set) var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
@@ -66,7 +67,7 @@ final class RightClickActions {
         let inFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
         switch req.action {
         case .newFile, .newFolder:
-            queue.async {
+            creating.async {
                 let result = Result { try rcCreate(req) }
                 DispatchQueue.main.async {
                     switch result {
@@ -187,10 +188,16 @@ final class RightClickActions {
             let r = rcMove(items, into: dir)
             DispatchQueue.main.async {
                 self.movesRunning -= 1
-                if !r.moved.isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved) }
+                // The user may be typing elsewhere by now: only show them if Finder is still in front.
+                if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !(r.moved + r.copied).isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved + r.copied) }
                 CutBoard.shared.movedByPasteHere(r.moved.count, moreRunning: self.movesRunning > 0)
-                guard !r.failed.isEmpty else { return }
                 CutBoard.shared.pasteFailed(r.failed.map(\.0))
+                if !r.copied.isEmpty {
+                    Self.alert(r.copied.count == 1 ? "Copied 1 item, but couldn\u{2019}t remove the original" : "Copied \(r.copied.count) items, but couldn\u{2019}t remove the originals",
+                               r.copied.prefix(5).map { "\u{2022} \($0.lastPathComponent)" }.joined(separator: "\n") + (r.copied.count > 5 ? "\n\u{2026}" : "")
+                                   + "\n\nThe copies are complete, so keep them. What couldn\u{2019}t be removed is still in the old place: it is locked, or on a drive that can\u{2019}t be changed.")
+                }
+                guard !r.failed.isEmpty else { return }
                 let lines = r.failed.prefix(5).map { "\u{2022} \($0.0.lastPathComponent): \($0.1.localizedDescription)" }
                 Self.alert(r.failed.count == 1 ? "Couldn\u{2019}t move 1 item" : "Couldn\u{2019}t move \(r.failed.count) items",
                            lines.joined(separator: "\n") + (r.failed.count > 5 ? "\n\u{2026}" : ""))

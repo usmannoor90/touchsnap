@@ -50,7 +50,10 @@ enum Prefs {
     static let ripple = Toggle_(key: "tapRipple", title: "Show a ripple where you tap", short: "Tap ripple",
                                 detail: "It spreads from the pointer in any app. A two-finger tap makes two.",
                                 symbol: "dot.radiowaves.left.and.right", path: \.tapRipple)
-    static let all = gestures + system + cut + [ripple]
+    static let shelf = Toggle_(key: "shelf", title: "Open the shelf when I drag files", short: "Shelf",
+                               detail: "It opens at the top of the screen and stays open with your files, in every app, until you take them out.",
+                               symbol: "tray", path: \.shelf)
+    static let all = gestures + system + cut + [ripple, shelf]
     /// The menu's tiles, by heading; the pill's switches stay on its page.
     static let trackpadTiles = gestures, finderTiles = [system[0], cut[0]], macTiles = [system[1]]
     static let quick = trackpadTiles + finderTiles + macTiles
@@ -60,6 +63,7 @@ enum Prefs {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, standard[keyPath: $0.path]) } + [(menuIconKey, true), (Updater.dailyKey, true)]))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
+        Shelf.shared.sync()
     }
 
     static func set(_ c: Choice, _ value: Double) {
@@ -82,6 +86,7 @@ enum Prefs {
     static func resetAll() {
         for key in all.map(\.key) + Choice.all.map(\.key) + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
+        CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()
         Engine.shared.restartPressGuard()
         Engine.shared.raiseDoubleClickNow()
@@ -95,6 +100,8 @@ enum Prefs {
             Engine.shared.restartPressGuard()
         }
         if t.path == \Features.finderCut && !on { CutBoard.shared.clear() }
+        if t.path == \Features.cutPill { CutBoard.shared.pillSwitched() }
+        if t.path == \Features.shelf { Shelf.shared.sync() }
         if t.path == \Features.raiseDoubleClick && on { Engine.shared.raiseDoubleClickNow() }
     }
 

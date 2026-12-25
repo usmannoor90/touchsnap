@@ -16,6 +16,8 @@ final class Fake {
     var overlay = false
     var holdTime = HELD_ARM_WINDOW
     var timerDelay = 0.0  // of the last timer set
+    /// Goes up when an app starts dragging something out.
+    var carried = 0
     /// The keep-dragging key is held.
     var dragKey = false
     /// What macOS says is under the finger: something already selected.
@@ -39,7 +41,11 @@ final class Fake {
         env.askSelected = { [unowned self] _, done in
             if pending != nil { pending!.append(done) } else { done(selected) }
         }
-        env.after = { [unowned self] s, fn in timerDelay = s; timers.append(fn) }
+        env.after = { [unowned self] s, fn in
+            if s == POINTER_SETTLE_SECONDS { fn(); return }  // here the pointer moves before the frame comes
+            timerDelay = s; timers.append(fn)
+        }
+        env.dragClipboard = { [unowned self] in carried }
         env.post = { [unowned self] type, _, _, clickState, _ in
             let names: [CGEventType: String] = [.leftMouseDown: "Ldown", .leftMouseUp: "Lup",
                                                 .rightMouseDown: "Rdown", .rightMouseUp: "Rup"]
@@ -61,14 +67,7 @@ final class Fake {
     /// (fraction of pad), both spread over `dur`. `now` = hardware clock.
     func frames(_ g: Gestures, _ n: Int, _ dur: Double, move: (Double, Double) = (0, 0), travel: Double = 0,
                 hold: Double = 0, size: Float = 0.8, density: Float = 1.25, now: (() -> Double)? = nil) {
-        var arr = (0..<n).map { i -> MTFinger in
-            var f = MTFinger()
-            f.identifier = Int32(i)
-            f.size = size
-            f.density = density
-            f.normalized.position = MTPoint(x: 0.5, y: 0.5)
-            return f
-        }
+        var arr = (0..<n).map { fingertip(Int32($0), size: size, density: density) }
         let holdEnd = T + hold
         while T < holdEnd {
             feed(g, arr, now?())
@@ -87,16 +86,20 @@ final class Fake {
     /// Explicit frames: each entry lists (id, x, y) contacts, 8 ms apart.
     func raw(_ g: Gestures, _ seq: [[(Int32, Float, Float)]]) {
         for contacts in seq {
-            feed(g, contacts.map {
-                var f = MTFinger(); f.identifier = $0.0; f.normalized.position = MTPoint(x: $0.1, y: $0.2)
-                f.size = 0.8; f.density = 1.25  // a fingertip
-                return f
-            })
+            feed(g, contacts.map { fingertip($0.0, $0.1, $0.2) })
             T += 0.008
         }
     }
 
     func gap(_ s: Double) { T += s }
+}
+
+func fingertip(_ id: Int32 = 0, _ x: Float = 0.5, _ y: Float = 0.5, size: Float = 0.8, density: Float = 1.25,
+               label: Int32 = 0, state: Int32 = 0) -> MTFinger {
+    var f = MTFinger()
+    f.identifier = id; f.normalized.position = MTPoint(x: x, y: y)
+    f.size = size; f.density = density; f.fingerId = label; f.state = state
+    return f
 }
 
 let TAP = ["Ldown1", "Lup1"]
@@ -164,6 +167,111 @@ extension Engine_ {
             #expect(run { f, g in f.frames(g, 1, 0.04, size: 0.52, density: 1.15) } == TAP)
             #expect(run { f, g in f.frames(g, 1, 0.06, size: 1.3, density: 1.5) } == TAP)
         }
+        /// A thumb lying flat on the pad, as recorded: 2 frames like a finger, then macOS calls it a palm (7, or 12 beside a finger).
+        private func thumb(_ frame: Int) -> MTFinger {
+            fingertip(9, 0.16, 0.9, size: frame == 0 ? 0.7 : 1.3, label: frame < 2 ? 1 : 7, state: frame == 0 ? 3 : 4)
+        }
+        /// 23 of 23 taps were lost beside a resting thumb: it counted as a second finger.
+        @Test func aRestingThumbLosesNoTaps() {
+            #expect(run { f, g in
+                for i in 0..<150 {  // three taps, 0.4 s apart
+                    f.feed(g, [thumb(i)] + ((40..<48).contains(i % 50) ? [fingertip(1, label: 2, state: 4)] : [])); f.T += 0.008
+                }
+                f.feed(g, [])
+            } == TAP + TAP + TAP)
+        }
+        /// One finger taps, the thumb or the faint side of the hand comes down with it: a click, no right-click menu.
+        @Test func aTapWithTheHandOnThePadIsNoRightClick() {
+            let edge = fingertip(8, 0.99, 0.08, size: 0.25, density: 0.21, label: 7, state: 2)
+            for flatThumb in [true, false] {
+                #expect(run { f, g in
+                    for i in 0..<10 { f.feed(g, [flatThumb ? thumb(i) : edge, fingertip(1, label: 2, state: 4)]); f.T += 0.008 }
+                    f.feed(g, [])
+                } == TAP)
+            }
+        }
+        /// Two real fingers beside it still right-click.
+        @Test func rightClickBesideARestingThumb() {
+            #expect(run { f, g in
+                for i in 0..<60 { f.feed(g, [thumb(i)] + ((40..<50).contains(i) ? [fingertip(1), fingertip(2, 0.6)] : [])); f.T += 0.008 }
+            } == RIGHT)
+        }
+        /// Three fingers brushed the pad, the middle one just above it: no right-click (recorded).
+        @Test func aThirdFingerAboveThePadIsNoRightClick() {
+            #expect(run { f, g in
+                for _ in 0..<12 {
+                    f.feed(g, [fingertip(1, 0.44, 0.32, density: 0.6, label: 2, state: 4), fingertip(2, 0.67, 0.71, density: 0.6, label: 4, state: 4),
+                               fingertip(3, 0.5, 0.62, size: 0.16, density: 0.2, label: 3, state: 2)]); f.T += 0.008
+                }
+                f.feed(g, [])
+            } == [])
+        }
+        @Test func aThumbAloneNeverClicks() {
+            #expect(run { f, g in for i in 0..<12 { f.feed(g, [thumb(i)]); f.T += 0.008 }; f.feed(g, []) } == [])
+        }
+        /// It lands during a tap-drag and stays: the drag goes on, and ends when its own finger lifts. A finger that drags
+        /// may press itself as flat as a thumb.
+        @Test func aThumbLandingDuringADragChangesNothing() {
+            let f = Fake(), g = f.install()
+            f.frames(g, 1, 0.08); f.gap(0.1)
+            for i in 0..<100 {
+                f.cur.x += 3
+                f.feed(g, [fingertip(1, size: i > 50 ? 1.8 : 0.8, label: 2)] + (i > 60 ? [thumb(i - 61)] : [])); f.T += 0.008
+            }
+            #expect(f.ev == TAP + ["Ldown1", "drag"])
+            f.feed(g, [thumb(40)])
+            #expect(f.ev == TAP + DRAG)
+        }
+        /// Each time the thumb landed, its first frames counted as a second finger. They added up and dropped the file.
+        @Test func aThumbLandingAgainAndAgainKeepsTheDrag() {
+            let f = Fake(), g = f.install()
+            f.frames(g, 1, 0.08); f.gap(0.1)
+            for i in 0..<160 {
+                f.cur.x += 3
+                f.feed(g, [fingertip(1, label: 2)] + (i >= 60 && i % 30 < 12 ? [thumb(i % 30)] : [])); f.T += 0.008
+            }
+            #expect(g.isDragging)
+            f.feed(g, [])
+        }
+        /// A finger hovers just above the pad while another taps. `hover` and `tap`: their frames.
+        private func tapBeside(_ g: Gestures, _ f: Fake, density: Float, hover: Range<Int>, tap: Range<Int>) {
+            for i in 0..<max(hover.upperBound, tap.upperBound) {
+                f.feed(g, (tap.contains(i) ? [fingertip(1, 0.45, 0.6, size: 0.6, label: 2, state: 4)] : [])
+                    + (hover.contains(i) ? [fingertip(2, 0.73, 0.26, size: 0.16, density: density, label: 1, state: 2)] : [])); f.T += 0.008
+            }
+            f.feed(g, [])
+        }
+        /// The first two as recorded: one opened the right-click menu, the other was lost.
+        @Test func aHoveringFingerIsNoSecondFinger() {
+            #expect(run { f, g in tapBeside(g, f, density: 0.30, hover: 0..<7, tap: 0..<10) } == TAP)
+            #expect(run { f, g in tapBeside(g, f, density: 0.12, hover: 0..<14, tap: 8..<19) } == TAP)
+            #expect(run { f, g in f.frames(g, 1, 0.08); f.gap(0.1); tapBeside(g, f, density: 0.30, hover: 0..<7, tap: 0..<10) } == DOUBLE)
+            #expect(run { f, g in f.frames(g, 1, 0.08, size: 0.16, density: 0.45) } == [], "alone it never clicks")
+        }
+        /// The lightest real two-finger tap measured, weaker still in its first frame.
+        @Test func aLightTwoFingerTapStillRightClicks() {
+            #expect(run { f, g in
+                for i in 0..<10 {
+                    let up: Float = i == 0 ? 0.4 : 1
+                    f.feed(g, [fingertip(1, 0.38, 0.59, size: 0.58, density: 1.32 * up, label: 2), fingertip(2, 0.48, 0.91, size: 0.34, density: 0.79 * up, label: 3)]); f.T += 0.008
+                }
+                f.feed(g, [])
+            } == RIGHT)
+        }
+        /// At the pad's top edge macOS calls a finger a palm for its first 3-6 frames. A thumb that rested there is no tap either way.
+        @Test func aFingerAtTheTopEdgeTaps() {
+            func touch(_ asPalm: Int) -> [String] {
+                run { f, g in
+                    for i in 0..<(asPalm + 8) { f.feed(g, [fingertip(1, 0.6, 1, label: i < asPalm ? 12 : 2, state: 4)]); f.T += 0.008 }
+                    f.feed(g, [])
+                }
+            }
+            #expect(touch(6) == TAP)
+            #expect(touch(60) == [])
+        }
+        @Test func aKeyPressedDuringATouchIsTyping() {
+            #expect(run { f, g in f.raw(g, [ONE, ONE, ONE]); f.key = 0.01; f.raw(g, [ONE, ONE, []]) } == [])
+        }
         // A quick new tap-tap-drag right after a drop (0.1 s, measured) must work.
         @Test func newTapDragRightAfterDrop() {
             #expect(run { f, g in
@@ -208,10 +316,51 @@ extension Engine_ {
                 f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2)
             } == DOUBLE)
         }
+        /// macOS moves the pointer a moment after the trackpad frame reaches us. Our own move, read before that and
+        /// landing after it, put the pointer back, frame after frame: it stuck, then jumped by up to 226 px.
+        @Test func aDragNeverThrowsThePointerBack() {
+            let f = Fake(), g = f.install()
+            var sent: CGPoint?, moves = 0
+            env.post = { type, p, _, _, _ in if type == .leftMouseDragged { sent = p; moves += 1 } }
+            env.after = { _, fn in f.timers.append(fn) }
+            f.frames(g, 1, 0.08); f.gap(0.1)
+            for step in 0..<50 {
+                sent = nil
+                f.feed(g, [fingertip()])  // the frame reaches us,
+                let place = CGPoint(x: 100 + 10 * step, y: 100)
+                f.cur = place  // then macOS moves the pointer,
+                if let p = sent { f.cur = p }  // then what we sent at once lands
+                f.fireTimers()
+                if let p = sent { f.cur = p }
+                #expect(f.cur == place, "step \(step)")
+                f.T += 0.008
+            }
+            #expect(moves > 40, "the drag went on")
+        }
+        /// Over another app macOS handles about 120 moves a second of a file it carries, and its own fill that. Ours came on
+        /// top (125 more, also with the finger still): the file trailed up to 1 s behind and landed late.
+        @Test func aCarriedFileGetsFewMoves() {
+            let f = Fake(), g = f.install()
+            var moves = 0
+            env.post = { type, _, _, _, _ in if type == .leftMouseDragged { moves += 1 } }
+            f.frames(g, 1, 0.08); f.gap(0.1)
+            /// So many trackpad frames, 125 a second.
+            func frames(_ n: Int, moving: Bool = true) -> Int {
+                moves = 0
+                for _ in 0..<n { if moving { f.cur.x += 2 }; f.feed(g, [fingertip()]); f.T += 0.008 }
+                return moves
+            }
+            #expect(frames(125) > 100, "a window or a selection follows every step")
+            #expect(frames(125, moving: false) == 0, "a still finger moves nothing")
+            f.carried += 1  // the app has started to drag a file out
+            #expect(frames(1) == 1, "the first goes out at once: it opens the shelf")
+            #expect((3...4).contains(frames(125)))
+        }
+
         @Test func dragInterruptedBySleepReleasesButton() {
             #expect(run { f, g in
                 f.frames(g, 1, 0.08); f.gap(0.1)
-                let arr = [MTFinger()]
+                let arr = [fingertip()]
                 for _ in 0..<14 { f.feed(g, arr); f.T += 0.01 }
                 for _ in 0..<30 { f.cur.x += 3; f.feed(g, arr); f.T += 0.01 }
                 g.reset()
@@ -221,7 +370,8 @@ extension Engine_ {
             #expect(run { f, g in f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.15) } == DOUBLE)
         }
         @Test func tapThenTouchAndHoldStillIsPress() {
-            #expect(run { f, g in f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4) } == TAP + DRAG)
+            // Held down until the finger lifts; a still finger moves nothing.
+            #expect(run { f, g in f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.4) } == TAP + TAP)
         }
         @Test func hardwareTimestampsBeatStalledWallClock() {
             // Hardware timestamps say 80 ms; the wall clock is wildly off.

@@ -3,6 +3,40 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+
+## [2.19.0] - 2026-12-25
+### Added
+- **Shelf**, a place to collect files from different folders and drag them into any folder or app, like Mail or a website. Start dragging files and a place to drop them opens at the top of the screen. Let go there, open another folder or app, and drag out one file or all of them. The files stay in their folder until then. In Finder they move, as with any drag; hold ⌥ to copy. The shelf says which one it was. A file Finder doesn’t move stays on the shelf. A new screenshot dragged from its small preview is first saved on your Desktop, because macOS would soon delete it. The shelf stays open with your files until you take them out or make it small. It is off at first: switch it on in the TouchSnap window → Shelf.
+
+### Changed
+- Website and README: the share pictures and banner show the water ripple from 2.18, and the pictures of the settings window are new.
+- The website has a help page on adding New File to Finder’s right-click menu, with ways that need no app.
+- The pill under the notch is made of glass now: black at the notch, clear further down. With Reduce Transparency or Increase Contrast it stays black. On macOS 13 to 15 it is frosted.
+- Taps work while your thumb or palm rests on the trackpad. They were ignored before.
+
+### Fixed
+- Dragging after a double-tap: the pointer no longer jumps back and forth, and a file no longer trails behind it once it leaves Finder.
+- A one-finger tap no longer opens the right-click menu while your palm rests on the trackpad, or another finger hovers just above it.
+- A touch no longer clicks if you press a key during it.
+- The pill grows out of the notch without a small jump.
+- The clear edge around the pill no longer catches clicks meant for the window under it.
+- ⌘X and ⌘V in Finder do the right thing while a TouchSnap message is open. ⌘X only copied then, and ⌘V could move a file you had just copied.
+- On a Mac without a trackpad, the Finder keys work right after TouchSnap starts. They came half a minute late.
+- Right-Click Menu: a second choice made while TouchSnap is still starting no longer loses both.
+- Turning “Show what’s cut at the top of the screen” off or on works at once, also while something is cut.
+- Return and Delete in upload and save windows could, very rarely, crash TouchSnap.
+- Return and Delete no longer stay off in an upload or save window that was slow to open.
+- After using a mouse for long, taps could stay dead for up to 10 minutes. It is 1 minute at most now.
+- Paste Here from a locked file or a drive that can’t be changed says that the copy worked and the original is still there. It said the move failed.
+- New File and New Folder no longer wait for a long Paste Here to finish.
+- When a long Paste Here ends, Finder no longer comes to the front while you work in another app.
+- The scissors on cut files come back after Finder restarts.
+- Right-Click Menu: an app you add shows its options at once, with Remove, also when it can’t open the sample folder or notes.txt. Apps like Preview seemed not to be added, and couldn’t be removed.
+- Right-Click Menu: “Add an app…” lists each app once. Microsoft Edge could show three times, and two of them stopped working after its next update.
+- Paste Here no longer says a file was copied when another file took its name at the last moment.
+- The website’s drag demo rests while it is off screen.
+
 ## [2.18.3] - 2026-12-24
 ### Fixed
 - General and About & Help open from the sidebar again while they show a badge.

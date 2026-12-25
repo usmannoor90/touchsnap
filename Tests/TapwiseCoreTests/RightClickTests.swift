@@ -345,6 +345,38 @@ private final class Handler: NSObject, RCMenuHandler {
         #expect(r.moved.map(\.lastPathComponent) == ["ok.txt"])
     }
 
+    /// To another drive macOS copies, then deletes: from a locked or read-only one the original stays.
+    @Test func saysWhenOnlyTheCopyWorked() throws {
+        class CantDelete: FileManager {
+            override func moveItem(at a: URL, to b: URL) throws { try copyItem(at: a, to: b); throw CocoaError(.fileWriteNoPermission) }
+        }
+        let a = try tempDir(), b = try tempDir()
+        try Data().write(to: a.appendingPathComponent("x.txt"))
+        let r = rcMove([a.appendingPathComponent("x.txt")], into: b, fm: CantDelete())
+        #expect(r.copied.map(\.lastPathComponent) == ["x.txt"])
+        #expect(r.moved.isEmpty && r.failed.isEmpty)
+    }
+
+    /// Edge's updater keeps spare copies that open files too, and deletes them later.
+    @Test func spareCopiesOfAnAppAreNotOffered() {
+        let edge = URL(fileURLWithPath: "/Applications/Edge.app"), spare = URL(fileURLWithPath: "/Users/me/Library/EdgeUpdater/1/Edge.app")
+        let noID = URL(fileURLWithPath: "/Applications/Odd.app")
+        #expect(RCOpenCheck.withoutCopies([spare, edge, noID], main: { $0 == noID ? nil : edge }) == [edge, noID])
+    }
+
+    /// Another program takes the free name just before the move: that file is not our copy.
+    @Test func aNameTakenAtTheLastMomentIsNotACopy() throws {
+        class LateFile: FileManager {
+            override func moveItem(at a: URL, to b: URL) throws { try Data("other".utf8).write(to: b); try super.moveItem(at: a, to: b) }
+        }
+        let a = try tempDir(), b = try tempDir(), mine = a.appendingPathComponent("x.txt")
+        try Data("mine".utf8).write(to: mine)
+        let r = rcMove([mine], into: b, fm: LateFile())
+        #expect(r.failed.count == 1 && r.copied.isEmpty && r.moved.isEmpty)
+        #expect(try String(contentsOf: mine, encoding: .utf8) == "mine")
+        #expect(try String(contentsOf: b.appendingPathComponent("x.txt"), encoding: .utf8) == "other")
+    }
+
     @Test func moveIntoMissingFolderFailsAll() throws {
         let a = try tempDir()
         try Data().write(to: a.appendingPathComponent("ok.txt"))

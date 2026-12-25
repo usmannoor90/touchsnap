@@ -1,0 +1,223 @@
+import AppKit
+import os
+import SwiftUI
+import TapwiseCore
+
+private let shelfLog = Logger(subsystem: "io.github.usmannoor90.Tapwise", category: "finder")
+
+/// A place to park files: drop them at the top of the screen, go somewhere else, drag them out.
+/// It only remembers where they are. The app they are dropped on moves or copies them, as with any drag.
+final class Shelf: NSObject, ObservableObject, NSDraggingSource {
+    static let shared = Shelf()
+    /// Newest first. Forgotten on quit; the files themselves never leave their folder for this.
+    @Published private(set) var items: [URL] = []
+    private var watch: Any?
+    private var countAtPress = 0
+    private var lastLook = 0.0
+    private var dragEnd: Timer?
+    private var leaving: [URL] = []
+    private var landing: (() -> Void)?  // files just let go: takes them off the shelf and says what became of them
+    private var leaveWatch: Timer?
+
+    /// Follows its switch: off, it watches nothing and holds nothing.
+    func sync() {
+        if features.shelf, watch == nil {
+            watch = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged]) { [weak self] in self?.look($0) }
+        } else if !features.shelf, let w = watch {
+            NSEvent.removeMonitor(w)
+            watch = nil
+            endDrag()
+            set([])
+        }
+    }
+
+    /// Something is being dragged in another app. If it is files, show where to drop them.
+    private func look(_ e: NSEvent) {
+        let pb = NSPasteboard(name: .drag)
+        if e.type == .leftMouseDown { countAtPress = pb.changeCount; return }
+        guard dragEnd == nil, !Engine.shared.paused, e.timestamp - lastLook > 0.05 else { return }
+        lastLook = e.timestamp
+        guard isFileDrag(countAtPress: countAtPress, count: pb.changeCount, types: pb.types?.map(\.rawValue) ?? []) else { return }
+        CutPill.shared.catching(true)
+        // The other app gets the mouse-up, so look for it. A tap-drag's button is not a real one: ask for both kinds.
+        dragEnd = every(0.1) { [weak self] look in
+            guard !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return }
+            look.invalidate()
+            // Let go above the place: it waits for the files, or for macOS to say the drag is over. That can take
+            // seconds on a busy Mac, and with the place gone they land in the window below.
+            self?.dragEnd = every(CutPill.shared.isUnderPointer ? 3 : 0.3) { _ in self?.endDrag() }
+        }
+    }
+
+    fileprivate func endDrag() {
+        dragEnd?.invalidate()
+        dragEnd = nil
+        CutPill.shared.catching(false)
+    }
+
+    func add(_ urls: [URL]) {
+        let kept = urls.map { shelfKeeping($0) }
+        set(shelfAdding(kept, to: items), .kept(urls.count, saved: zip(urls, kept).filter { $0 != $1 }.count))
+        endDrag()
+    }
+
+    /// Off the shelf; the file stays where it is.
+    func remove(_ urls: [URL]) { set(items.filter { !urls.contains($0) }) }
+
+    /// Files moved or deleted meanwhile can't be dragged any more.
+    func dropMissing() {
+        landing?()
+        let there = items.filter(rcExists)
+        if there != items { set(there, .missing(items.count - there.count)) }
+    }
+
+    private func set(_ urls: [URL], _ note: ShelfNote? = nil) {
+        items = urls
+        CutPill.shared.shelf(urls, note)
+    }
+
+    // MARK: Dragging out
+
+    func drag(_ urls: [URL], from view: NSView, _ press: NSEvent) {
+        dropMissing()
+        leaving = urls.filter(items.contains)
+        guard !leaving.isEmpty else { return }
+        let p = view.convert(press.locationInWindow, from: nil)
+        let all = leaving.enumerated().map { i, url -> NSDraggingItem in
+            let item = NSDraggingItem(pasteboardWriter: url as NSURL)
+            let shift = CGFloat(min(i, 4) * 4)  // a small stack
+            item.setDraggingFrame(NSRect(x: p.x - 16 + shift, y: p.y - 16 - shift, width: 32, height: 32),
+                                  contents: NSWorkspace.shared.icon(forFile: url.path))
+            return item
+        }
+        view.beginDraggingSession(with: all, event: press, source: self)
+    }
+
+    /// Everything Finder's own drags allow, so the place they land decides: same disk moves, another copies, ⌥ copies.
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
+        [.copy, .move, .link, .generic]
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt p: NSPoint, operation: NSDragOperation) {
+        let files = leaving
+        leaving = []
+        guard !operation.isEmpty else { return }  // nothing took them: they stay
+        let byFinder = CGEvent(source: nil).flatMap { appUnder($0.location) }
+            .flatMap(NSRunningApplication.init(processIdentifier:))?.bundleIdentifier == "com.apple.finder"
+        follow(files, operation, byFinder: byFinder)
+    }
+
+    /// Takes files off the shelf once they have left, and says what became of them. Finder moves them a moment after it
+    /// took them, many one by one. `late`: it hadn't moved these; they stay on the shelf, but it may still be asking.
+    private func follow(_ files: [URL], _ answer: NSDragOperation, byFinder: Bool, late: Bool = false) {
+        let copied = answer.contains(.copy), start = Date()
+        var gone = 0, change = start
+        leaveWatch?.invalidate()
+        leaveWatch = every(late ? 0.5 : 0.05) { [weak self] look in
+            let now = files.filter { !rcExists($0) }.count
+            if now != gone { gone = now; change = Date() }
+            let quiet = Date().timeIntervalSince(change) > (copied ? 0.3 : 1)
+            if gone == files.count || quiet && (gone > 0 || !late) { self?.landing?() }
+            else if late, Date().timeIntervalSince(start) > 120 { look.invalidate(); self?.landing = nil }
+        }
+        landing = { [weak self] in
+            guard let self else { return }
+            self.leaveWatch?.invalidate()
+            self.landing = nil
+            let stay = shelfStaying(files, answer: answer, byFinder: byFinder)
+            // Late, only what is still on the shelf counts: the user may have taken it off meanwhile.
+            let left = files.filter { !rcExists($0) && (!late || self.items.contains($0)) }.count
+            shelfLog.notice("shelf: \(files.count) dragged out, answer \(answer.rawValue), \(left) left their folder, \(stay.count) stay, Finder \(byFinder)")
+            if left > 0 || !late {
+                self.set(self.items.filter { !files.contains($0) || stay.contains($0) },
+                         shelfNote(dragged: files.count, gone: left, copied: copied, byFinder: byFinder))
+            }
+            if !stay.isEmpty { self.follow(stay, answer, byFinder: byFinder, late: true) }
+        }
+    }
+}
+
+/// The pill's window content, which takes the files dropped on it.
+final class ShelfDropView: NSView {
+    init(_ content: NSView) {
+        super.init(frame: .zero)
+        content.autoresizingMask = [.width, .height]
+        addSubview(content)
+        registerForDraggedTypes([.fileURL])
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Never "move": the app the files come from might then delete its own.
+    private func answer(_ drag: NSDraggingInfo) -> NSDragOperation {
+        guard features.shelf, !Engine.shared.paused, drag.draggingSource as? Shelf == nil else { return [] }
+        return [.generic, .copy, .link].first { drag.draggingSourceOperationMask.contains($0) } ?? []
+    }
+    override func draggingEntered(_ drag: NSDraggingInfo) -> NSDragOperation {
+        let answer = answer(drag)
+        CutPill.shared.over(!answer.isEmpty)
+        return answer
+    }
+    override func draggingUpdated(_ drag: NSDraggingInfo) -> NSDragOperation { answer(drag) }
+    override func draggingExited(_ drag: NSDraggingInfo?) { CutPill.shared.over(false) }
+    override func draggingEnded(_ drag: NSDraggingInfo) { Shelf.shared.endDrag() }
+    override func performDragOperation(_ drag: NSDraggingInfo) -> Bool {
+        let urls = drag.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        if !urls.isEmpty { Shelf.shared.add(urls) }
+        return !urls.isEmpty
+    }
+}
+
+/// Lies over a card (or "Drag all"): a drag that starts here takes its files along.
+struct DragOut: NSViewRepresentable {
+    let urls: [URL]
+    func makeNSView(context: Context) -> Handle { Handle() }
+    func updateNSView(_ view: Handle, context: Context) { view.urls = urls }
+
+    final class Handle: NSView {
+        var urls: [URL] = []
+        private var press: NSEvent?
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func mouseDown(with e: NSEvent) { press = e }
+        override func mouseUp(with e: NSEvent) { press = nil }
+        override func mouseDragged(with e: NSEvent) {
+            guard let from = press, hypot(e.locationInWindow.x - from.locationInWindow.x, e.locationInWindow.y - from.locationInWindow.y) > 3 else { return }
+            press = nil
+            Shelf.shared.drag(urls, from: self, from)
+        }
+    }
+}
+
+/// Finder › Shelf in the window.
+struct ShelfPage: View {
+    @ObservedObject private var shelf = Shelf.shared
+
+    var body: some View {
+        PageScaffold(page: .shelf,
+                     summary: "Collect files from different folders, then drag them into any folder or app, like Mail or a website.",
+                     tips: ["Start dragging files. A place to drop them opens at the top of the screen.",
+                            "Let go there. The files stay in their folder; the shelf only remembers them.",
+                            "Go where you need them, and drag out one file or all of them. In Finder they move there; hold \u{2325} to copy.",
+                            "The \u{2303} arrow makes the shelf small. To move files inside Finder only, Cut & Paste is quicker."]) {
+            Section {
+                FeatureCard(Prefs.shelf) { ShelfDemo() }
+                HStack(spacing: 10) {
+                    Image(systemName: shelf.items.isEmpty ? "tray" : "tray.full.fill")
+                        .foregroundStyle(shelf.items.isEmpty ? Theme.quiet : Theme.green)
+                    if shelf.items.isEmpty {
+                        Text("The shelf is empty.").foregroundStyle(Theme.quiet)
+                    } else {
+                        let names = shelf.items.prefix(3).map(\.lastPathComponent).joined(separator: ", ")
+                        Text("On the shelf: \(names)\(shelf.items.count > 3 ? " and \(shelf.items.count - 3) more" : "")")
+                            .lineLimit(2).truncationMode(.middle)
+                        Spacer()
+                        Button("Empty Shelf") { shelf.remove(shelf.items) }
+                    }
+                }
+                .padding(.vertical, 2)
+            } footer: {
+                Text("Dragging out works like a drag in Finder: on the same disk files move, so they leave the old folder. On another disk they are copied, and holding \u{2325} always copies. The shelf says which one it was. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is saved on your Desktop first. Emptying the shelf, or quitting TouchSnap, never touches the files.")
+                    .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

@@ -321,7 +321,7 @@ struct RightClickPage: View {
         }
         // Apps that say they open this kind first (Finder itself left out), then the usual editors and terminals.
         let type = place.value == .file ? UTType.plainText : .folder
-        var capable = NSWorkspace.shared.urlsForApplications(toOpen: type)
+        var capable = RCOpenCheck.withoutCopies(NSWorkspace.shared.urlsForApplications(toOpen: type))
         capable += suggestedApps.compactMap { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) }.filter(probe)
         var seen = added
         capable = capable.filter { $0.lastPathComponent != "Finder.app" && seen.insert($0.path).inserted }
@@ -331,7 +331,7 @@ struct RightClickPage: View {
             if !apps.isEmpty {
                 Section("Your apps") {
                     ForEach(apps) { app in
-                        Button { show("app:" + app.id) } label: {
+                        Button { show("app:" + app.id); selected.value = "app:" + app.id } label: {
                             Label { Text(app.name) } icon: { Image(nsImage: Self.smallIcon(app.path)) }
                         }
                     }
@@ -422,6 +422,12 @@ struct RightClickPage: View {
                     Text("Leave empty for every file, or list types like png, jpg.").font(.caption).foregroundStyle(Theme.quiet)
                 }
                 if case .app(let app) = item {
+                    if app.smart, place.value != .file || rule.fileTypes.isEmpty, !Self.openCheck.canOpen(app, kinds: sampleKinds) {
+                        Text("\(app.name) is added. It can\u{2019}t open \(place.value == .file ? "notes.txt" : "a folder"), so it isn\u{2019}t on the menu above. In Finder it shows on the files it can open.")
+                            .foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Toggle("On the main menu, not under \u{201C}Open in\u{201D}", isOn: Binding(get: { app.pinned }, set: { _ in pin(app) }))
+                        .toggleStyle(.checkbox)
                     Toggle("Only where it can open the item", isOn: Binding(
                         get: { app.smart },
                         set: { v in update { s in if let i = s.apps.firstIndex(where: { $0.id == app.id }) { s.apps[i].smart = v } } }))
@@ -552,7 +558,9 @@ struct RightClickPage: View {
     }
 
     private func addApp(_ url: URL) {
-        update { $0.rememberApp(name: appName(url), path: url.path) }
+        var id = ""
+        update { id = $0.rememberApp(name: appName(url), path: url.path) }
+        selected.value = "app:" + id  // its options also show when it isn't on the sample's menu
         note.value = nil
     }
 

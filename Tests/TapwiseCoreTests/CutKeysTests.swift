@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 import CoreGraphics
 import Foundation
@@ -77,6 +78,22 @@ struct CutClipboardTests {
     @Test func givesUpWhenFinderCopiedNothing() {
         #expect(cutClipboardStep(countAtCut: 5, count: 5, waited: 1.0) == .giveUp, "nothing selected: no cut")
         #expect(cutClipboardStep(countAtCut: 5, count: 6, waited: 1.0) == .take, "a late copy still counts")
+    }
+}
+
+/// An ordinary timer stops while an alert or app chooser is open. Then ⌘X only copied, and
+/// ⌘V moved a file that was copied after a cut.
+struct EveryTests {
+    @MainActor @Test func keepsLookingWhileAnAlertIsOpen() {
+        _ = NSApplication.shared  // adds the modes alerts and menus run in
+        for mode in [RunLoop.Mode.default, .modalPanel, .eventTracking] {
+            var looks = 0
+            let t = every(0.01) { _ in looks += 1 }
+            let end = Date().addingTimeInterval(1)
+            while looks < 2, Date() < end { RunLoop.main.run(mode: mode, before: Date().addingTimeInterval(0.03)) }
+            t.invalidate()
+            #expect(looks >= 2, "\(mode.rawValue)")
+        }
     }
 }
 
