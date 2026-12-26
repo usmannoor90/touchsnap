@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Added
+- Website: a [privacy and terms page](https://usmannoor90.github.io/touchsnap/privacy/) says what the app and the website send, and what stays on your Mac.
+
 ## [2.22.0] - 2026-12-26
 ### Added
 - **Go to Path, a button in Finder’s toolbar.** Click it, or press ⌘G in Finder, and a small glass box opens with the path of the folder you are in, already selected. Click the button or press ⌘G again to close it. Type or paste another path and press Return: a folder opens in the same window, a file opens in its app. Matching folders and files show as you type, in a list you can scroll: ↑ and ↓ choose one, → or the arrow beside a folder shows what is in it, ← or the round arrow goes back out, Tab fills it in. Right-click one (or press ⌃Return) for your own right-click menu: Copy Path, Cut, New File, your apps. The buttons open a folder in a new tab (⌘Return) or a new window (⇧Return), show a file in Finder (⌘Return), or open either in another app. Quotes, `~`, `file://` and Terminal’s `My\ Folder` all work. If nothing is there, the box stays open and says so. It comes with the Right-Click Menu; if you don’t see the button, drag **Go to Path** in from Finder’s **View → Customize Toolbar…**. The first time, macOS asks whether TouchSnap may control Finder: that is what opens the folder in the same window. If you say no, it opens in a new one.
