@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 ### Added
 - Website: a [privacy and terms page](https://usmannoor90.github.io/touchsnap/privacy/) says what the app and the website send, and what stays on your Mac.
+- A [security page](https://github.com/usmannoor90/touchsnap/blob/main/SECURITY.md) says how to report a security problem privately.
 
 ## [2.22.0] - 2026-12-26
 ### Added
