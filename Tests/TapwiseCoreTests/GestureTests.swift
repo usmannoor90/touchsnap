@@ -15,6 +15,7 @@ final class Fake {
     var ev: [String] = []
     var overlay = false
     var holdTime = HELD_ARM_WINDOW
+    var desktop = false { didSet { overlay = desktop } }
     var timerDelay = 0.0  // of the last timer set
     /// Goes up when an app starts dragging something out.
     var carried = 0
@@ -36,6 +37,7 @@ final class Fake {
         env.physicalButtonDown = { [unowned self] in btn }
         env.secondsSinceKeypress = { [unowned self] in key }
         env.holdTapAt = { [unowned self] _ in overlay ? holdTime : 0 }
+        env.onDesktop = { [unowned self] _ in desktop }
         env.keepDragKeyDown = { [unowned self] in dragKey }
         env.monotonic = { [unowned self] in T }
         env.askSelected = { [unowned self] _, done in
@@ -512,6 +514,40 @@ extension Engine_ {
                 f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.08); f.fireTimers()
             } == DOUBLE)
         }
+        /// On the Desktop, tap a file and tap-tap-drag it: the second tap waits, and the drag's press waits
+        /// until half a second after the first click, or Finder lets go of the file.
+        @Test(arguments: [0.2, 0.4]) func tapThenTapTapDragMovesTheFile(_ between: Double) {
+            let second = between < 0.3 ? ["Ldown2", "Lup2"] : TAP
+            var up = 0.0, down = 0.0
+            let taps = { (f: Fake, g: Gestures) in
+                let post = env.post
+                env.post = { type, p, b, c, d in
+                    if type == .leftMouseUp { up = f.T } else if type == .leftMouseDown { down = f.T }
+                    post(type, p, b, c, d)
+                }
+                f.desktop = true
+                f.frames(g, 1, 0.08); f.gap(between)
+                if between > 0.3 { f.fireTimers() }
+                f.frames(g, 1, 0.08); f.gap(0.1)
+                up = g.lastClick!.end
+            }
+            let clicked = { (f: Fake, g: Gestures) in taps(f, g); f.fireTimers() }
+            #expect(run(clicked) == TAP + second, "no third touch: ordinary taps")
+            var firstUp = 0.0
+            #expect(run { f, g in
+                taps(f, g); firstUp = up
+                f.frames(g, 1, 0.8, move: (80, 0), travel: 0.2); f.fireTimers()
+            } == TAP + DRAG)
+            #expect(down - firstUp >= MIN_DOUBLE_CLICK_TIME && down - firstUp < MIN_DOUBLE_CLICK_TIME + 0.05)
+            #expect(run { f, g in taps(f, g); f.frames(g, 1, 0.1, move: (80, 0), travel: 0.2); f.fireTimers() } == TAP, "too short: nothing, and the file stays closed")
+            #expect(run { f, g in taps(f, g); f.btn = true; f.frames(g, 1, 0.4, move: (80, 0), travel: 0.2); f.fireTimers() } == TAP, "a real press is macOS's")
+        }
+        @Test func theFirstTapsTimerDoesNotOpenTheFileEarly() {
+            #expect(run { f, g in
+                f.desktop = true
+                f.frames(g, 1, 0.08); f.gap(0.1); f.frames(g, 1, 0.08); f.timers[0]()
+            } == TAP)
+        }
         @Test func selectionToolScrollAfterTapReleases() {
             #expect(run { f, g in
                 f.overlay = true
@@ -585,6 +621,11 @@ extension Engine_ {
             #expect(!isWindowOverview([dock, overview, edge, desktop, backstop], at: p, screens: [full]), "a Mac that always shows it: taps stay instant")
             #expect(!isWindowOverview([dock, edge, backstop], at: p, screens: [full]), "a full-screen app: no Desktop, but no overview")
             #expect(!isWindowOverview([overview, edge], at: CGPoint(x: 2000, y: 400), screens: [full]), "another display")
+            let spaces = (layer: 14, owner: "WindowManager", bounds: CGRect(x: 0, y: 0, width: 1512, height: 128))
+            #expect(isWindowOverview([dock, overview, spaces, edge, desktop, backstop], at: p, screens: [full]), "the Desktop can stay in the list")
+            let older = (layer: 18, owner: "程序坞", bounds: full)  // before macOS 27, here in Chinese
+            #expect(isWindowOverview([dock, older, edge, desktop], at: p, screens: [full]))
+            #expect(!isWindowOverview([dock, edge, desktop], at: p, screens: [full]), "the Dock on its own")
         }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)

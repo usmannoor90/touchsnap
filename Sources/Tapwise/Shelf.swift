@@ -39,15 +39,26 @@ final class Shelf: NSObject, ObservableObject, NSDraggingSource {
         guard dragEnd == nil, !Engine.shared.paused, e.timestamp - lastLook > 0.05 else { return }
         lastLook = e.timestamp
         guard isFileDrag(countAtPress: countAtPress, count: pb.changeCount, types: pb.types?.map(\.rawValue) ?? []) else { return }
-        CutPill.shared.catching(true)
         // The other app gets the mouse-up, so look for it. A tap-drag's button is not a real one: ask for both kinds.
+        var open = false
         dragEnd = every(0.1) { [weak self] look in
-            guard !CGEventSource.buttonState(.combinedSessionState, button: .left) else { return }
+            guard !CGEventSource.buttonState(.combinedSessionState, button: .left) else {
+                // Not before this first look: a drag Finder lets go of at once is over by then.
+                if !open, self?.dragIsOnScreen() == true { open = true; CutPill.shared.catching(true) }
+                return
+            }
             look.invalidate()
             // Let go above the place: it waits for the files, or for macOS to say the drag is over. That can take
             // seconds on a busy Mac, and with the place gone they land in the window below.
             self?.dragEnd = every(CutPill.shared.isUnderPointer ? 3 : 0.3) { _ in self?.endDrag() }
         }
+    }
+
+    /// macOS shows what is dragged in a window of its own level. None: the other app has let go already.
+    private func dragIsOnScreen() -> Bool {
+        let level = Int(CGWindowLevelForKey(.draggingWindow))
+        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.contains { $0[kCGWindowLayer as String] as? Int == level }
     }
 
     fileprivate func endDrag() {
