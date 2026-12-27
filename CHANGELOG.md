@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [2.22.2] - 2026-12-27
+### Fixed
+- Tap-tap-drag selects text in Safari properly. The selection could stop after a letter or two, because Safari was also told that no button was down.
+- Tap-tap-drag in Mission Control no longer fails now and then. TouchSnap sometimes didn’t notice that Mission Control was open, so the first tap closed it.
+- It should now work in Mission Control and App Exposé before macOS 27 too. TouchSnap only knew how they look on macOS 27.
+
 ## [2.22.1] - 2026-12-27
 ### Fixed
 - The right-click menu uses much less memory. It sent Finder every app’s icon in 32 sizes, up to 1024 pixels; it now sends only the two small ones it shows, and the menu is ready faster.

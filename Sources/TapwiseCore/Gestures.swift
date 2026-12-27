@@ -162,6 +162,10 @@ struct Env {
     var tapEnable: (CFMachPort?, Bool) -> Void = { port, on in
         if let port { CGEvent.tapEnable(tap: port, enable: on) }
     }
+    /// Listens to the pointer's own moves while a drag is on (see dragMove).
+    var dragMoves: (Bool) -> Void = { on in
+        if let port = dragMovePort.wrappedValue { CGEvent.tapEnable(tap: port, enable: on) }
+    }
 }
 
 var env = Env()
@@ -214,15 +218,20 @@ func isDesktop(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: C
 
 /// Mission Control and App Exposé: a click there picks a window and closes the view, so a
 /// tap-tap-drag found nothing left to drag. While one is open (measured on macOS 27.4) the
-/// window manager covers the screen at layer 19 and Finder's Desktop window is gone. Both
-/// are needed: some Macs keep that layer 19 window all the time.
-let WINDOW_OVERVIEW_LAYER = 19
+/// window manager covers the screen at layer 19. Some Macs keep that window all the time, so a second
+/// sign is needed: Mission Control's strip of desktops at layer 14, or Finder's Desktop window is gone
+/// (App Exposé has no strip; in Mission Control the Desktop is sometimes gone and sometimes not).
+/// Before macOS 27 the Dock covers the screen at layer 18 instead, only then (others measured it on
+/// macOS 26). Its name isn't checked: macOS translates it.
+let WINDOW_OVERVIEW_LAYER = 19, SPACES_STRIP_LAYER = 14, DOCK_OVERVIEW_LAYER = 18
 
 func isWindowOverview(_ windows: [(layer: Int, owner: String, bounds: CGRect)], at p: CGPoint, screens: [CGRect]) -> Bool {
-    windows.contains { w in
-        w.layer == WINDOW_OVERVIEW_LAYER && w.owner == "WindowManager" && w.bounds.contains(p)
-            && screens.contains { w.bounds.contains($0) }
-    } && !windows.contains { $0.layer == DESKTOP_ICON_LAYER && $0.owner == "Finder" && $0.bounds.contains(p) }
+    guard let screen = screens.first(where: { $0.contains(p) }) else { return false }
+    let covering = windows.filter { $0.bounds.contains(screen) }
+    if covering.contains(where: { $0.layer == DOCK_OVERVIEW_LAYER }) { return true }
+    guard covering.contains(where: { $0.layer == WINDOW_OVERVIEW_LAYER && $0.owner == "WindowManager" }) else { return false }
+    return windows.contains { $0.layer == SPACES_STRIP_LAYER && $0.owner == "WindowManager" && screen.contains($0.bounds) }
+        || !windows.contains { $0.layer == DESKTOP_ICON_LAYER && $0.owner == "Finder" && $0.bounds.contains(p) }
 }
 
 /// True if app `pid` has an ordinary window exactly the size of `display`: it's full screen.
@@ -352,7 +361,7 @@ final class Gestures {
     var lastTapPos: CGPoint?
     var clickCount = 0
     var lastMultitouchTime = 0.0
-    var isDragging = false
+    var isDragging = false { didSet { if !isDragging { env.dragMoves(false) } } }
     /// When the finger lifted from a drag the keep-dragging key holds; nil while a finger is down.
     var carriedSince: Double?
     /// A tap in a selection tool: the button is down, its release waits until
@@ -574,6 +583,8 @@ final class Gestures {
                     if heldTapPos != nil {
                         heldTapPos = nil  // the tap's press becomes the drag's
                     } else {
+                        dragFrameMono = lastFrameMono  // both before the press: not one stray move may follow it
+                        env.dragMoves(true)
                         env.post(.leftMouseDown, start, .left, 1, nil)
                     }
                     log.debug("drag started (\(Int(elapsed * 1000)) ms after landing)")

@@ -324,6 +324,45 @@ extension Engine_ {
             #expect(f.ev == ["Ldown1", "Lup1"])
             #expect(!anyDragActive(), "a real click right after must pass")
         }
+        /// Safari ends a drag at the first move that says no button is down.
+        @Test func strayMovesBecomeDragMoves() {
+            let f = Fake()
+            let g = f.install()
+            var log: [String] = []
+            env.dragMoves = { log.append($0 ? "listen" : "stop") }
+            let post = env.post
+            env.post = { type, p, b, c, d in
+                if type == .leftMouseDown { log.append("down") }
+                post(type, p, b, c, d)
+            }
+            f.frames(g, 1, 0.08)
+            #expect(strayMove().type == .mouseMoved && log == ["down"], "after a plain tap moves stay moves")
+            f.gap(0.1)
+            f.raw(g, Array(repeating: ONE, count: 14))
+            f.cur.x += 30
+            f.raw(g, [ONE])
+            #expect(g.isDragging && log == ["down", "listen", "down"], "listening before the press")
+            #expect(anyDragActive())
+            #expect(strayMove().type == .leftMouseDragged && strayMove().getIntegerValueField(.mouseEventClickState) == 1)
+            g.reset()
+            #expect(strayMove().type == .mouseMoved && log.last == "stop")
+        }
+        private func strayMove() -> CGEvent {
+            dragMove(.mouseMoved, CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: .zero, mouseButton: .left)!)
+        }
+        /// On the Desktop and in Mission Control the button is down since the first tap: there moves stay as they are.
+        @Test func aHeldTapsDragLeavesMovesAlone() {
+            let f = Fake()
+            let g = f.install()
+            var listened = false
+            env.dragMoves = { if $0 { listened = true } }
+            f.overlay = true
+            f.frames(g, 1, 0.08); f.gap(0.1)
+            f.raw(g, [ONE, ONE])
+            f.cur.x += 30
+            f.raw(g, [ONE])
+            #expect(g.isDragging && !listened)
+        }
         @Test func pressGuardDuringDrag() {
             let f = Fake()
             let g = f.install()

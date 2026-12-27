@@ -585,6 +585,11 @@ extension Engine_ {
             #expect(!isWindowOverview([dock, overview, edge, desktop, backstop], at: p, screens: [full]), "a Mac that always shows it: taps stay instant")
             #expect(!isWindowOverview([dock, edge, backstop], at: p, screens: [full]), "a full-screen app: no Desktop, but no overview")
             #expect(!isWindowOverview([overview, edge], at: CGPoint(x: 2000, y: 400), screens: [full]), "another display")
+            let spaces = (layer: 14, owner: "WindowManager", bounds: CGRect(x: 0, y: 0, width: 1512, height: 128))
+            #expect(isWindowOverview([dock, overview, spaces, edge, desktop, backstop], at: p, screens: [full]), "the Desktop can stay in the list")
+            let older = (layer: 18, owner: "程序坞", bounds: full)  // before macOS 27, here in Chinese
+            #expect(isWindowOverview([dock, older, edge, desktop], at: p, screens: [full]))
+            #expect(!isWindowOverview([dock, edge, desktop], at: p, screens: [full]), "the Dock on its own")
         }
         @Test func fingerRecordLayoutMatchesMultitouchSupport() {
             #expect(MemoryLayout<MTFinger>.stride == 96)

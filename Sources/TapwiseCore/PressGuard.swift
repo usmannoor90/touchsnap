@@ -361,6 +361,24 @@ let pressGuardCallback: CGEventTapCallBack = { _, type, event, refcon in
     return guard_.handle(type, event).map { Unmanaged.passUnretained($0) }
 }
 
+/// While a tap-drag holds the button, macOS still reports the finger as moves with no button down.
+/// Safari ends the drag at the first of those: only a letter or two got selected. So they become
+/// drag moves, as with a real press. Not when a held tap became the drag (Desktop, Mission Control):
+/// those work without it.
+let dragMoveCallback: CGEventTapCallBack = { _, type, event, _ in
+    Unmanaged.passUnretained(dragMove(type, event))
+}
+
+func dragMove(_ type: CGEventType, _ event: CGEvent) -> CGEvent {
+    guard type == .mouseMoved, anyDragActive() else { return event }
+    event.type = .leftMouseDragged
+    event.setIntegerValueField(.mouseEventClickState, value: 1)
+    return event
+}
+
+/// Its event tap is off except during such a drag, so ordinary moves never pass through TouchSnap.
+let dragMovePort = Locked<CFMachPort?>(wrappedValue: nil)
+
 /// Something several threads read and replace. Without the lock, one could free it while another takes it, which crashes the app.
 @propertyWrapper final class Locked<T> {
     private let lock = NSLock()
@@ -409,9 +427,14 @@ final class PressGuard {
         everWorked = true
         failed = false
         timeouts = []
+        let moves = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
+                                      eventsOfInterest: 1 << CGEventType.mouseMoved.rawValue, callback: dragMoveCallback, userInfo: nil)
+        if let moves { CGEvent.tapEnable(tap: moves, enable: false) }
+        dragMovePort.wrappedValue = moves
         let t = Thread {
-            let source = CFMachPortCreateRunLoopSource(nil, port, 0)
-            CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+            for p in [port, moves].compactMap({ $0 }) {
+                CFRunLoopAddSource(CFRunLoopGetCurrent(), CFMachPortCreateRunLoopSource(nil, p, 0), .commonModes)
+            }
             CGEvent.tapEnable(tap: port, enable: true)
             CFRunLoopRun()  // returns once the port is invalidated (no sources left)
         }
@@ -430,6 +453,8 @@ final class PressGuard {
     func stop() {
         if let port { CFMachPortInvalidate(port) }
         port = nil
+        if let moves = dragMovePort.wrappedValue { CFMachPortInvalidate(moves) }
+        dragMovePort.wrappedValue = nil
         finderKeys?.stop()
         finderKeys = nil
         swallowUp = false
