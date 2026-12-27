@@ -1,9 +1,9 @@
-// The TouchSnap icon in 3D for the website hero: drag to turn it, click (or Enter) to tap.
+// The TouchSnap icon in 3D for the website: drag to turn it, click (or Enter) to tap.
 // When idle it shows TouchSnap's moves in turn: a tap, a double tap, and a tap-tap-drag
-// that drops the instant the finger lifts. Loaded only where WebGL works (see index.html);
+// that drops the instant the finger lifts. Loaded only where WebGL works (see App.jsx);
 // the still logo stays otherwise. Same design as scripts/make-icon.swift.
-import * as THREE from './vendor/three.module.min.js';
-import { RoomEnvironment } from './vendor/RoomEnvironment.js';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export default function mountIcon3D(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

@@ -3,6 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Website: a new front page. A MacBook in 3D plays recordings of TouchSnap and turns to each part as you scroll, you can feel the half-second drag delay next to a drag without it, and the shelf works in the page. Small films show how to install it. New parts show what the delay adds up to in a year, all six gestures, five Finder jobs with and without TouchSnap, what leaves your Mac, and how small the app is. The bottom shows where TouchSnap is listed.
+- Website: the help pages show the short answer as a picture, list what is on the page, play films of the app, and link to the other guides.
+- Website: calm, neutral colors, on the help pages and in the picture shown when you share a link. Green is for the logo, Download and the moment a tap or a drop works.
+- Website: no page loads fonts from Google anymore, and the front page no longer asks GitHub for the newest version.
+
 ## [2.22.2] - 2026-12-27
 ### Fixed
 - Tap-tap-drag selects text in Safari properly. The selection could stop after a letter or two, because Safari was also told that no button was down.
