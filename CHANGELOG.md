@@ -8,6 +8,8 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Tap-tap-drag selects text in Safari properly. The selection could stop after a letter or two, because Safari was also told that no button was down.
 - Tap-tap-drag in Mission Control no longer fails now and then. TouchSnap sometimes didn’t notice that Mission Control was open, so the first tap closed it.
 - It should now work in Mission Control and App Exposé before macOS 27 too. TouchSnap only knew how they look on macOS 27.
+- On the Desktop, you can tap a file and then tap-tap-drag it right away. Before, Finder let go of it, or the file opened. A double-tap there now opens a moment later, because TouchSnap first waits to see if you drag.
+- The shelf opens only while files are really being dragged.
 
 ## [2.22.1] - 2026-12-27
 ### Fixed
