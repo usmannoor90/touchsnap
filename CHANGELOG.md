@@ -3,7 +3,13 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.22.1] - 2026-12-27
+### Fixed
+- The right-click menu uses much less memory. It sent Finder every app’s icon in 32 sizes, up to 1024 pixels; it now sends only the two small ones it shows, and the menu is ready faster.
+- TouchSnap no longer keeps the memory of its settings, menu and boxes for the rest of the day. It starts again in the background, which takes about two seconds: ten seconds after you leave the Mac alone if the settings were open, five minutes after the menu, Go to Path, a cut or the shelf. It waits while something is cut, on the shelf or being moved.
+- The right-click menu’s hidden files item is now called “Show or Hide Hidden Files”. It could say “Show” while they were already showing, for example after you pressed ⌘⇧. yourself.
+- Resetting the ripple, all settings or the right-click menu also forgets the color you made yourself there.
+
 ### Added
 - Website: a [privacy and terms page](https://usmannoor90.github.io/touchsnap/privacy/) says what the app and the website send, and what stays on your Mac.
 - A [security page](https://github.com/usmannoor90/touchsnap/blob/main/SECURITY.md) says how to report a security problem privately.

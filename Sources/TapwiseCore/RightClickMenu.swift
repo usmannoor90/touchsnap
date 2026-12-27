@@ -24,7 +24,7 @@ private let selectors: [RCAction: Selector] = [
 /// The right-click menu for `selected`, or for empty space when nothing is. nil
 /// when it would be empty. `target` stays nil in the extension, where Finder
 /// calls its principal class. Built without disk reads: Finder waits for it.
-public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, showingHidden: Bool,
+public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int,
                         openCheck: RCOpenCheck, target: RCMenuHandler? = nil) -> NSMenu? {
     // From the URLs alone (hasDirectoryPath).
     let files = selected.filter { !$0.hasDirectoryPath }
@@ -51,10 +51,6 @@ public func rcBuildMenu(_ settings: RCSettings, selected: [URL], cutCount: Int, 
             i.target = target
             i.image = settings.icons.icon(a.symbol, for: a)
             if a == .paste, cutCount > 1 { i.title = "Paste \(cutCount) Items Here" }
-            if a == .hiddenFiles {
-                i.title = rcHiddenFilesTitle(showing: showingHidden)
-                i.image = settings.icons.icon(showingHidden ? "eye.slash" : "eye", for: a)
-            }
             if a == .newFile {
                 guard let sub = newFileMenu(settings, target) else { continue }
                 i.action = nil
@@ -93,11 +89,13 @@ private func appItem(_ app: RCApp, title: String, _ settings: RCSettings, _ targ
 
 private var icons: [String: NSImage] = [:]
 
-/// The app's own icon at menu size, cached: Finder waits for the menu.
+/// The app's own icon at menu size, cached: Finder waits for the menu. Drawn small, because macOS gives an icon
+/// in 32 sizes, up to 1024 pixels, and Finder would be sent them all: the extension reached 320 MB.
+/// 16 and 32 pixels: macOS draws these sizes specially, and an ordinary and a Retina screen showed them before.
 private func icon(_ path: String) -> NSImage {
     if let i = icons[path] { return i }
-    let i = NSWorkspace.shared.icon(forFile: path)
-    i.size = NSSize(width: 16, height: 16)
+    let full = NSWorkspace.shared.icon(forFile: path)
+    let i = rcPicture(16, 32) { full.draw(in: NSRect(x: 0, y: 0, width: 16, height: 16)) }
     icons[path] = i
     return i
 }

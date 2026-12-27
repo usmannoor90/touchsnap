@@ -208,12 +208,15 @@ func ensureDoubleClickTime() {
 // ---------------------------------------------------------------------------
 // Supervisor: device and event-tap health checks, once a second, on its own thread
 // ---------------------------------------------------------------------------
-/// Opens `app` once this copy has quit, however long that takes.
-public func openAfterQuit(_ app: URL) {
+/// Opens `app` once this copy has quit, however long that takes. In the background (-g): the user may be typing elsewhere.
+/// Not when it runs again already, for this user: the Finder menu may have opened it, and a second time shows the settings.
+/// Tries again when macOS refuses: without the app, taps don't click. False when nothing will open it.
+@discardableResult public func openAfterQuit(_ app: URL) -> Bool {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/bin/sh")
-    p.arguments = ["-c", "while kill -0 $1 2>/dev/null; do sleep 0.2; done; sleep 1; /usr/bin/open \"$0\"", app.path, "\(getpid())"]
-    try? p.run()
+    p.arguments = ["-c", "while kill -0 $1 2>/dev/null; do sleep 0.2; done; sleep 1; for i in 1 2 3 4 5; do /usr/bin/pgrep -u $(/usr/bin/id -u) -f \"^$2/Contents/MacOS/[^/]*$\" >/dev/null && exit; /usr/bin/open -g \"$0\" && exit; sleep 5; done", app.path, "\(getpid())",
+                   NSRegularExpression.escapedPattern(for: app.path)]  // pgrep reads a pattern: "My App (1)" has brackets
+    return (try? p.run()) != nil
 }
 
 /// Whether the permission is really there. An event tap left open after it is taken away can

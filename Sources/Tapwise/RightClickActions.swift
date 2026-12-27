@@ -10,8 +10,6 @@ final class RightClickActions {
     static let shared = RightClickActions()
     private let queue = DispatchQueue(label: "Tapwise.rightClick")
     private let creating = DispatchQueue(label: "Tapwise.create")  // its own, so New Folder never waits for a long move
-    /// Whether Finder shows hidden files. Read from Finder's setting when it has one.
-    private(set) var showingHidden = RightClickActions.finderShowsHidden() ?? false
 
     /// Requests must be signed with the secret only the extension can read (see RCVerifier).
     private var verifier = RCVerifier(secret: nil)
@@ -30,7 +28,6 @@ final class RightClickActions {
         }
         // The extension holds clicks made while Tapwise was starting until it hears this.
         dnc.postNotificationName(.init(RCNames.ready), object: nil, userInfo: nil, deliverImmediately: true)
-        postHidden()
     }
 
     /// The secret on file, or a new random one, readable only by this user (and so
@@ -60,9 +57,8 @@ final class RightClickActions {
         guard rcRequestAllowed(req, home: home) else {
             // Say so: a silent refusal looks like a broken menu.
             Self.alert("TouchSnap can\u{2019}t do that here", "TouchSnap leaves system folders, like Library, and apps\u{2019} own iCloud folders alone.")
-            // The extension already counted on these: tell it what is really so.
+            // The extension already counted on it: tell it what is really cut.
             if req.action == .cut { CutBoard.shared.post() }
-            if req.action == .hiddenFiles { postHidden() }
             return
         }
         let inFinder = NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder"
@@ -98,22 +94,10 @@ final class RightClickActions {
                 paste(into: URL(fileURLWithPath: req.target, isDirectory: true))
             }
         case .hiddenFiles:
-            toggleHiddenFiles()
+            // For the window whose menu was just clicked (Finder or a file picker): it switches at once, without restarting Finder.
+            Self.press(currentKeycode(of: ".") ?? KEY_SHIFTED_PERIOD, [.maskCommand, .maskShift])
         case .copyPath, .copyName:
             break  // done by the extension itself
-        }
-    }
-
-    /// Show Hidden Files: presses ⌘⇧. for the window whose menu was just
-    /// clicked (Finder or a file picker), so it switches at once without restarting Finder.
-    private func toggleHiddenFiles() {
-        let before = Self.finderShowsHidden()
-        Self.press(currentKeycode(of: ".") ?? KEY_SHIFTED_PERIOD, [.maskCommand, .maskShift])
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            let after = Self.finderShowsHidden()
-            // Use Finder's own setting when it changed; otherwise count the toggle.
-            self.showingHidden = after != nil && after != before ? after! : !self.showingHidden
-            self.postHidden()
         }
     }
 
@@ -147,20 +131,6 @@ final class RightClickActions {
         }
     }
 
-    private func postHidden() {
-        DistributedNotificationCenter.default().postNotificationName(
-            .init(RCNames.hiddenChanged), object: showingHidden ? "1" : "0", userInfo: nil, deliverImmediately: true)
-    }
-
-    /// Finder's "AppleShowAllFiles" setting (a bool, or "YES"/"TRUE"/"1"), nil when unset.
-    private static func finderShowsHidden() -> Bool? {
-        CFPreferencesAppSynchronize("com.apple.finder" as CFString)
-        let v = CFPreferencesCopyAppValue("AppleShowAllFiles" as CFString, "com.apple.finder" as CFString)
-        if let b = v as? Bool { return b }
-        if let s = v as? String { return ["1", "yes", "true"].contains(s.lowercased()) }
-        return nil
-    }
-
     /// "Choose App…": pick any app, open the items in it, and (ticked by default)
     /// keep it in Open in for next time.
     func chooseApp(for urls: [URL]) {
@@ -192,7 +162,7 @@ final class RightClickActions {
     func finishMoves() { queue.sync {} }
 
     /// Paste Here moves not finished yet. Main thread only.
-    private var movesRunning = 0
+    private(set) var movesRunning = 0
 
     /// Runs `done` once no move is running. False, and never runs it, when none is.
     func whenMovesFinish(_ done: @escaping () -> Void) -> Bool {

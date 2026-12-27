@@ -94,6 +94,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         p.delegate = self
         panel = p
         opened = ProcessInfo.processInfo.systemUptime
+        AppDelegate.boxWasOpen = true
         pathBarOpen = true  // Return, Delete and ⌘V are the box's now, not the file list's
         fit()
         p.makeKeyAndOrderFront(nil)

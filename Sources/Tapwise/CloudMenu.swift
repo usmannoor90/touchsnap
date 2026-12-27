@@ -115,7 +115,7 @@ final class CloudMenu: NSObject, RCMenuHandler {
         settings = RCStore.load()
         openCheck.clear()  // apps may have been installed or removed since
         let menu = rcBuildMenu(settings, selected: selected, cutCount: CutBoard.shared.items.count,
-                               showingHidden: RightClickActions.shared.showingHidden, openCheck: openCheck, target: self)
+                               openCheck: openCheck, target: self)
         if selected.contains(where: { rcIsCloudAppFolder($0.path, home: home) }) {
             menu?.items.removeAll { $0.action == #selector(RCMenuHandler.cut(_:)) }
         }

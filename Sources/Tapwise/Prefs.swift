@@ -84,10 +84,8 @@ enum Prefs {
     static func setSpot(_ p: CGPoint, _ place: ShelfPlace) { UserDefaults.standard.set(NSStringFromPoint(p), forKey: spotKey(place)) }
 
     /// The user's own ripple color, 0xRRGGBB.
-    static var ownRippleColor: Int {
-        get { UserDefaults.standard.object(forKey: "rippleOwnColor") as? Int ?? 0xE0457B }
-        set { UserDefaults.standard.set(newValue, forKey: "rippleOwnColor") }
-    }
+    static let ownRippleKey = "rippleOwnColor", ownRippleStandard = 0xE0457B
+    static var ownRippleColor: Int { UserDefaults.standard.object(forKey: ownRippleKey) as? Int ?? ownRippleStandard }
     /// The user's own two colors in a Look, until they pick them.
     static let ownLookColors = [0x3A5BC7, 0xE0457B]
     static func reset(_ look: Look) {
@@ -96,12 +94,13 @@ enum Prefs {
     }
     static func resetRipple() {
         for c in Choice.ripple { UserDefaults.standard.removeObject(forKey: c.key); c.apply(nil) }
+        UserDefaults.standard.removeObject(forKey: ownRippleKey)
         TapRipple.shared.preview()
     }
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.shelf.ownKeys + Look.window.ownKeys + Look.path.ownKeys + [menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.shelf.ownKeys + Look.window.ownKeys + Look.path.ownKeys + [ownRippleKey, menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
         CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()

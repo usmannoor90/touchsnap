@@ -33,7 +33,7 @@ public enum RCAction: String, Codable, CaseIterable, CodingKeyRepresentable {
         case .copyName: return "Copy Name"
         case .cut: return "Cut"
         case .paste: return "Paste Here"
-        case .hiddenFiles: return "Show Hidden Files"
+        case .hiddenFiles: return "Show or Hide Hidden Files"  // which one it will do can't be known: Finder doesn't say, and ⌘⇧. switches it too
         case .openIn: return "Open in"
         }
     }
@@ -66,7 +66,7 @@ public struct RCActionRule: Encodable, Equatable {
     public var fileTypes: [String]
 
     public static func `default`(for a: RCAction) -> RCActionRule {
-        // Show Hidden Files starts on empty space only, to keep folder menus short.
+        // Show or Hide Hidden Files starts on empty space only, to keep folder menus short.
         RCActionRule(on: true, places: a == .hiddenFiles ? [.empty] : a.allowedPlaces, fileTypes: [])
     }
 
@@ -542,8 +542,6 @@ public enum RCNames {
     public static let goToPath = "path"
     /// Tapwise to extension: how many items are cut (object: the count as text).
     public static let cutChanged = "io.github.usmannoor90.Tapwise.rc.cutChanged"
-    /// Tapwise → extension: object "1" when Finder shows hidden files, "0" when not.
-    public static let hiddenChanged = "io.github.usmannoor90.Tapwise.rc.hiddenChanged"
     /// Relative to the user's real home folder (not the extension's container).
     public static let settingsPath = "Library/Application Support/Tapwise/right-click.json"
     /// The secret requests are signed with; made once by the app.
@@ -822,9 +820,6 @@ public final class RCOpenCheck {
     /// Apps can be installed or removed while this runs.
     public func clear() { cache.removeAll() }
 }
-
-/// The menu item's title: what clicking it will do.
-public func rcHiddenFilesTitle(showing: Bool) -> String { showing ? "Hide Hidden Files" : "Show Hidden Files" }
 
 /// Tapwise → extension on cutChanged: how many items are cut, and the paths to
 /// badge (the first 500, to keep the notification small).

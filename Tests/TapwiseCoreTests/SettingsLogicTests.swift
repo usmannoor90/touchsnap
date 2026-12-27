@@ -4,6 +4,19 @@ import Testing
 @testable import TapwiseCore
 
 struct SettingsLogicTests {
+    /// Each of these is forgotten, or in somebody's way, when the app starts again.
+    @Test func startsFreshOnlyWhenNothingIsLost() {
+        func can(working: Bool = true, updating: Bool = false, boxOpen: Bool = false, cut: Int = 0, shelved: Int = 0,
+                 moves: Int = 0, buttonDown: Bool = false, window: Bool = true, idle: Double = 11) -> Bool {
+            canStartFresh(working: working, updating: updating, boxOpen: boxOpen, cut: cut, shelved: shelved,
+                          moves: moves, buttonDown: buttonDown, window: window, idle: idle)
+        }
+        #expect(can())
+        #expect(!can(working: false) && !can(updating: true) && !can(boxOpen: true) && !can(cut: 1) && !can(shelved: 1))
+        #expect(!can(moves: 1) && !can(buttonDown: true) && !can(idle: 9))
+        #expect(can(window: false, idle: 301) && !can(window: false, idle: 299), "after the menu or a box: five minutes")
+    }
+
     @Test func storedPageMapsEveryKnownName() {
         for p in SettingsPage.allCases { #expect(SettingsPage(stored: p.rawValue, setupDone: true) == p) }
         #expect(SettingsPage(stored: "Trackpad", setupDone: true) == .tapping)

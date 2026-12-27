@@ -89,7 +89,7 @@ struct RightClickPage: View {
         .copyName: "Copies the names of the selected items.",
         .cut: "Marks the selected items to move. Then right-click another folder and choose Paste Here.",
         .paste: "Moves the items you cut into this folder. Shows only after you cut something. Never replaces a file.",
-        .hiddenFiles: "Shows or hides hidden files (like .gitignore) in Finder, the same as pressing \u{2318}\u{21E7}. (Command-Shift-period). Reads \u{201C}Hide Hidden Files\u{201D} while they\u{2019}re showing.",
+        .hiddenFiles: "Shows hidden files (like .gitignore) in Finder, or hides them again, the same as pressing \u{2318}\u{21E7}. (Command-Shift-period).",
     ]
 
     var body: some View {
@@ -583,6 +583,7 @@ struct RightClickPage: View {
             s.apps = apps
             s.order += apps.map { "app:" + $0.id }
         }
+        UserDefaults.standard.removeObject(forKey: MenuIconSection.ownKey)
         typesText.value = [:]
         selected.value = nil
         note.value = nil
