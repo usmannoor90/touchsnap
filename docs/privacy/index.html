@@ -17,6 +17,7 @@
 <meta property="og:url" content="https://usmannoor90.github.io/touchsnap/privacy/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
 </head>
 <body>
 <nav aria-label="Main">
@@ -24,23 +25,34 @@
   <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
 </nav>
 <main>
-<article>
+<header class="hero">
+<div>
 <p class="meta">Updated 28 December 2026, for TouchSnap 2.22.2</p>
 <h1>Privacy and terms</h1>
 <p class="lead">TouchSnap is a free, open-source Mac app. It has no analytics, no ads and no account, and I don’t collect anything about you.</p>
-
+</div>
+</header>
+<div class="cols">
+<aside><nav class="toc" aria-label="On this page"><b>On this page</b>
+<a class="h2" href="#what-the-app-sends">What the app sends</a>
+<a class="h2" href="#what-stays-on-your-mac">What stays on your Mac</a>
+<a class="h2" href="#this-website">This website</a>
+<a class="h2" href="#terms">Terms</a>
+<a class="h2" href="#questions-and-changes">Questions and changes</a>
+</nav></aside>
+<article>
 <div class="box">
 <p><strong>Short answer:</strong> what you tap, type and open stays on your Mac. The app only contacts GitHub, to look for a new version and to download it when you ask.</p>
 </div>
 
-<h2>What the app sends</h2>
+<h2 id="what-the-app-sends">What the app sends</h2>
 <ul>
 <li><strong>Looking for a new version:</strong> once a day TouchSnap asks GitHub which version is the newest. You can switch this off on the <strong>About &amp; Help</strong> page of its window.</li>
 <li><strong>Updating:</strong> when you click Update and Restart, it downloads the new version from GitHub. Nothing installs by itself.</li>
 </ul>
 <p>As with any download, GitHub can see your internet address and which app asked. That is covered by <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>. TouchSnap sends nothing else, to me or to anyone.</p>
 
-<h2>What stays on your Mac</h2>
+<h2 id="what-stays-on-your-mac">What stays on your Mac</h2>
 <ul>
 <li><strong>Touches and keys:</strong> TouchSnap needs Accessibility permission to send clicks and to handle keys like <kbd>⌘X</kbd> in Finder. It reacts to them and does not record what you type.</li>
 <li><strong>Files:</strong> TouchSnap moves, copies or opens files only when you tell it to. It never uploads them.</li>
@@ -48,23 +60,39 @@
 <li><strong>Technical notes:</strong> TouchSnap writes short lines to macOS’s own log, for example that a drag started or where a right-click landed. They help to find a bug. They are not sent anywhere.</li>
 </ul>
 
-<h2>This website</h2>
+<h2 id="this-website">This website</h2>
 <ul>
 <li>It has no analytics, and it sets no cookies.</li>
 <li>It is hosted on GitHub Pages, so GitHub can see your internet address when you visit.</li>
 <li>Links to other sites, like GitHub or Patreon, follow the rules of those sites.</li>
 </ul>
 
-<h2>Terms</h2>
+<h2 id="terms">Terms</h2>
 <p>TouchSnap is free under the <a href="https://github.com/usmannoor90/touchsnap/blob/main/LICENSE">MIT license</a>. You may use, copy and change it, also at work. It comes as it is, without a warranty, and I’m not responsible for damage from using it. The license has the exact words.</p>
 <p>TouchSnap isn’t notarized by Apple, so macOS warns you the first time you open it. It is not made by Apple or connected to Apple.</p>
 
-<h2>Questions and changes</h2>
+<h2 id="questions-and-changes">Questions and changes</h2>
 <p>Ask in an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>. Issues are public, so please leave out private details. If something here changes, this page changes with it, and <a href="https://github.com/usmannoor90/touchsnap/commits/main/docs/privacy/index.html">every older version</a> stays on GitHub. You can also <a href="https://github.com/usmannoor90/touchsnap">read the code</a> and check all of this yourself.</p>
 </article>
+</div>
 </main>
 <footer>
-<p><a href="../">TouchSnap home</a> · <a href="https://github.com/usmannoor90/touchsnap">Source code on GitHub</a></p>
+<h2>Guides</h2>
+<ul class="guides">
+<li><a href="../mac-trackpad-drag-delay/"><b>Fix the Mac drag delay</b><span>Why a file stays stuck after you lift your finger, and four ways to stop it.</span></a></li>
+<li><a href="../cut-and-paste-files-mac/"><b>Cut and paste files</b><span>Move files with the keyboard, with ⌥⌘V or like on Windows.</span></a></li>
+<li><a href="../mac-finder-enter-open-backspace-back/"><b>Enter and Backspace in Finder</b><span>The keys that open a file and go back to the last folder.</span></a></li>
+<li><a href="../mac-finder-new-file-right-click/"><b>New File on right-click</b><span>Make an empty file, with and without an app.</span></a></li>
+<li><a href="../select-files-different-folders-mac/"><b>Select files from different folders</b><span>Gather files from several folders, and move them in one go.</span></a></li>
+</ul>
+<div class="last">
+<img src="../logo.png" width="72" height="72" alt="">
+<p><b>TouchSnap</b><br>Your trackpad, without the wait. Free and open source.</p>
+<a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download for Mac</a>
+<a class="btn ghost" href="../">See what it does</a>
+</div>
+<p class="small"><a href="../#faq">Questions</a><a href="https://github.com/usmannoor90/touchsnap/issues">Report a problem</a><a href="../privacy/">Privacy and terms</a><a href="https://github.com/usmannoor90/touchsnap">Source code</a></p>
+<div class="name" aria-hidden="true">TouchSnap</div>
 </footer>
 </body>
 </html>

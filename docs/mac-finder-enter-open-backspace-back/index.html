@@ -20,6 +20,7 @@
 {"@context":"https://schema.org","@type":"Article","headline":"Mac Finder: open files with Enter, go back with Backspace","dateModified":"2026-12-21","author":{"@type":"Person","name":"usmannoor90","url":"https://github.com/usmannoor90"},"image":"https://usmannoor90.github.io/touchsnap/og.png","mainEntityOfPage":"https://usmannoor90.github.io/touchsnap/mac-finder-enter-open-backspace-back/"}
 </script>
 <link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
 </head>
 <body>
 <nav aria-label="Main">
@@ -27,16 +28,27 @@
   <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
 </nav>
 <main>
-<article>
+<header class="hero">
+<div>
 <p class="meta">Mac Finder help · Updated 21 December 2026</p>
 <h1>Mac Finder: open files with Enter, go back with Backspace</h1>
 <p class="lead">On Windows, Enter opens a file and Backspace goes back to the last folder. On a Mac, Return starts renaming the file instead, and Delete does nothing. Here are the keys that do work, and how to make Finder act like Windows if you want.</p>
-
+</div>
+<div class="pic" role="img" aria-label="Command-Down Arrow opens, Command-Left Bracket goes back, Command-Up Arrow goes up one folder"><div class="card keys"><div><span>Open</span><b><kbd>⌘</kbd><kbd>↓</kbd></b></div><div><span>Go back</span><b><kbd>⌘</kbd><kbd>[</kbd></b></div><div><span>Up one folder</span><b><kbd>⌘</kbd><kbd>↑</kbd></b></div></div></div>
+</header>
+<div class="cols">
+<aside><nav class="toc" aria-label="On this page"><b>On this page</b>
+<a class="h2" href="#the-built-in-finder-keys">The built-in Finder keys</a>
+<a class="h2" href="#why-return-renames-on-a-mac">Why Return renames on a Mac</a>
+<a class="h2" href="#make-return-open-and-delete-go-back-with-touchsnap-free">Make Return open and Delete go back with TouchSnap</a>
+<a class="h2" href="#which-should-you-pick">Which should you pick?</a>
+</nav></aside>
+<article>
 <div class="box">
 <p><strong>Short answer:</strong> <kbd>⌘↓</kbd> (Command-Down Arrow) opens the selected file or folder. <kbd>⌘[</kbd> (Command-Left Bracket) goes back. <kbd>⌘↑</kbd> goes up to the folder that contains this one.</p>
 </div>
 
-<h2>The built-in Finder keys</h2>
+<h2 id="the-built-in-finder-keys">The built-in Finder keys</h2>
 <div class="scroll"><table>
 <thead><tr><th>What you want</th><th>Windows</th><th>Mac Finder</th></tr></thead>
 <tbody>
@@ -50,11 +62,11 @@
 </table></div>
 <p>The same keys work in most Mac “Open” and “Save” windows, like the one a website shows when you upload a file.</p>
 
-<h2>Why Return renames on a Mac</h2>
+<h2 id="why-return-renames-on-a-mac">Why Return renames on a Mac</h2>
 <p>The Mac has worked this way since the first Finder: Return means “edit the name”, the same as pressing Return in a text field. Opening is a separate command, so you never open a big file or app by accident. Delete has no job on its own in Finder, so it simply does nothing; <kbd>⌘⌫</kbd> moves files to the Trash.</p>
 <p>That logic is fine once you know it, but if your fingers learned Windows, Return and Backspace are hard to unlearn.</p>
 
-<h2>Make Return open and Delete go back with TouchSnap (free)</h2>
+<h2 id="make-return-open-and-delete-go-back-with-touchsnap-free">Make Return open and Delete go back with TouchSnap (free)</h2>
 <p>TouchSnap is a free, open-source Mac app. One of its switches makes Finder use the Windows keys:</p>
 <ul>
 <li><strong>Return</strong> opens the selected file or folder.</li>
@@ -65,16 +77,31 @@
 <p>You can turn this on or off in TouchSnap’s settings (“Return opens, Delete goes back”). TouchSnap also adds Windows-style <a href="../cut-and-paste-files-mac/">cut and paste for files</a> and fixes the <a href="../mac-trackpad-drag-delay/">trackpad drag delay</a>, all optional. It’s for macOS 13 or later. It isn’t notarized by Apple, so macOS warns you the first time you open it, and it needs Accessibility permission to handle the keys. On keyboards where <code>[</code> needs Option, such as German, Delete is left alone.</p>
 <div class="cta"><a class="btn" href="../">See TouchSnap</a><a class="btn ghost" href="https://github.com/usmannoor90/touchsnap">Code on GitHub</a></div>
 
-<h2>Which should you pick?</h2>
-<ul>
+<h2 id="which-should-you-pick">Which should you pick?</h2>
+<ul class="pick">
 <li><strong>Don’t want to install anything:</strong> learn <kbd>⌘↓</kbd> and <kbd>⌘[</kbd>. They work on every Mac.</li>
 <li><strong>Your hands keep pressing Return and Backspace:</strong> try TouchSnap.</li>
 </ul>
+<p class="cap">Written by the maker of TouchSnap, so we’re not neutral, but the built-in keys above work fine. Corrections are welcome as an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>.</p>
 </article>
+</div>
 </main>
 <footer>
-<p>Written by the maker of TouchSnap, so we’re not neutral, but the built-in keys above work fine. Corrections are welcome as an <a href="https://github.com/usmannoor90/touchsnap/issues">issue on GitHub</a>.</p>
-<p><a href="../">TouchSnap home</a> · <a href="../cut-and-paste-files-mac/">Cut and paste files in Finder</a> · <a href="../mac-trackpad-drag-delay/">Fix the Mac trackpad drag delay</a> · <a href="../mac-finder-new-file-right-click/">New File on right-click</a> · <a href="../select-files-different-folders-mac/">Select files from different folders</a></p>
+<h2>Other guides</h2>
+<ul class="guides">
+<li><a href="../mac-trackpad-drag-delay/"><b>Fix the Mac drag delay</b><span>Why a file stays stuck after you lift your finger, and four ways to stop it.</span></a></li>
+<li><a href="../cut-and-paste-files-mac/"><b>Cut and paste files</b><span>Move files with the keyboard, with ⌥⌘V or like on Windows.</span></a></li>
+<li><a href="../mac-finder-new-file-right-click/"><b>New File on right-click</b><span>Make an empty file, with and without an app.</span></a></li>
+<li><a href="../select-files-different-folders-mac/"><b>Select files from different folders</b><span>Gather files from several folders, and move them in one go.</span></a></li>
+</ul>
+<div class="last">
+<img src="../logo.png" width="72" height="72" alt="">
+<p><b>TouchSnap</b><br>Your trackpad, without the wait. Free and open source.</p>
+<a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download for Mac</a>
+<a class="btn ghost" href="../">See what it does</a>
+</div>
+<p class="small"><a href="../#faq">Questions</a><a href="https://github.com/usmannoor90/touchsnap/issues">Report a problem</a><a href="../privacy/">Privacy and terms</a><a href="https://github.com/usmannoor90/touchsnap">Source code</a></p>
+<div class="name" aria-hidden="true">TouchSnap</div>
 </footer>
 </body>
 </html>

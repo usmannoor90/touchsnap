@@ -14,7 +14,7 @@ TouchSnap was called LiftDrop from 2.2.0 to 2.7.0, and Tapwise before that. The 
 | `Tests/TapwiseCoreTests/` | Swift Testing suites for gestures, the event tap, right-click rules, cut keys and updates |
 | `App/` | `Info.plist` files for the app and the extension |
 | `scripts/` | `build-app.sh` builds and signs `dist/TouchSnap.app` and `TouchSnap.zip`; `make-icon.swift` / `make-icns.sh` draw the logo |
-| `docs/` | The website (GitHub Pages from `main:/docs`): the built front page (`index.html` and `app/`, never edit these), the help pages with `guide.css`, the font, the logo and demo media; `brand/` holds the icon, banners and store images |
+| `docs/` | The website (GitHub Pages from `main:/docs`): the built front page (`index.html` and `app/`, never edit these), the help pages with `guide.css` and `guide.js` (plain HTML, edit them directly), the font, the logo and demo media; `brand/` holds the icon, banners and store images |
 | `site/` | The front page's source, in React. Look at it while you work: `cd site && npm install && npm run dev`. Build it into `docs/`: `npm run build`, and commit both |
 
 ## How the pieces talk
