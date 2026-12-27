@@ -74,14 +74,14 @@ public struct Choice {
 }
 
 /// What a Look's settings are set to.
-struct LookValues { var style = 0.0, color = ShelfLook.black, color2 = 0.0, direction = 0.0, dark = 0.4, center = 1.0 }
+struct LookValues { var style = 0.0, color = ShelfLook.black, color2 = 0.0, direction = 0.0, dark = 0.4, opacity = 1.0, center = 1.0 }
 
 /// The settings for how something made of glass looks: the shelf, TouchSnap's window, or the Go to Path box.
 public struct Look {
-    public let style, color, color2, direction, dark, center: Choice
+    public let style, color, color2, direction, dark, opacity, center: Choice
     /// Where the user's own two colors are stored, 0xRRGGBB.
     public let ownKeys: [String]
-    public var all: [Choice] { [style, color, color2, direction, dark, center] }
+    public var all: [Choice] { [style, color, color2, direction, dark, opacity, center] }
 
     public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook), path = Look("path", \.pathLook)
 
@@ -92,11 +92,28 @@ public struct Look {
         color2 = Choice(key: name + "Color2", title: "Second color", detail: "", symbol: "paintpalette.fill", options: ShelfLook.colors, path: path.appending(path: \.color2))
         direction = Choice(key: name + "Direction", title: "Direction", detail: "Which way the first color turns into the second.", symbol: "arrow.down.right",
                            options: [("Down", 0), ("Across", 1), ("Diagonal", 2)], path: path.appending(path: \.direction))
-        dark = Choice(key: name + "Dark", title: "Darkness", detail: "Darker hides more of what is behind, so words are easier to read.", symbol: "circle.lefthalf.filled",
-                      options: [("Normal", 0.4), ("Dark", 0.6), ("Very dark", 0.8)], path: path.appending(path: \.dark))
+        // Sliders. `dark` is for glass and blur; until 2.22 it was a menu with 0.4, 0.6 and 0.8, which look the same as then (lookOpacity).
+        func slider(_ key: String, _ value: WritableKeyPath<LookValues, Double>) -> Choice {
+            Choice(key: name + key, title: "Opacity", detail: "Lower shows more of what is behind. Over a busy or bright page, words are easier to read with more.", symbol: "circle.lefthalf.filled",
+                   options: (10...100).map { ("\($0)%", Double($0) / 100) }, path: path.appending(path: value))
+        }
+        dark = slider("Dark", \.dark)
+        opacity = slider("Opacity", \.opacity)  // for a gradient
         // Only for Liquid Glass without a color: how much of the blur is behind the words.
         center = Choice(key: name + "Center", title: "Center", detail: "How much the glass hides behind the words. Over a busy page, words are easier to read with more.", symbol: "circle.dotted",
                         options: [("Clear", 0), ("Light", 0.35), ("Soft", 0.7), ("Frosted", 1)], path: path.appending(path: \.center))
         ownKeys = [name + "OwnColor", name + "OwnColor2"]
     }
+}
+
+/// How much of a color is behind the words of glass and blur. `veil`: how much more the thing needs because its words are small.
+/// Up from 0.4, the standard, it closes to solid; down from there it fades out.
+public func lookOpacity(_ dark: Double, black: Bool, veil: Double) -> Double {
+    func closed(_ d: Double) -> Double { min(1 - (1 - d - (black ? 0 : 0.12)) * (1 - (black ? veil / 2 : veil)), 1) }  // a color is lighter than black, so it needs a little more of it
+    return dark < 0.4 ? closed(0.4) * dark / 0.4 : closed(dark)
+}
+
+/// The same without a color: `veil` at the standard, up to solid, and down to nothing at all.
+public func lookShade(_ dark: Double, veil: Double) -> Double {
+    dark < 0.4 ? veil * max(dark - 0.1, 0) / 0.3 : veil + (1 - veil) * (dark - 0.4) / 0.6
 }

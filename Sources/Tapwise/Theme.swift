@@ -2,15 +2,13 @@ import AppKit
 import SwiftUI
 import TapwiseCore
 
-/// TouchSnap's look, from its icon: green, cream, glass on the controls. See DESIGN.md.
+/// TouchSnap's look: a calm, neutral page. Green only where something is on, done or just worked. See DESIGN.md.
 enum Theme {
     /// Icons, switches and "done" marks.
     static let green = Color(nsColor: nsGreen)
     /// Switches: dark enough for their white knob.
     static let knobGreen = Color(nsColor: dynamic(0x0B7148, 0x1F9A68))
     static let nsGreen = dynamic(0x0B7148, 0x4FD39A)
-    /// Small text on the menu, whose glass lightens it.
-    static let menuGreen = Color(nsColor: dynamic(0x054A2D, 0x4FD39A))
     /// Behind white text.
     static let fill = Color(nsColor: dynamic(0x0B7148, 0x147A52))
     /// Needs you.
@@ -18,14 +16,18 @@ enum Theme {
     /// Help text: 4.5:1 or better on every card (macOS's own secondary gray is fainter), and plain text color with Increase Contrast.
     static let quiet = Color(nsColor: NSColor(name: nil) { a in
         if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast { return .labelColor }
-        return a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? rgb(0xABBDB3) : rgb(0x4E5F56)
+        return a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? rgb(0xAEB4BA) : rgb(0x555B62)
     })
-    static let page = Color(nsColor: dynamic(0xF4F9F6, 0x0C1712))
-    /// Behind text on glass: nearly solid, so it reads over any window.
-    static let tile = Color(nsColor: dynamic(0xFFFFFF, 0x1C2E25)).opacity(0.8)
-    /// The trackpad and what is drawn on it, the same in light and dark, like the icon.
-    static let cream = Color(nsColor: rgb(0xF3EBD6)), sand = Color(nsColor: rgb(0xE0D4B4))
-    static let ink = Color(nsColor: rgb(0x06291C)), leaf = Color(nsColor: rgb(0x0F7D52))
+    static let page = Color(nsColor: dynamic(0xF4F5F6, 0x101214))
+    /// What is picked: a card that lies on the page.
+    static let picked = Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.13) : .white })
+    /// Words on the dark pill and the path box, and what is drawn on their light buttons.
+    static let cream = Color(nsColor: rgb(0xF3EBD6)), ink = Color(nsColor: rgb(0x06291C))
+    /// The drawings: what they stand on, the silver trackpad, and words and fingers on it.
+    static let stage = Color(nsColor: dynamic(0xE6E8EA, 0x26292D)), text = Color(nsColor: rgb(0x101214))
+    static let silver = [Color(nsColor: dynamic(0xFFFFFF, 0x565C62)), Color(nsColor: dynamic(0xE4E7E9, 0x3B4046))]
+    static let finger = Color(nsColor: dynamic(0x101214, 0xF5F6F7))
+    static let file = Color(nsColor: rgb(0x4F93D2)), folder = Color(nsColor: rgb(0x6CB5EA))
     /// On the pill: cut and waiting (like the Finder badge), and done.
     static let pending = Color(nsColor: rgb(0xFFB35C))
     static let mint = Color(nsColor: rgb(0xA5F3CB))
@@ -48,7 +50,7 @@ var needsPlainControls: Bool { NSApp.isFullKeyboardAccessEnabled || NSWorkspace.
 /// The light on the glass follows the day: low and warm in the morning, high at noon, amber in the evening, dim at night.
 struct Daylight {
     let x: Double, y: Double  // where the light is, as a part of the card; never behind the text on the left
-    let color: Color, strength: Double
+    let color: NSColor, strength: Double
 
     init(_ date: Date = Date()) {
         let c = Calendar.current.dateComponents([.hour, .minute], from: date)
@@ -58,13 +60,13 @@ struct Daylight {
         y = sun > 0 ? 0.75 - 0.6 * sun : 0.25
         let low = max(1 - abs(sun) / 0.6, 0)  // near sunrise and sunset
         let warm = Theme.rgb(hour < 12 ? 0xFFE2A8 : 0xFFB98A)
-        color = Color(nsColor: Theme.rgb(sun < 0 ? 0x9FD8E8 : 0xA5F3CB).blended(withFraction: low, of: warm) ?? warm)
-        strength = sun < 0 ? 0.2 + 0.1 * low : 0.32
+        color = Theme.rgb(sun < 0 ? 0xA9C4E8 : 0xDCE6EE).blended(withFraction: low, of: warm) ?? warm
+        strength = sun < 0 ? 0.14 + 0.08 * low : 0.22
     }
 }
 
-/// TouchSnap's signature: deep green glass that answers a tap. At rest it holds the rings of the last one.
-/// Each `pulse` sends a wave through them, shaped by its gesture: a tap spreads out, two fingers make two
+/// TouchSnap's signature: dark water that answers a tap. At rest it holds the rings of the last one, without color.
+/// Each `pulse` sends a green wave through them, shaped by its gesture: a tap spreads out, two fingers make two
 /// waves that cross, and a drop closes in. Reduce Motion: the rings stay still.
 struct TapBackdrop: View {
     var pulse = 0
@@ -75,7 +77,7 @@ struct TapBackdrop: View {
     private struct Wave { let start: Date, kind: GestureKind }
 
     var body: some View {
-        LinearGradient(colors: [0x0F7D52, 0x0A5439, 0x04261A].map { Color(nsColor: Theme.rgb($0)) },
+        LinearGradient(colors: [0x2A2F34, 0x17191C, 0x0B0C0E].map { Color(nsColor: Theme.rgb($0)) },
                        startPoint: .topLeading, endPoint: .bottomTrailing)
             .overlay {
                 if waves.value.isEmpty { rings([]) } else {
@@ -101,7 +103,7 @@ struct TapBackdrop: View {
             let c = CGPoint(x: size.width * day.x, y: size.height * day.y), step = size.height * 0.24
             let reach = size.width * 0.95, glow = waves.map { 1 - $0.t }.max() ?? 0
             g.fill(Path(CGRect(origin: .zero, size: size)),
-                   with: .radialGradient(Gradient(colors: [day.color.opacity(day.strength + 0.2 * glow), .clear]),
+                   with: .radialGradient(Gradient(colors: [Self.lit(day.color, glow).opacity(day.strength + 0.2 * glow), .clear]),
                                          center: c, startRadius: 0, endRadius: size.height * 1.1))
             /// How much the waves lift a ring `rest` away from its centre.
             func lift(_ rest: Double, _ waves: [(t: Double, kind: GestureKind)]) -> Double {
@@ -124,15 +126,20 @@ struct TapBackdrop: View {
         }
     }
 
+    /// Green as far as a wave lifts it.
+    private static func lit(_ light: NSColor, _ wave: Double) -> Color {
+        Color(nsColor: light.blended(withFraction: min(max(wave * 1.6, 0), 1), of: Theme.rgb(0x4FD39A)) ?? light)
+    }
+
     /// Pressed into the glass: lit on the side facing the light, dark on the other.
     private func ring(_ g: GraphicsContext, _ c: CGPoint, _ rest: Double, _ step: Double, _ size: CGSize,
-                      _ still: Double, _ wave: Double, _ light: Color) {
+                      _ still: Double, _ wave: Double, _ light: NSColor) {
         let strength = still + 0.5 * wave
         guard strength > 0.01 else { return }
         let r = rest + step * 0.3 * wave
         let ring = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
         let from = CGPoint(x: c.x - r * 0.7, y: c.y - r * 0.7), to = CGPoint(x: c.x + r * 0.7, y: c.y + r * 0.7)
-        g.stroke(ring, with: .linearGradient(Gradient(colors: [.black.opacity(strength * 0.5), light.opacity(strength)]),
+        g.stroke(ring, with: .linearGradient(Gradient(colors: [.black.opacity(strength * 0.5), Self.lit(light, wave).opacity(strength)]),
                                              startPoint: from, endPoint: to), lineWidth: size.height * (0.03 + 0.03 * wave))
         g.stroke(ring, with: .linearGradient(Gradient(colors: [.white.opacity(strength * 0.25), .white.opacity(strength)]),
                                              startPoint: from, endPoint: to), lineWidth: 1)
@@ -180,11 +187,29 @@ extension View {
         }
     }
 
-    /// The cream trackpad surface under demos.
-    func creamPad(_ radius: CGFloat = 12) -> some View {
-        background(LinearGradient(colors: [Theme.cream, Theme.sand], startPoint: .top, endPoint: .bottom),
-                   in: RoundedRectangle(cornerRadius: radius))
-            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Theme.ink.opacity(0.12)))
+    /// The silver trackpad under a symbol on the dark status card.
+    func silverPad(_ radius: CGFloat) -> some View {
+        background(LinearGradient(colors: [.white, Color(white: 0.84)], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+    }
+}
+
+/// The blue desktop of the website and the films, behind everything we draw.
+struct Wallpaper: View {
+    var body: some View { Canvas { g, size in Self.draw(g, in: CGRect(origin: .zero, size: size)) } }
+
+    static func draw(_ g: GraphicsContext, in r: CGRect) {
+        let sky = [0xF7E3B4, 0xA9D3EE, 0x4F8FD0].map { Color(nsColor: Theme.rgb($0)) }
+        g.fill(Path(r), with: .linearGradient(Gradient(colors: sky), startPoint: r.origin, endPoint: CGPoint(x: r.maxX, y: r.maxY)))
+        for (i, color) in [0x8FC3EA, 0x5A9BD8, 0x356FB5, 0x23508C, 0x16335F].enumerated() {
+            let n = Double(i)
+            g.fill(Path { p in
+                p.move(to: CGPoint(x: r.minX, y: r.maxY))
+                for x in stride(from: 0.0, through: 1, by: 0.025) {
+                    p.addLine(to: CGPoint(x: r.minX + r.width * x, y: r.minY + r.height * (0.08 + 0.19 * n + 0.11 * sin(x * 5.2 + n * 1.9) + 0.055 * sin(x * 9 - n))))
+                }
+                p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+            }, with: .color(Color(nsColor: Theme.rgb(color)).opacity(0.9)))
+        }
     }
 }
 

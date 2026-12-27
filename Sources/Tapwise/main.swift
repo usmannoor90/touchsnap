@@ -195,9 +195,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if plain {
             header.view = headerView(StatusInfo.current)
         } else {
-            let panel = NSHostingView(rootView: MenuPanel { [weak menu] in menu?.cancelTracking() }.tint(Theme.green))
-            panel.frame.size = panel.fittingSize
-            header.view = panel
+            header.view = MenuHost(rootView: MenuPanel { [weak menu] in menu?.cancelTracking() })
         }
         menu.addItem(header)
 

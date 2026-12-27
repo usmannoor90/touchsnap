@@ -3,7 +3,6 @@ import SwiftUI
 import TapwiseCore
 
 /// The top of the menu bar menu: is TouchSnap working, and a tile for each quick switch.
-/// Solid tiles, because the menu itself is glass and text must read over any window.
 struct MenuPanel: View {
     let closeMenu: () -> Void
     @StateObject private var m = AppStatusModel()
@@ -12,9 +11,11 @@ struct MenuPanel: View {
     static let width: CGFloat = 332
 
     var body: some View {
-        VStack(spacing: 10) {
-            header
-            noteLine
+        VStack(spacing: 12) {
+            VStack(spacing: 4) {
+                header
+                noteLine
+            }
             group("Trackpad") { ForEach(Prefs.trackpadTiles, id: \.key) { SwitchTile($0, show: show).disabled(m.paused) } }
             group("Finder") { ForEach(Prefs.finderTiles, id: \.key) { SwitchTile($0, show: show).disabled(m.paused) } }
             group("This Mac") {
@@ -32,21 +33,13 @@ struct MenuPanel: View {
         .onReceive(AppStatusModel.tapTick) { _ in m.watchTaps() }
     }
 
-    /// Explains the switch under the pointer, then says what a click changed. Always there, so nothing jumps.
+    /// Explains the switch under the pointer, then says what a click changed. Always as high, so nothing jumps.
     private var noteLine: some View {
         let n = note.value ?? .hint(m.paused ? "Press play to use these again." : "Point at a switch to see what it does.")
-        return HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Image(systemName: n.symbol).foregroundStyle(n.isChange ? Theme.green : Theme.quiet).morphingSymbol()
-            n.text.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .font(.callout)
-        .frame(height: 48, alignment: .center)
-        .padding(.horizontal, 10)
-        .background(Theme.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Theme.green.opacity(n.isChange ? 0.7 : 0)) }
-        .animation(Theme.motion(reduced: reduceMotion), value: n)
-        .accessibilityElement(children: .combine)
+        return n.text.font(.callout).fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, minHeight: 36, maxHeight: 36, alignment: .leading)
+            .padding(.horizontal, 4)
+            .animation(Theme.motion(reduced: reduceMotion), value: n)
     }
 
     private func show(_ n: MenuNote?) {
@@ -58,7 +51,7 @@ struct MenuPanel: View {
 
     private func group<T: View>(_ title: String, @ViewBuilder _ tiles: () -> T) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.primary).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.quiet).padding(.leading, 4).accessibilityAddTraits(.isHeader)
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) { tiles() }
         }
     }
@@ -67,8 +60,8 @@ struct MenuPanel: View {
         let broken = !m.paused && StatusInfo.needsAttention
         return HStack(spacing: 10) {
             Image(systemName: m.paused ? "hand.raised.slash" : broken ? "exclamationmark" : "hand.tap")
-                .font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.ink)
-                .frame(width: 42, height: 32).creamPad(8).accessibilityHidden(true)
+                .font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.text)
+                .frame(width: 42, height: 32).silverPad(8).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(m.status.title).font(.headline)
                 Text(m.status.detail).font(.caption)
@@ -83,8 +76,8 @@ struct MenuPanel: View {
                 show(.changed("TouchSnap", !m.paused, m.paused ? "Your trackpad is back to macOS\u{2019}s way." : "It handles your taps again."))
             } label: {
                 Image(systemName: m.paused ? "play.fill" : "pause.fill").font(.system(size: 12, weight: .semibold)).morphingSymbol()
-                    .foregroundStyle(Theme.ink).frame(width: 30, height: 30)
-                    .background(Theme.cream, in: Circle()).contentShape(Circle())
+                    .foregroundStyle(Theme.text).frame(width: 30, height: 30)
+                    .background(.white, in: Circle()).contentShape(Circle())
             }
             .buttonStyle(PressStyle())
             .help(m.paused ? "Resume TouchSnap" : "Pause TouchSnap")
@@ -103,12 +96,6 @@ private enum MenuNote: Equatable {
     case changed(String, Bool, String)  // what, on or off, what that means
 
     var isChange: Bool { if case .changed = self { return true } else { return false } }
-    var symbol: String {
-        switch self {
-        case .hint: return "info.circle"
-        case .changed(_, let on, _): return on ? "checkmark.circle.fill" : "minus.circle.fill"
-        }
-    }
     var text: Text {
         switch self {
         case .hint(let s): return Text(s).foregroundColor(Theme.quiet)
@@ -161,21 +148,22 @@ private struct Tile: View {
     @Environment(\.isEnabled) private var enabled
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         Button(action: action) {
             HStack(spacing: 8) {
-                Image(systemName: symbol).font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(on ? Color.white : Color.primary)
+                // On: filled. Off: only a ring, so it isn't told by color alone.
+                Image(systemName: symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(on ? Color.white : .primary)
                     .frame(width: 26, height: 26)
-                    .background(on ? Theme.fill : Color.primary.opacity(0.12), in: Circle())
+                    .background { if on { Circle().fill(Theme.fill) } else { Circle().strokeBorder(.primary.opacity(0.3)) } }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(title).font(.callout.weight(.medium)).lineLimit(1).minimumScaleFactor(0.85)
-                    Text(on ? "On" : "Off").font(.caption.weight(on ? .semibold : .regular)).foregroundStyle(on ? Theme.menuGreen : Theme.quiet)
+                    Text(on ? "On" : "Off").font(.caption).foregroundStyle(Theme.quiet)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 8).frame(height: 42)
-            .background(Theme.tile, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.primary.opacity(hover.value && enabled ? 0.07 : 0)) }
+            .padding(.horizontal, 8).frame(height: 44)
+            .background(on ? Theme.picked : Color.primary.opacity(0.06), in: shape)
+            .overlay { shape.fill(Color.primary.opacity(hover.value && enabled ? 0.07 : 0)) }
             .contentShape(Rectangle())
             .opacity(enabled ? 1 : 0.5)
         }
@@ -188,5 +176,28 @@ private struct Tile: View {
         .accessibilityLabel(title)
         .accessibilityValue(on ? "On" : "Off")
         .accessibilityHint(hint)
+    }
+}
+
+/// The panel in the real menu. macOS's glass alone is too light for the words over a bright window, so a shade of the page goes behind everything in the menu.
+final class MenuHost: NSHostingView<MenuPanel> {
+    private var back: NSView?
+
+    required init(rootView: MenuPanel) {
+        super.init(rootView: rootView)
+        frame.size = fittingSize
+    }
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        back?.removeFromSuperview()
+        back = nil
+        guard let all = window?.contentView, all !== self else { return }
+        let v = NSHostingView(rootView: Theme.page.opacity(0.72))
+        v.frame = all.bounds
+        v.autoresizingMask = [.width, .height]
+        all.addSubview(v, positioned: .below, relativeTo: nil)
+        back = v
     }
 }

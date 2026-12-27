@@ -87,9 +87,24 @@ import Testing
 struct ShelfLookTests {
     /// The shelf's look is stored on users' Macs under these names since 2.20.0; the window must not share them.
     @Test func looksKeepTheirOwnSettings() {
-        #expect(Look.shelf.all.map(\.key) + Look.shelf.ownKeys == ["shelfStyle", "shelfColor", "shelfColor2", "shelfDirection", "shelfDark", "shelfCenter", "shelfOwnColor", "shelfOwnColor2"])
+        #expect(Look.shelf.all.map(\.key) + Look.shelf.ownKeys == ["shelfStyle", "shelfColor", "shelfColor2", "shelfDirection", "shelfDark", "shelfOpacity", "shelfCenter", "shelfOwnColor", "shelfOwnColor2"])
         #expect(Set(Choice.all.map(\.key)).count == Choice.all.count)
         #expect(Look.shelf.color.standard == ShelfLook.black && Look.window.color.standard == ShelfLook.none)
+    }
+
+    /// The slider only gets denser, up to solid, and what was picked in the old Darkness menu is still there and looks as it did.
+    @Test func opacitySliderKeepsOldPicks() {
+        for look in [Look.shelf, .window, .path] {
+            #expect(look.dark.standard == 0.4 && look.opacity.standard == 1)
+            for old in [0.4, 0.6, 0.8] { #expect(look.dark.valid(old) == old) }
+            for black in [true, false] { for veil in [0, 0.72] {
+                let all = look.dark.options.map { lookOpacity($0.value, black: black, veil: veil) }
+                #expect(zip(all, all.dropFirst()).allSatisfy { $0 <= $1 } && all.last! == 1 && all.first! < 0.25)
+            } }
+        }
+        #expect(abs(lookOpacity(0.4, black: false, veil: 0.72) - 0.8656) < 1e-9 && abs(lookOpacity(0.6, black: true, veil: 0) - 0.6) < 1e-9)
+        let bare = Look.path.dark.options.map { lookShade($0.value, veil: 0.65) }  // no color: from nothing, over the old shade, to solid
+        #expect(bare.first! == 0 && abs(lookShade(0.4, veil: 0.65) - 0.65) < 1e-9 && abs(bare.last! - 1) < 1e-9 && zip(bare, bare.dropFirst()).allSatisfy { $0 < $1 })
     }
 
     /// The cream words (85% for the small ones) read on every color, and the icons too, also with the user's own color.
