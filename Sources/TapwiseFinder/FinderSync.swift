@@ -12,8 +12,6 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
     private var giveUp: DispatchWorkItem?
     /// Items Tapwise holds from Cut; Paste Here shows only while there are some.
     private var cutCount = 0
-    /// Whether Finder shows hidden files, as Tapwise last reported.
-    private var showingHidden = false
     /// Paths showing the scissors badge.
     private var badged: Set<String> = []
     private let openCheck = RCOpenCheck()
@@ -38,9 +36,6 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
             self?.badge(rcCutDecode(Self.privateFile(RCNames.cutPath)).paths)
         }
         FIFinderSyncController.default().setBadgeImage(Self.scissors, label: "Cut", forBadgeIdentifier: "cut")
-        dnc.addObserver(forName: .init(RCNames.hiddenChanged), object: nil, queue: .main) { [weak self] n in
-            self?.showingHidden = (n.object as? String) == "1"
-        }
         // Started after a cut (Finder restarted, a new upload window): it was announced before this copy listened.
         let cut = rcCutDecode(Self.privateFile(RCNames.cutPath))
         cutCount = cut.count
@@ -132,7 +127,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
         }
         guard kind == .contextualMenuForItems || kind == .contextualMenuForContainer else { return nil }
         let selected = kind == .contextualMenuForItems ? (FIFinderSyncController.default().selectedItemURLs() ?? []) : []
-        let menu = rcBuildMenu(settings, selected: selected, cutCount: cutCount, showingHidden: showingHidden, openCheck: openCheck)
+        let menu = rcBuildMenu(settings, selected: selected, cutCount: cutCount, openCheck: openCheck)
         // An open or save window has no toolbar button for it. The app can't move its own (Choose App).
         if let menu, !["com.apple.finder", RCNames.appID].contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) {
             let i = NSMenuItem(title: "Go to Path\u{2026}", action: #selector(goToPath(_:)), keyEquivalent: "")
@@ -176,10 +171,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
 
     @objc func paste(_ sender: AnyObject?) { send(.paste, option: nil) }
 
-    @objc func hiddenFiles(_ sender: AnyObject?) {
-        showingHidden.toggle()  // Tapwise confirms with hiddenChanged
-        send(.hiddenFiles, option: nil)
-    }
+    @objc func hiddenFiles(_ sender: AnyObject?) { send(.hiddenFiles, option: nil) }
 
     @objc func cut(_ sender: AnyObject?) {
         let c = FIFinderSyncController.default()

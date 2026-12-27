@@ -456,11 +456,6 @@ private final class Handler: NSObject, RCMenuHandler {
         #expect(s.rule("hiddenFiles")?.places == [.empty])
     }
 
-    @Test func hiddenFilesTitleFollowsFinder() {
-        #expect(rcHiddenFilesTitle(showing: false) == "Show Hidden Files")
-        #expect(rcHiddenFilesTitle(showing: true) == "Hide Hidden Files")
-    }
-
     // MARK: Final review fixes
 
     @Test func requestsIntoSystemOrLibraryFoldersAreRefused() {
@@ -522,17 +517,21 @@ private final class Handler: NSObject, RCMenuHandler {
         var s = RCSettings.default
         s.enabled = true
         s.addCustomType("yml")
+        s.addApp(name: "Terminal", path: "/System/Applications/Utilities/Terminal.app")
         let h = Handler()
         func all(_ m: NSMenu?) -> [NSMenuItem] { (m?.items ?? []).flatMap { [$0] + all($0.submenu) } }
-        let items = all(rcBuildMenu(s, selected: [], cutCount: 2, showingHidden: true, openCheck: RCOpenCheck(), target: h))
+        let items = all(rcBuildMenu(s, selected: [], cutCount: 2, openCheck: RCOpenCheck(), target: h))
         #expect(items.filter { $0.action != nil && $0.submenu == nil }.allSatisfy { $0.target === h })
-        #expect(items.contains { $0.title == "Paste 2 Items Here" } && items.contains { $0.title == "Hide Hidden Files" })
+        #expect(items.contains { $0.title == "Paste 2 Items Here" } && items.contains { $0.title == "Show or Hide Hidden Files" })
         #expect(!items.contains { $0.title == "Cut" })
         let yml = items.first { $0.title == "YML File (.yml)" }
         #expect(yml.flatMap { rcNewFileOption(tag: $0.tag, s) } == "ext:yml")
         #expect(rcNewFileOption(tag: 999, s) == nil)
         // Finder copies the menu and loses the template flag: every icon must be a finished picture.
         #expect(items.compactMap(\.image).count > 5 && items.compactMap(\.image).allSatisfy { !$0.isTemplate })
+        #expect(items.contains { $0.title.contains("Terminal") && $0.image != nil })
+        // It copies every size an icon has: an app's own icon with all of them takes tens of MB.
+        #expect(items.compactMap(\.image).allSatisfy { $0.representations.count <= 2 && $0.representations.allSatisfy { $0.pixelsWide <= 64 } })
     }
 
     @MainActor @Test func menuIconsFollowTheUsersLook() throws {
@@ -541,7 +540,7 @@ private final class Handler: NSObject, RCMenuHandler {
             s.enabled = true
             s.addApp(name: "Preview", path: "/System/Applications/Preview.app")
             change(&s.icons)
-            return rcBuildMenu(s, selected: [], cutCount: 0, showingHidden: false, openCheck: RCOpenCheck(), target: Handler())?.items ?? []
+            return rcBuildMenu(s, selected: [], cutCount: 0, openCheck: RCOpenCheck(), target: Handler())?.items ?? []
         }
         #expect(menu { $0.style = .none }.count > 3 && menu { $0.style = .none }.allSatisfy { $0.image == nil })
         // A color for one item leaves the others alone, also in the colorful look.
@@ -586,7 +585,7 @@ private final class Handler: NSObject, RCMenuHandler {
         s.addApp(name: "Preview", path: "/System/Applications/Preview.app")
         func titles(_ n: Int, _ h: Handler?) -> [String] {
             let files = Array(repeating: URL(fileURLWithPath: "/a/b.txt"), count: n)
-            return rcBuildMenu(s, selected: files, cutCount: 0, showingHidden: false, openCheck: RCOpenCheck(), target: h)?.items.map(\.title) ?? []
+            return rcBuildMenu(s, selected: files, cutCount: 0, openCheck: RCOpenCheck(), target: h)?.items.map(\.title) ?? []
         }
         #expect(titles(RCRequest.maxItems, nil).contains("Cut") && titles(RCRequest.maxItems, nil).contains("Open in"))
         #expect(titles(RCRequest.maxItems + 1, nil) == ["Copy Path", "Copy Name"])

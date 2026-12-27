@@ -43,4 +43,5 @@ jobs:
           [ "$plist" = "$version" ] || { echo "::error::Tag $GITHUB_REF_NAME but App/Info.plist says $plist"; exit 1; }
           # Notes = the CHANGELOG section for this version.
           awk -v v="$version" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
+          grep -q '^- ' notes.md || { echo "::error::CHANGELOG.md says nothing under [$version]"; exit 1; }
           gh release create "$GITHUB_REF_NAME" dist/TouchSnap.zip dist/LiftDrop.zip --title "TouchSnap $version" --notes-file notes.md

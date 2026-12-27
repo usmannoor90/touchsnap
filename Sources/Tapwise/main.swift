@@ -12,6 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var iconSymbol = ""
     private let engine = Engine.shared
     private var window: NSWindow?
+    private var windowWasOpen = false
+    /// The menu, the path box or the pill was on the screen since the start.
+    static var boxWasOpen = false
     private static let termSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -25,7 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.autoenablesItems = false
         statusItem.menu = menu
         updateIcon()
-        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.updateIcon() }
+        Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            self?.updateIcon()
+            self?.startFresh()
+        }
         engine.beforeExit = { RightClickActions.shared.finishMoves() }
         onGesture = { kind, p in
             guard features.tapRipple else { return }
@@ -148,6 +154,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) {
                 [weak self] _ in
                 self?.window = nil  // frees the SwiftUI views and their animations
+                self?.windowWasOpen = true
                 NSApp.setActivationPolicy(.accessory)  // back to menu-bar only
             }
             w.center()
@@ -161,6 +168,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.setActivationPolicy(.regular)  // Dock icon and Cmd-Tab while the window is open
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Once the window, the menu or a box was open, macOS keeps their memory until the app quits: start again without it.
+    private func startFresh() {
+        guard windowWasOpen || Self.boxWasOpen, window == nil,
+              canStartFresh(working: StatusInfo.tapsWork && !StatusInfo.needsAttention, updating: !Updater.shared.atRest, boxOpen: pathBarOpen,
+                            cut: CutBoard.shared.items.count, shelved: Shelf.shared.items.count, moves: RightClickActions.shared.movesRunning,
+                            buttonDown: NSEvent.pressedMouseButtons != 0, window: windowWasOpen,
+                            idle: CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)),
+              // Moved, deleted, or run by macOS from a hidden copy: it could not be opened again.
+              let me = Bundle.main.executablePath, FileManager.default.isExecutableFile(atPath: me), !me.contains("/AppTranslocation/"),
+              openAfterQuit(Bundle.main.bundleURL)
+        else { return }
+        NSApp.terminate(nil)
     }
 
     // MARK: Menu
@@ -241,7 +262,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// The panel's timers would run on in the closed menu; menuNeedsUpdate makes a new one.
-    func menuDidClose(_ menu: NSMenu) { menu.items.first?.view = nil }
+    func menuDidClose(_ menu: NSMenu) {
+        menu.items.first?.view = nil
+        Self.boxWasOpen = true
+    }
 
     /// Status block at the top: a hand on a disc in the status color, headline, one line of detail.
     private func headerView(_ s: StatusInfo) -> NSView {

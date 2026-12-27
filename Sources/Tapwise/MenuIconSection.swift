@@ -48,7 +48,8 @@ struct MenuIconSection: View {
     private static func shade(_ hex: Int) -> Color { Color(nsColor: Theme.rgb(hex)) }
 
     /// The picker's color: the one in use, else the last one of the user's own.
-    @AppStorage("menuIconOwnColor") private var lastOwn = 0x3D7BFF
+    static let ownKey = "menuIconOwnColor"
+    @AppStorage(ownKey) private var lastOwn = 0x3D7BFF
     private var own: Int { ownPicked ? look.color! : lastOwn }
     private var ownPicked: Bool { !look.colorful && look.color.map { hex in hex != 0 && hex != 0xFFFFFF && !Self.named.contains { RCIconLook.named($0) == hex } } ?? false }
 

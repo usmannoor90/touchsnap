@@ -6,7 +6,7 @@ import TapwiseCore
 struct RipplePage: View {
     @AppStorage(Choice.rippleColor.key) private var color = 0.0
     @AppStorage(Choice.rippleStyle.key) private var style = 0.0
-    @AppStorage("rippleOwnColor") private var own = Prefs.ownRippleColor
+    @AppStorage(Prefs.ownRippleKey) private var own = Prefs.ownRippleStandard
 
     var body: some View {
         PageScaffold(page: .ripple, summary: "See every tap: a ripple spreads from the pointer, in the color and animation you like.") {

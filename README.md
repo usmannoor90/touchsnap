@@ -128,7 +128,7 @@ Optional. Switch it on in the TouchSnap window → **Right-Click Menu**. You get
 - **New Folder**
 - **Cut** and **Paste Here**
 - **Copy Path** (hold ⌥ for a Windows path) and **Copy Name**
-- **Show Hidden Files**
+- **Show or Hide Hidden Files**
 - **Open in** VS Code, Terminal, iTerm or any app, plus **Choose App…**
 
 System folders, like Library, are left alone: TouchSnap says so when you try. With more than 1,000 items selected, Cut and Open in aren’t offered; **⌘X** still works.

@@ -22,7 +22,7 @@ TouchSnap was called LiftDrop from 2.2.0 to 2.7.0, and Tapwise before that. The 
 trackpad frames ──▶ MultitouchSupport ──▶ TapwiseCore gesture machine ──▶ CGEventPost (clicks, drags)
 keyboard / clicks ─▶ event tap (PressGuard) ─▶ press guard, Return/Delete in Finder, ⌘X→⌘C, ⌘V→⌥⌘V, Esc
 Finder right-click ─▶ TapwiseFinder.appex ──(distributed notification, JSON)──▶ TouchSnap app ──▶ file actions
-TouchSnap app ──(cutChanged: count + paths)──▶ extension: scissors badges, "Paste N Items"
+TouchSnap app ──(cutChanged: count; the paths in a private file)──▶ extension: scissors badges, "Paste N Items"
 ```
 
 - The extension is sandboxed, so it never touches files itself. It sends a request; the app checks it (signed with a secret only the app and the extension can read, no system or `~/Library` paths except iCloud Drive and `CloudStorage`, terminals get folders only, never write inside packages) before acting. The same extension also runs inside other apps’ upload and save windows, so requests are accepted whichever app is in front.

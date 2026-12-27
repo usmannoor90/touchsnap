@@ -38,6 +38,12 @@ final class Updater: ObservableObject {
         }
     }
 
+    /// Nothing under way, and no update found: after a restart the menu would not show it until the next daily check.
+    var atRest: Bool {
+        if case .available = state { return false }
+        return !busy
+    }
+
     /// Quietly: only a found update shows; anything else leaves the page as it was.
     func check(quietly: Bool = false) {
         if !quietly { state = .checking; failedPage = nil }

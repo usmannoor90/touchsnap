@@ -427,6 +427,7 @@ final class CutPill {
         let after = model.size
         let now = frame(CGSize(width: max(before.width, after.width), height: max(before.height, after.height)), on: screen)
         if sliding, !reduce { NSAnimationContext.runAnimationGroup { $0.duration = 0.3; p.animator().setFrame(now, display: true) } } else { p.setFrame(now, display: true) }
+        if visible { AppDelegate.boxWasOpen = true }
         if visible && !p.isVisible { p.orderFrontRegardless() }
         settle?.cancel()
         let w = DispatchWorkItem { [weak self, weak p] in

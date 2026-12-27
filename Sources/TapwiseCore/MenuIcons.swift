@@ -77,31 +77,43 @@ func rcIcon(_ symbol: String, _ style: RCIconLook.Style, _ color: Int?, dark: Bo
     let key = "\(symbol) \(style) \(color ?? -1) \(dark) \(lines)"
     if let i = drawnIcons[key] { return i }
     let rgb = { (hex: Int) in NSColor(srgbRed: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255, alpha: 1) }
-    let side = 16.0, scale = 4.0  // sharp on every screen
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale), bitsPerSample: 8,
-                               samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    rep.size = NSSize(width: side, height: side)
-    NSGraphicsContext.saveGraphicsState()
-    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-    var ink = rgb(color ?? (dark ? 0xEBEBEB : 0x262626)), room = 15.0
-    if style != .symbol {
-        let back = color ?? 0x6E7370, r = style == .circle ? side / 2 - 0.5 : 3.5
-        rgb(back).setFill()
-        NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: side, height: side).insetBy(dx: style == .circle ? 0.5 : 1, dy: style == .circle ? 0.5 : 1), xRadius: r, yRadius: r).fill()
-        ink = OKLCH(back).l > 0.75 ? rgb(0x1C1C1C) : .white  // readable on a pale color too
-        room = style == .circle ? 10 : 11
+    let side = iconSide
+    let image = rcPicture(64) {  // sharp on every screen
+        var ink = rgb(color ?? (dark ? 0xEBEBEB : 0x262626)), room = 15.0
+        if style != .symbol {
+            let back = color ?? 0x6E7370, r = style == .circle ? side / 2 - 0.5 : 3.5
+            rgb(back).setFill()
+            NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: side, height: side).insetBy(dx: style == .circle ? 0.5 : 1, dy: style == .circle ? 0.5 : 1), xRadius: r, yRadius: r).fill()
+            ink = OKLCH(back).l > 0.75 ? rgb(0x1C1C1C) : .white  // readable on a pale color too
+            room = style == .circle ? 10 : 11
+        }
+        let look = NSImage.SymbolConfiguration(pointSize: style == .symbol ? 13 : 9, weight: style == .symbol ? lines.weight : .semibold)
+            .applying(.init(paletteColors: [ink]))
+        if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
+            let fit = min(1, room / max(glyph.size.width, glyph.size.height))
+            let w = glyph.size.width * fit, h = glyph.size.height * fit
+            glyph.draw(in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
+        }
     }
-    let look = NSImage.SymbolConfiguration(pointSize: style == .symbol ? 13 : 9, weight: style == .symbol ? lines.weight : .semibold)
-        .applying(.init(paletteColors: [ink]))
-    if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
-        let fit = min(1, room / max(glyph.size.width, glyph.size.height))
-        let w = glyph.size.width * fit, h = glyph.size.height * fit
-        glyph.draw(in: NSRect(x: (side - w) / 2, y: (side - h) / 2, width: w, height: h))
-    }
-    NSGraphicsContext.restoreGraphicsState()
-    let image = NSImage(size: rep.size)
-    image.addRepresentation(rep)
     if drawnIcons.count >= 200 { drawnIcons = [:] }  // dragging in the color picker passes hundreds of colors
     drawnIcons[key] = image
+    return image
+}
+
+private let iconSide = 16.0
+
+/// What `draw` draws, as a picture at menu size, once for each number of `pixels`.
+func rcPicture(_ pixels: Int..., draw: () -> Void) -> NSImage {
+    let image = NSImage(size: NSSize(width: iconSide, height: iconSide))
+    for p in pixels {
+        let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: p, pixelsHigh: p, bitsPerSample: 8,
+                                   samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        rep.size = image.size
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        draw()
+        NSGraphicsContext.restoreGraphicsState()
+        image.addRepresentation(rep)
+    }
     return image
 }

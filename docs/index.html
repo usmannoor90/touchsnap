@@ -429,7 +429,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
 <section class="factstrip rv" aria-label="TouchSnap in numbers">
   <div><b data-count="0" data-from="0.5" data-dec="1" data-unit=" s">0 s</b><span>drag hold after you lift</span></div>
   <div><b data-count="0.2" data-dec="1" data-unit="%">0.2%</b><span>CPU when idle</span></div>
-  <div><b data-count="31" data-unit=" MB">31 MB</b><span>memory in the menu bar</span></div>
+  <div><b data-count="27" data-unit=" MB">27 MB</b><span>memory at rest</span></div>
   <div><b data-count="4" data-unit=" MB">4 MB</b><span>download</span></div>
   <div><b>13+</b><span>macOS, Apple silicon &amp; Intel</span></div>
   <div><b>$0</b><span>free and open source</span></div>
@@ -478,7 +478,7 @@ footer{padding:28px max(5vw,16px);font-size:14px;color:var(--mute);display:flex;
     <div>
       <h2>A better right&#8209;click in Finder</h2>
       <p class="lead">New File, Cut and Paste, Copy Path and Open in VS Code or Terminal, right where you right-click. On your Mac, on external drives, and in upload and save windows.</p>
-      <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show Hidden Files</span></div>
+      <div class="chips"><span>New File ▸ any type</span><span>New Folder</span><span>Cut and Paste Here</span><span>Copy Path</span><span>Copy Name</span><span>Open in any app</span><span>Choose App…</span><span>Show or Hide Hidden Files</span></div>
       <p>Each app shows only on what it can open. You pick what appears on folders, on files and on empty space, in a sample Finder window inside TouchSnap. Nothing ever replaces an existing file.</p>
       <p><b>Icons your way:</b> plain lines, a tile, a circle or no icons at all. Leave them matching Finder’s menu, or pick white, black, any color, or a color for each item.</p>
       <p class="legend"><b>Try it:</b> right-click the folder, the file or empty space in the window. On a phone, press and hold.</p>
@@ -720,7 +720,7 @@ const apps={folder:['VS Code','Terminal'],txt:['TextEdit','VS Code'],py:['VS Cod
 const types=[['Text','txt'],['Markdown','md'],['Python','py'],['Swift','swift'],['HTML','html'],['YAML (your type)','yaml']];
 function mi(label,act,extra=''){return '<div class="mi tw'+extra+'" role="menuitem" data-a="'+act+'">'+label+'</div>'}
 // The menu builder: which TouchSnap items show at each place, in what order (like RCStore in the app).
-const ITEMS={newfile:'New File ▸',newfolder:'New Folder',cut:'Cut',paste:'Paste Here',path:'Copy Path',name:'Copy Name',hidden:'Show Hidden Files',apps:'Open in VS Code, Terminal…',openin:'Open in ▸ (more apps, Choose App…)'};
+const ITEMS={newfile:'New File ▸',newfolder:'New Folder',cut:'Cut',paste:'Paste Here',path:'Copy Path',name:'Copy Name',hidden:'Show or Hide Hidden Files',apps:'Open in VS Code, Terminal…',openin:'Open in ▸ (more apps, Choose App…)'};
 const FITS={folder:['newfile','newfolder','cut','paste','path','name','apps','openin'],file:['cut','path','name','apps','openin'],empty:['newfile','newfolder','paste','path','hidden','apps','openin']};
 const cfg={};for(const k in FITS)cfg[k]=FITS[k].map(id=>({id,on:true}));
 let bplace='folder';
@@ -735,7 +735,7 @@ function build(it){const finder=it?['Open','Get Info','Rename','Compress']:['Get
   const part={newfile:()=>'<div class="mi tw" role="menuitem" data-sub="1">New File<span class="k">▸</span><div class="menu sub">'+types.map(([l,e])=>'<div class="mi" role="menuitem" data-a="new:'+e+'">'+l+'</div>').join('')+'</div></div>',
     newfolder:()=>mi('New Folder','folder'),cut:()=>mi(many?'Cut '+many+' Items':'Cut','cut'),
     paste:()=>cut.length?mi('Paste '+(cut.length>1?cut.length+' Items ':'')+'Here','paste'):'',
-    path:()=>mi('Copy Path','path'),name:()=>mi('Copy Name','name'),hidden:()=>mi('Show Hidden Files','hidden'),
+    path:()=>mi('Copy Path','path'),name:()=>mi('Copy Name','name'),hidden:()=>mi('Show or Hide Hidden Files','hidden'),
     apps:()=>'<hr>'+(it?apps[it.k]:['Terminal']).map(a=>mi('Open in '+a,'open:'+a)).join(''),
     openin:()=>'<div class="mi tw" role="menuitem" data-sub="1">Open in<span class="k">▸</span><div class="menu sub">'+['iTerm','Cursor','Sublime Text'].map(a=>'<div class="mi" role="menuitem" data-a="open:'+a+'">'+a+'</div>').join('')+'<hr><div class="mi" role="menuitem" data-a="choose">Choose App…</div></div></div>'};
   const mine=cfg[place].filter(r=>r.on).map(r=>part[r.id]()).join('').replace(/^<hr>/,'');
@@ -765,7 +765,7 @@ function act(a){const it=target==null?null:items[target];close();
   else if(a==='path'){const p=pathOf(it&&it.n);navigator.clipboard?.writeText(p).catch(()=>{});say('Copied '+p)}
   else if(a==='name'){navigator.clipboard?.writeText(it.n).catch(()=>{});say('Copied '+it.n)}
   else if(a.startsWith('open:'))say('Opens '+(it?it.n:'Desktop')+' in '+a.slice(5))
-  else if(a==='hidden')say('Shows hidden files, like .gitignore, without restarting Finder')
+  else if(a==='hidden')say('Shows or hides hidden files, like .gitignore, without restarting Finder')
   else if(a==='choose')say('Pick any app; TouchSnap can add it to the menu')}
 grid.addEventListener('contextmenu',e=>{e.preventDefault();const el=e.target.closest('.item');open(e.clientX,e.clientY,el?+el.dataset.i:null)});
 grid.addEventListener('click',e=>{const el=e.target.closest('.item'),i=el?+el.dataset.i:null;

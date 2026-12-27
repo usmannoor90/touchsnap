@@ -47,3 +47,10 @@ public func setupIssues(granted: Bool, macTapToClickOn: Bool, macDraggingOn: Boo
         }
     }
 }
+
+/// Whether the app may quit and open again by itself. Taps stop for about two seconds, so only after ten without any
+/// input once the settings (`window`) were open, or five minutes after the menu and the boxes, which come far more often.
+/// And only when nothing would be forgotten: `working` is false while paused or not set up, `moves` are Paste Here's.
+public func canStartFresh(working: Bool, updating: Bool, boxOpen: Bool, cut: Int, shelved: Int, moves: Int, buttonDown: Bool, window: Bool, idle: Double) -> Bool {
+    working && !updating && !boxOpen && cut == 0 && shelved == 0 && moves == 0 && !buttonDown && idle > (window ? 10 : 300)
+}
