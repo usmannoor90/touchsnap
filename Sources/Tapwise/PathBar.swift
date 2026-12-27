@@ -566,6 +566,7 @@ struct PathBarView: View {
                     Spacer()
                 }
             }
+            .modifier(lift)
             .padding(.leading, 6).padding(.trailing, 12).frame(height: 38)
             .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             if !model.matches.isEmpty {
@@ -608,7 +609,7 @@ struct PathBarView: View {
                     Text(model.count).foregroundStyle(Theme.cream.opacity(0.75))
                 }
             }
-            .font(.callout).lineLimit(1).frame(height: 16).padding(.horizontal, 10)
+            .font(.callout).lineLimit(1).frame(height: 16).padding(.horizontal, 10).modifier(lift)
         }
         .foregroundStyle(Theme.cream)
         .padding(22)
@@ -618,6 +619,8 @@ struct PathBarView: View {
         .background { LookGlass(look: look, shape: shape, words: AnyShape(shape.inset(by: 12))) }
         .onAppear { typing = live }
     }
+
+    private var lift: Lift { Lift(by: look.clearness) }
 
     /// Click picks it, double-click opens it, as in Finder.
     private func line(_ i: Int) -> some View {
@@ -638,6 +641,7 @@ struct PathBarView: View {
                 .buttonStyle(.plain).help("Show what is in it (\u{2192})")
             }
         }
+        .modifier(lift)
         .padding(.leading, 10).padding(.trailing, m.match.folder ? 0 : 10).frame(height: Self.row)
         .background(look.accent.opacity(picked ? 0.2 : 0), in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
@@ -673,9 +677,17 @@ struct PathBarView: View {
             Text(title)
             key.opacity(0.85)
         }
-        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().padding(.horizontal, 12).frame(height: 26)
+        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().modifier(Lift(by: main ? 0 : look.clearness)).padding(.horizontal, 12).frame(height: 26)
         .foregroundStyle(main ? Theme.ink : Theme.cream)
         .background(main ? look.accent : .white.opacity(0.14), in: Capsule()).contentShape(Capsule())
+    }
+}
+
+/// Light words over clear glass: the clearer the user makes it, the darker right behind them. On the words, not on what is around them, or it smudges.
+private struct Lift: ViewModifier {
+    let by: Double
+    func body(content: Content) -> some View {
+        content.shadow(color: .black.opacity(0.9 * by), radius: 1.5).shadow(color: .black.opacity(0.7 * by), radius: 5)
     }
 }
 
@@ -736,7 +748,7 @@ struct GoToPathPage: View {
                     .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             }
             Section("Customize") { FeatureRow(Prefs.pathKey); ForEach(Choice.path, id: \.key) { ChoiceRow($0) } }
-            LookSections(look: .path, name: "path box", standard: "clear Liquid Glass") { PathBarPreview() }
+            LookSections(look: .path, veil: 0.65, name: "path box", standard: "clear Liquid Glass") { PathBarPreview() }
         }
         .onAppear {
             // Asks another program: not on the main thread.

@@ -80,7 +80,7 @@ struct MenuIconSection: View {
             }
             .frame(maxWidth: .infinity).padding(.vertical, 10)
             .background(Color.primary.opacity(picked ? 0.1 : 0.05), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
+            .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(.primary, lineWidth: 2).opacity(picked ? 1 : 0) }
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())

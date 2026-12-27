@@ -72,7 +72,7 @@ struct RootView: View {
                             // The tag goes outside: a badge hides one inside, and the page couldn't be opened.
                             // Our own highlight: macOS's follows the Mac's accent color.
                             row(p).tag(p).listRowBackground(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(p == page ? Theme.green.opacity(0.2) : .clear).padding(.horizontal, 10))
+                                .fill(p == page ? Theme.picked : .clear).padding(.horizontal, 10))
                         }
                     } header: {
                         if !group.rawValue.isEmpty { Text(group.rawValue).foregroundStyle(Theme.quiet) }
@@ -114,7 +114,7 @@ struct RootView: View {
         .background { WindowWords().stroke(.primary.opacity(0.1)).ignoresSafeArea() }  // where a page ends, in the styles without panels
         .background { LookGlass(look: look, shape: RoundedRectangle(cornerRadius: 16, style: .continuous), words: AnyShape(WindowWords())).ignoresSafeArea() }
         .background { SeeThrough(dark: look.dark) }
-        .tint(Theme.green)
+        .tint(.primary)  // green is for switches that are on, not for every menu
         .onReceive(SetupState.tick) { _ in setup.refresh() }
         .onChange(of: nav.value) { p in
             SettingsPage.last = p
@@ -142,7 +142,7 @@ struct RootView: View {
     private func label(_ p: SettingsPage) -> some View {
         // Fixed colors: macOS would turn a selected row's text white.
         Label { Text(p.rawValue).foregroundStyle(Color(nsColor: .labelColor)) } icon: {
-            Image(systemName: p.symbol).foregroundStyle(Theme.green)
+            Image(systemName: p.symbol).foregroundStyle(p == nav.value ? Theme.green : Theme.quiet)
         }
     }
 }
@@ -209,9 +209,9 @@ struct PageScaffold<Content: View>: View {
     var body: some View {
         PageForm {
             HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(page.rawValue).font(.largeTitle.bold()).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
-                    Text(summary).font(.body).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(page.rawValue).font(.system(size: 34, weight: .semibold)).tracking(-1.2).foregroundStyle(.primary).accessibilityAddTraits(.isHeader)
+                    Text(summary).font(.system(size: 14)).lineSpacing(2).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 if !tips.isEmpty { TipsButton(tips: tips) }
@@ -415,7 +415,7 @@ struct GeneralPage: View {
     }
 }
 
-/// The top of General: is TouchSnap working? A glass panel over the icon's green.
+/// The top of General: is TouchSnap working? A glass panel over dark water that lights up green with each tap.
 struct StatusHero: View {
     let status: StatusInfo
     let on: Bool, paused: Bool, pulse: Int, kind: GestureKind
@@ -425,13 +425,13 @@ struct StatusHero: View {
     var body: some View {
         HStack(spacing: 16) {
             Image(systemName: paused ? "hand.raised.slash" : StatusInfo.needsAttention ? "exclamationmark" : "hand.tap")
-                .font(.system(size: 26, weight: .medium)).foregroundStyle(Theme.ink).morphingSymbol()
-                .frame(width: 84, height: 58).creamPad(10).accessibilityHidden(true)
+                .font(.system(size: 26, weight: .medium)).foregroundStyle(Theme.text).morphingSymbol()
+                .frame(width: 84, height: 58).silverPad(12).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 7) {
-                    Image(systemName: StatusInfo.symbol).foregroundStyle(on ? Theme.mint : paused ? Theme.cream : Theme.pending)
+                    Image(systemName: StatusInfo.symbol).foregroundStyle(on ? Theme.mint : paused ? .white : Theme.pending)
                         .morphingSymbol().accessibilityHidden(true)
-                    Text(status.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    Text(status.title).font(.system(size: 20, weight: .semibold)).tracking(-0.4).fixedSize(horizontal: false, vertical: true)
                 }
                 Text(status.detail).font(.body).fixedSize(horizontal: false, vertical: true)
             }
@@ -441,16 +441,16 @@ struct StatusHero: View {
             // Not a glass button: glass can't sit on glass.
             Button(action: toggle) {
                 Label(paused ? "Resume" : "Pause", systemImage: paused ? "play.fill" : "pause.fill").morphingSymbol()
-                    .font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                    .font(.body.weight(.medium)).foregroundStyle(Theme.text)
                     .padding(.horizontal, 14).padding(.vertical, 7)
-                    .background(Theme.cream, in: Capsule()).contentShape(Capsule())
+                    .background(.white, in: Capsule()).contentShape(Capsule())
             }
             .buttonStyle(PressStyle())
         }
         .foregroundStyle(.white)
         .padding(16)
         .glassPanel(RoundedRectangle(cornerRadius: 18))
-        .environment(\.colorScheme, .dark)  // light text: the backdrop is green in both modes
+        .environment(\.colorScheme, .dark)  // light text: the backdrop is dark in both modes
         .padding(EdgeInsets(top: 34, leading: 18, bottom: 18, trailing: 18))
         .background { TapBackdrop(pulse: pulse, kind: kind).saturation(on ? 1 : 0.35) }
         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
@@ -699,12 +699,12 @@ final class PlaygroundView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         for col in 0..<Int(bounds.width / square) + 1 {
             for row in 0..<Int(bounds.height / square) + 1 {
-                Theme.rgb((col + row) % 2 == 0 ? 0xF3EBD6 : 0x3E9A70).setFill()
+                Theme.rgb((col + row) % 2 == 0 ? 0xEEF3F8 : 0x5A93CC).setFill()
                 NSRect(x: Double(col) * square, y: Double(row) * square, width: square, height: square).fill()
             }
         }
         let text = NSAttributedString(string: "\u{265E}", attributes: [.font: NSFont.systemFont(ofSize: moved ? 46 : 40),
-                                                                   .foregroundColor: Theme.rgb(0x04261A)])
+                                                                   .foregroundColor: Theme.rgb(0x101214)])
         let size = text.size()
         text.draw(at: CGPoint(x: knight.x - size.width / 2, y: knight.y - size.height / 2))
     }
@@ -750,7 +750,7 @@ final class PlaygroundView: NSView {
         r.path = CGPath(ellipseIn: CGRect(x: -30, y: -30, width: 60, height: 60), transform: nil)
         r.position = p
         r.fillColor = nil
-        r.strokeColor = Theme.rgb(0x06291C).cgColor
+        r.strokeColor = Theme.rgb(0x101214).cgColor
         r.lineWidth = 4
         r.opacity = 0
         let fade = CABasicAnimation(keyPath: "opacity")

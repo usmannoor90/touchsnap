@@ -3,8 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.23.0] - 2026-12-28
+### Added
+- Opacity: a slider for how see-through a color is, from nearly clear to solid, for the TouchSnap window, the shelf and the Go to Path box. Without a color it goes down to 0% for the window and the Go to Path box, so nothing dark is left behind the words. It takes the place of Darkness, also works for a gradient, and the colors you picked before look the same.
+
 ### Changed
+- A calmer settings window and menu, like the website: neutral gray instead of green, bigger titles, and new drawings on a blue desktop with a silver trackpad. The menu reads better over a bright window. Green now only shows what is on or done, and the moment a tap works. Every style, color and other choice stays as you set it.
 - Website: a new front page. A MacBook in 3D plays recordings of TouchSnap and turns to each part as you scroll, you can feel the half-second drag delay next to a drag without it, and the shelf works in the page. Small films show how to install it. New parts show what the delay adds up to in a year, all six gestures, five Finder jobs with and without TouchSnap, what leaves your Mac, and how small the app is. The bottom shows where TouchSnap is listed.
 - Website: the help pages show the short answer as a picture, list what is on the page, play films of the app, and link to the other guides.
 - Website: calm, neutral colors, on the help pages and in the picture shown when you share a link. Green is for the logo, Download and the moment a tap or a drop works.

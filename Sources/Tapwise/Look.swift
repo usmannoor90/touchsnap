@@ -14,6 +14,7 @@ struct LookStyle: DynamicProperty {
     @AppStorage private var storedColor2: Double
     @AppStorage private var storedDirection: Double
     @AppStorage private var storedDark: Double
+    @AppStorage private var storedOpacity: Double
     @AppStorage private var storedCenter: Double
     @AppStorage private var own: Int
     @AppStorage private var own2: Int
@@ -30,6 +31,7 @@ struct LookStyle: DynamicProperty {
         _storedColor2 = stored(look.color2)
         _storedDirection = stored(look.direction)
         _storedDark = stored(look.dark)
+        _storedOpacity = stored(look.opacity)
         _storedCenter = stored(look.center)
         _own = AppStorage(wrappedValue: Prefs.ownLookColors[0], look.ownKeys[0])
         _own2 = AppStorage(wrappedValue: Prefs.ownLookColors[1], look.ownKeys[1])
@@ -44,12 +46,17 @@ struct LookStyle: DynamicProperty {
     var bare: Bool { style != 3 && !noGlass && !solid && (color == ShelfLook.none || style == 2 && color2 == ShelfLook.none) }
     /// The colors are dark shades: light words go on them.
     var dark: Bool { !solid && (color != ShelfLook.none || style == 2 && color2 != ShelfLook.none) }
+    /// The user picks the blur on its own (Center). Not for the path box: there it goes with the shade.
+    var centered: Bool { [Look.shelf, .window].contains { $0.center.key == look.center.key } }
+    private var cleared: Double { bare && style == 0 && centered ? 1 - look.center.valid(storedCenter) : 0 }
     /// How much of the blur behind the words the user took away: 0 is all of it there.
-    var clearness: Double { bare && style == 0 ? 1 - look.center.valid(storedCenter) : 0 }
-    /// A color is lighter than black, so it needs a little more of it.
-    var darkness: Double {
-        color == ShelfLook.none ? veil * (1 - 0.45 * clearness) : 1 - (1 - look.dark.valid(storedDark) - (color == ShelfLook.black ? 0 : 0.12)) * (1 - (color == ShelfLook.black ? veil / 2 : veil))
+    var clearness: Double { bare && style == 0 && !centered && veil > 0 ? 1 - min(darkness / veil, 1) : cleared }
+    var darkness: Double { drawn(look.dark.valid(storedDark)) }
+    /// How much of the color, or of `plain` without one, is there with this `dark`.
+    func drawn(_ dark: Double) -> Double {
+        color == ShelfLook.none ? lookShade(dark, veil: veil) * (1 - 0.45 * cleared) : lookOpacity(dark, black: color == ShelfLook.black, veil: veil)
     }
+    var opacity: Double { look.opacity.valid(storedOpacity) }
     var accent: Color { Color(nsColor: Theme.rgb(ShelfLook.accent(color, own: own))) }
     func first(deep: Bool) -> Color { shade(color, own, deep) }
     var second: Color { shade(color2, own2, false) }
@@ -75,7 +82,7 @@ struct LookGlass<S: InsettableShape>: View {
             let clear = !look.noGlass, page = look.plain.opacity(look.veil)
             let colors = [clear && look.color == ShelfLook.none ? (look.veil > 0 ? page : look.second.opacity(0)) : look.first(deep: false),
                           clear && look.color2 == ShelfLook.none ? (look.veil > 0 ? page : look.first(deep: false).opacity(0)) : look.second]
-            shape.fill(.ultraThinMaterial).overlay(shape.fill(LinearGradient(colors: colors, startPoint: look.ends.0, endPoint: look.ends.1))).overlay(edge)
+            shape.fill(.ultraThinMaterial).overlay(shape.fill(LinearGradient(colors: colors, startPoint: look.ends.0, endPoint: look.ends.1)).opacity(clear ? look.opacity : 1)).overlay(edge)
         case 3: shape.fill(look.first(deep: true)).overlay(edge)
         case _ where look.noGlass: shape.fill(look.first(deep: true)).overlay(edge)
         case 0:
@@ -99,7 +106,7 @@ struct LookGlass<S: InsettableShape>: View {
 struct AppearancePage: View {
     var body: some View {
         PageScaffold(page: .appearance, summary: "How this window looks. Pick something, and the window changes at once.") {
-            LookSections(look: .window, name: "window", standard: "Liquid Glass without a color") { EmptyView() }
+            LookSections(look: .window, veil: 0.72, name: "window", standard: "Liquid Glass without a color") { EmptyView() }
         }
     }
 }
@@ -110,11 +117,9 @@ extension View {
         environment(\.colorScheme, .dark)
             .padding(.vertical, 16).frame(maxWidth: .infinity, minHeight: 192)
             .background {
-                LinearGradient(colors: [0xF0508C, 0x7C3AED, 0x2F8CF5].map { Color(nsColor: Theme.rgb($0)) }, startPoint: .leading, endPoint: .trailing)
-                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF59A45))).frame(width: 130).offset(x: -150, y: 40) }
-                    .overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF4F9F6))).frame(width: 90).offset(x: 190, y: -50) }
+                Wallpaper().overlay { Circle().fill(Color(nsColor: Theme.rgb(0xF08A5B))).frame(width: 110).offset(x: -150, y: 36) }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(label)
@@ -128,10 +133,11 @@ struct LookSections<Preview: View>: View {
     let look: LookStyle
     @ViewBuilder let preview: Preview
 
-    init(look: Look, name: String, standard: String, @ViewBuilder preview: () -> Preview) {
+    /// `veil`: the same as where the look is drawn, so Opacity shows the real number.
+    init(look: Look, veil: Double = 0, name: String, standard: String, @ViewBuilder preview: () -> Preview) {
         self.name = name
         self.standard = standard
-        self.look = LookStyle(look)
+        self.look = LookStyle(look, veil: veil)
         self.preview = preview()
     }
 
@@ -152,9 +158,12 @@ struct LookSections<Preview: View>: View {
             } else if look.noGlass, style < 2 {
                 note("Reduce Transparency is on in macOS, so the \(name) stays solid.")
             }
-            if style < 2, look.color != ShelfLook.none { ChoiceRow(l.dark) }
-            if #available(macOS 26.0, *), style == 0, look.color == ShelfLook.none, !look.noGlass, l.center.key != Look.path.center.key { ChoiceRow(l.center) }  // the frosted one before it is always blurred, and so is the path box: other words are right behind it
-            if style == 2 { ChoiceRow(l.direction) }
+            if style < 2, look.color != ShelfLook.none || look.veil > 0, !look.noGlass, !look.solid { OpacityRow(l.dark, drawn: look.drawn) }
+            if #available(macOS 26.0, *), style == 0, look.color == ShelfLook.none, !look.noGlass, look.centered { ChoiceRow(l.center) }  // the frosted one before it is always blurred
+            if style == 2 {
+                ChoiceRow(l.direction)
+                if !look.noGlass, !look.solid { OpacityRow(l.opacity) { $0 } }
+            }
         } header: {
             if Preview.self != EmptyView.self { Text("How it looks") }  // else the page's own title says it
         }
@@ -170,6 +179,33 @@ struct LookSections<Preview: View>: View {
     }
 
     private func note(_ text: String) -> some View { Text(text).font(.callout).foregroundStyle(Theme.quiet) }
+}
+
+/// A slider for how much of the color covers what is behind.
+private struct OpacityRow: View {
+    let choice: Choice
+    let drawn: (Double) -> Double  // how much of the color a value gives, 0 to 1: the knob and the number show that
+    @AppStorage private var value: Double
+
+    init(_ choice: Choice, drawn: @escaping (Double) -> Double) {
+        self.choice = choice
+        self.drawn = drawn
+        _value = AppStorage(wrappedValue: choice.standard, choice.key)
+    }
+
+    var body: some View {
+        let shown = drawn(choice.valid(value)), percent = shown.formatted(.percent.precision(.fractionLength(0)))
+        HStack(spacing: 14) {
+            RowText(choice.title, choice.detail)
+            Spacer(minLength: 0)
+            Slider(value: Binding(get: { shown }, set: { new in
+                let near = choice.options.map(\.value).min { abs(drawn($0) - new) < abs(drawn($1) - new) }!
+                if near != value { Prefs.set(choice, near) }
+            }), in: drawn(choice.options.first!.value)...drawn(choice.options.last!.value)) { Text(choice.title) }
+                .labelsHidden().frame(width: 150).accessibilityValue(percent).accessibilityHint(choice.detail)
+            Text(percent).monospacedDigit().foregroundStyle(Theme.quiet).frame(width: 42, alignment: .trailing).accessibilityHidden(true)
+        }
+    }
 }
 
 private struct LookColors: View {

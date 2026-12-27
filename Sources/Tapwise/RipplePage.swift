@@ -46,13 +46,10 @@ struct RipplePage: View {
             let tapped = NSApp.currentEvent?.cgEvent.map(Engine.isTapwiseEvent) ?? false
             if !(features.tapRipple && tapped) { TapRipple.shared.playAtPointer() }
         } label: {
-            VStack(spacing: 6) {
-                Image(systemName: "hand.tap").font(.title)
-                Text("Tap here to try your ripple").font(.callout.weight(.medium))
-            }
-            .foregroundStyle(Theme.ink)
-            .frame(maxWidth: .infinity).frame(height: 150)
-            .creamPad()
+            Label("Tap here to try your ripple", systemImage: "hand.tap").font(.body.weight(.medium)).foregroundStyle(Theme.text)
+                .padding(.horizontal, 16).padding(.vertical, 9).background(.white, in: Capsule())
+                .frame(maxWidth: .infinity).frame(height: 170)
+                .background { Wallpaper() }.clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -98,9 +95,9 @@ struct PictureTile<Picture: View>: View {
                 picture
                 Text(title).font(.callout.weight(picked ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.85)
             }
-            .foregroundStyle(picked ? Color.white : .primary)
-            .frame(maxWidth: .infinity).padding(.vertical, 11)
-            .background(picked ? Theme.fill : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .foregroundStyle(picked ? Theme.page : .primary)
+            .frame(maxWidth: .infinity).padding(.vertical, 13)
+            .background(Color.primary.opacity(picked ? 0.92 : 0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -125,7 +122,7 @@ struct Swatch: View {
                     .overlay { Circle().strokeBorder(check == .white ? Color.white.opacity(0.35) : .primary.opacity(0.2)) }
                     .overlay { if picked { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(check).shadow(radius: check == .white ? 1 : 0) } }
                     .padding(4)
-                    .overlay { Circle().strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
+                    .overlay { Circle().strokeBorder(.primary, lineWidth: 2).opacity(picked ? 1 : 0) }
                 SwatchName(title: title, picked: picked)
             }
             .contentShape(Rectangle())
@@ -147,7 +144,7 @@ struct OwnSwatch: View {
         VStack(spacing: 6) {
             HexPicker(title: "My color", hex: hex)
                 .padding(4)
-                .overlay { Capsule().strokeBorder(Theme.green, lineWidth: 2).opacity(picked ? 1 : 0) }
+                .overlay { Capsule().strokeBorder(.primary, lineWidth: 2).opacity(picked ? 1 : 0) }
                 .frame(height: 42)
             Button(action: use) { SwatchName(title: "My color", picked: picked) }.buttonStyle(.plain)
                 .accessibilityLabel("Use my color")
