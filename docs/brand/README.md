@@ -10,4 +10,4 @@ cream `#f3ebd6`, ripple light `#a5f3cb`, page background `#04110c`.
 | `readme-banner-1280x400.png` | Top of the README |
 
 The website's share picture is `../og.png` (1200×630), and its phone home-screen
-icon is `../apple-touch-icon.png`. The 3D icon on the website is `../icon3d.js`.
+icon is `../apple-touch-icon.png`. The 3D icon on the website is `../../site/src/icon3d.js`.

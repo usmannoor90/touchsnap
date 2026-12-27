@@ -1,14 +1,16 @@
-/* The guide pages' styles. Colors and type copied from index.html */
-:root{color-scheme:light dark;--bg:light-dark(#f4f9f6,#04160f);--soft:light-dark(#e3f0e8,#082318);--ink:light-dark(#04160f,#f3ebd6);--mute:light-dark(#355044,#b4c6bb);--line:light-dark(#c9ddd1,#17392b);--blue:#0d6243;--on:#f3ebd6;--sky:light-dark(#0d6243,#f3ebd6)}
+/* The guide pages' styles. Colors and type are those of the front page (site/src/style.css): neutral, with green only for the logo and Download. */
+@font-face{font-family:"Instrument Sans";src:url(fonts/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:light;--bg:#f4f5f6;--soft:#fff;--ink:#101214;--mute:#5a6067;--line:#d9dcdf;--brand:#0b7148}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.65 "Instrument Sans",system-ui,-apple-system,sans-serif}
-h1,h2,h3{font-family:"Bricolage Grotesque","Instrument Sans",system-ui,sans-serif;font-weight:700;letter-spacing:-.03em;line-height:1.1;text-wrap:balance}
-h1{font-size:clamp(36px,6vw,64px);font-weight:800;margin:.3em 0 .4em}h2{font-size:clamp(26px,3.4vw,36px);margin:1.8em 0 .5em}h3{font-size:21px;margin:1.4em 0 .3em}
-a{color:inherit}:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--line)}
-nav .brand{display:flex;align-items:center;gap:10px;font:700 20px "Bricolage Grotesque",sans-serif;text-decoration:none;margin-right:auto}nav .brand img{width:32px;height:32px}
-.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--blue);color:var(--on);font-weight:600;text-decoration:none;font-size:16px}
-.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+h1,h2,h3{font-weight:600;letter-spacing:-.035em;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,64px);margin:.3em 0 .4em}h2{font-size:clamp(26px,3.4vw,36px);margin:1.8em 0 .5em}h3{font-size:21px;letter-spacing:-.018em;margin:1.4em 0 .3em}
+a{color:inherit}:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+/* the front page's notch */
+nav{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:16px;height:58px;width:min(720px,100% - 32px);margin:0 auto;padding:0 10px 0 18px;background:#000;color:#fff;border-radius:0 0 26px 26px;box-shadow:0 14px 40px -18px #0009}nav .btn{min-height:38px;padding:0 17px;font-size:15px}nav :focus-visible{outline-color:#fff}html{scroll-padding-top:80px}
+nav .brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:17px;letter-spacing:-.02em;text-decoration:none;margin-right:auto}nav .brand img{width:28px;height:28px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:99px;background:var(--brand);color:#fff;font-weight:600;text-decoration:none;font-size:16px}
+.btn.ghost{background:#10121412;color:inherit}
 main{max-width:720px;margin:0 auto;padding:24px max(5vw,16px) 64px}
 .lead{font-size:clamp(19px,2vw,22px);color:var(--mute)}.meta{font-size:15px;color:var(--mute)}
 .box{background:var(--soft);border-radius:18px;padding:18px 22px;margin:1.4em 0;box-shadow:inset 0 0 0 1px var(--line)}.box p:last-child,.box ol:last-child{margin-bottom:0}

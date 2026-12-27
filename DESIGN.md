@@ -5,13 +5,15 @@ views take colours, motion and glass from there, never their own.
 
 **The identity, meant to last:** deep green glass that answers a tap. One tap, rings spreading from it at once:
 that is what TouchSnap does, so it is what TouchSnap looks like. In the app it is `TapBackdrop` (the status
-card and the menu); on the website it is `docs/ripple.js` behind every page, with the glass in `docs/glass.css` (`docs/glass.js` bends what is behind small panels, in Chromium browsers only; the guide pages share `docs/guide.css` too).
+card and the menu); on the website it is the ripple on the trackpad and the floor under the 3D Mac (`site/src/mac.js`).
 Use it once per screen and keep everything around it quiet.
 Each gesture has its own ripple: a tap spreads out, a double-tap sends two, two fingers make two that cross, a drop closes in.
-The light follows the day (`Daylight`, and `sun()` on the website): only the light changes, never the green, and it stays off the text.
+The light follows the day (`Daylight`): only the light changes, never the green, and it stays off the text.
 `TapRipple` takes the ripple out on the screen, off until someone asks for it. Its color and animation are the user's (`RippleColor`, the Tap Ripple page).
 Ripples move like water, not like a diagram: they slow by drag and never stop dead, no circle is perfect, no two taps match, and crests run through the wave.
-The ripple, the shelf, the icons in Finder's menu and what the window is made of are the user's to recolor; switches, marks, the status card and the website stay green, so TouchSnap is always recognized.
+The ripple, the shelf, the icons in Finder's menu and what the window is made of are the user's to recolor; switches, marks and the status card stay green, so TouchSnap is always recognized.
+
+**On the website green is rare, so it means something:** the page is neutral (`#F4F5F6`, ink `#101214`, one dark section for the shelf), and `#0B7148` is only for the logo, Download, check marks and the moment a tap or a drop works. Never a green background, heading or decoration. Other color comes from pictures: the blue wallpaper and the app itself.
 
 | | Light | Dark |
 |---|---|---|
