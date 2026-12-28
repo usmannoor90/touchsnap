@@ -88,8 +88,6 @@ public struct Look {
 
     public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook), path = Look("path", \.pathLook)
     public static let every = [window, shelf, path]
-    /// Without a color these follow light and dark mode; the shelf is always dark.
-    public var followsMac: Bool { color.key != Look.shelf.color.key }
     /// Has a color, a dark shade: light words go on it.
     public var isDark: Bool { color.current != ShelfLook.none || style.current == 2 && color2.current != ShelfLook.none }
 
