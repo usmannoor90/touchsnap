@@ -7,6 +7,12 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Fixed
 - Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
 
+### Changed
+- README: a new picture at the top, in the same calm look as the website.
+- Website: search engines now get the same questions and answers as the front page shows.
+- Website and README: the film of the Try It page shows today's settings.
+- README and website: the films of cut and paste, the right-click menu and Go to Path have the blue desktop and the neutral gray of today's app.
+
 ## [2.23.0] - 2026-12-28
 ### Added
 - Opacity: a slider for how see-through a color is, from nearly clear to solid, for the TouchSnap window, the shelf and the Go to Path box. Without a color it goes down to 0% for the window and the Go to Path box, so nothing dark is left behind the words. It takes the place of Darkness, also works for a gradient, and the colors you picked before look the same.

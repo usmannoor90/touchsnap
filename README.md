@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/brand/readme-banner-1280x400.png" width="840" alt="TouchSnap: Your trackpad, without the wait. The app icon: a hand tapping a cream trackpad on a green squircle"></p>
+<p align="center"><img src="docs/brand/readme-banner-1280x400.png" width="840" alt="TouchSnap: Your trackpad, without the wait. Free and open source for Mac. A MacBook shows three photos moved with ⌘V in Finder"></p>
 
 <h1 align="center">TouchSnap</h1>
 
