@@ -9,7 +9,7 @@ import Testing
 
 private func key(_ code: Int64, down: Bool = true, flags: CGEventFlags = []) -> CGEvent {
     let ev = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down)!
-    if !flags.isEmpty { ev.flags = flags }
+    ev.flags = flags  // always: a new event starts with the keys held on the real keyboard
     return ev
 }
 
