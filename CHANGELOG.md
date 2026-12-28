@@ -10,6 +10,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Website: in a small window, or on a tablet held sideways, the words on the front page no longer run over the 3D MacBook.
 
 ### Changed
+- The source of the website's front page is no longer in this repository. The finished pages are still in `docs/`, and the app stays open source.
 - README: a new picture at the top, in the same calm look as the website.
 - Website: search engines now get the same questions and answers as the front page shows.
 - Website and README: the film of the Try It page shows today's settings.
