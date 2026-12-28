@@ -111,7 +111,8 @@ private func spot(at p: CGPoint, finder: pid_t, home: String) -> FinderSpot? {
 /// The open or save window `pid` shows, in CGEvent coordinates, and its folder when its file list has the keyboard.
 /// shortcut: with the keyboard in the name field, in an empty folder or in Recents the folder stays unknown; look for the list in the window if people miss it.
 public func filePicker(of pid: pid_t) -> (folder: String?, bounds: CGRect)? {
-    guard let focused = focusedElement(of: pid), let window = pickerWindow(focused, anywhere: true) else { return nil }
+    let app = axApp(pid)
+    guard let focused = element(app, kAXFocusedUIElementAttribute), let window = pickerWindow(focused, in: app, anywhere: true) else { return nil }
     var at = CGPoint.zero, size = CGSize.zero
     guard let p = axValue(window.el, kAXPositionAttribute), CFGetTypeID(p) == AXValueGetTypeID(), AXValueGetValue(p as! AXValue, .cgPoint, &at),
           let s = axValue(window.el, kAXSizeAttribute), CFGetTypeID(s) == AXValueGetTypeID(), AXValueGetValue(s as! AXValue, .cgSize, &size) else { return nil }
@@ -120,8 +121,8 @@ public func filePicker(of pid: pid_t) -> (folder: String?, bounds: CGRect)? {
     return (folders.count == 1 ? folders.first : nil, CGRect(origin: at, size: size))
 }
 
-/// The open or save window a file list or text field is in, else nil; with `anywhere` a button or anything else too. `ask` reads an attribute.
-func pickerWindow(_ focused: AXUIElement, anywhere: Bool = false, ask: (AXUIElement, String) -> CFTypeRef? = axValue) -> (el: AXUIElement, kind: FilePicker)? {
+/// The open or save window of `app` that a file list or text field is in, else nil; with `anywhere` a button or anything else too. `ask` reads an attribute.
+func pickerWindow(_ focused: AXUIElement, in app: AXUIElement, anywhere: Bool = false, ask: (AXUIElement, String) -> CFTypeRef? = axValue) -> (el: AXUIElement, kind: FilePicker)? {
     let window: AXUIElement?
     switch ask(focused, kAXRoleAttribute) as? String {
     case let role? where FINDER_FILE_VIEW_ROLES.contains(role):
@@ -132,21 +133,23 @@ func pickerWindow(_ focused: AXUIElement, anywhere: Bool = false, ask: (AXUIElem
             if [kAXWindowRole, kAXSheetRole].contains(ask(el, kAXRoleAttribute) as? String) { break }
         }
         window = el
-    case let role where anywhere || role == kAXTextFieldRole:  // the name or the search field. Text fields are everywhere, and deep in web pages: one question
-        let top = ask(focused, kAXTopLevelUIElementAttribute)
-        window = top.flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
+    case let role where anywhere || role == kAXTextFieldRole:  // the name or the search field. Text fields are everywhere, and deep in web pages: one question.
+        // To the app: on macOS 27.4 a text field in these windows doesn't know its own window.
+        window = ask(app, kAXFocusedWindowAttribute).flatMap { CFGetTypeID($0) == AXUIElementGetTypeID() ? ($0 as! AXUIElement) : nil }
     default: return nil
     }
     guard let window, let kind = (ask(window, kAXIdentifierAttribute) as? String).flatMap(FilePicker.init) else { return nil }
     return (window, kind)
 }
 
-/// What has the keyboard in an app.
-public func focusedElement(of pid: pid_t) -> AXUIElement? {
+private func axApp(_ pid: pid_t) -> AXUIElement {
     let app = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(app, 0.2)
-    return element(app, kAXFocusedUIElementAttribute)
+    return app
 }
+
+/// What has the keyboard in an app.
+public func focusedElement(of pid: pid_t) -> AXUIElement? { element(axApp(pid), kAXFocusedUIElementAttribute) }
 
 /// Waits up to two seconds until a text field other than `old` has the keyboard. Not on the main thread.
 public func waitForTextField(in pid: pid_t, after old: AXUIElement) -> Bool {

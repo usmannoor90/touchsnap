@@ -9,7 +9,7 @@ import Testing
 
 private func key(_ code: Int64, down: Bool = true, flags: CGEventFlags = []) -> CGEvent {
     let ev = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: down)!
-    if !flags.isEmpty { ev.flags = flags }
+    ev.flags = flags  // always: a new event starts with the keys held on the real keyboard
     return ev
 }
 
@@ -91,13 +91,14 @@ extension Engine_ {
 
         // ⌘G opens the path box in an open or save window; Return and Delete must still know its list from its text fields.
         @Test func findsTheOpenOrSaveWindow() {
-            let list = AXUIElementCreateApplication(1), area = AXUIElementCreateApplication(2), window = AXUIElementCreateApplication(3)
+            let list = AXUIElementCreateApplication(1), area = AXUIElementCreateApplication(2), window = AXUIElementCreateApplication(3), app = AXUIElementCreateApplication(4)
             func find(_ focused: String, id: String, anywhere: Bool = false) -> FilePicker? {
-                pickerWindow(list, anywhere: anywhere) { el, name in
+                pickerWindow(list, in: app, anywhere: anywhere) { el, name in
                     switch name {
                     case kAXRoleAttribute: return (CFEqual(el, list) ? focused : CFEqual(el, area) ? kAXScrollAreaRole : kAXSheetRole) as CFString
                     case kAXParentAttribute: return focused == kAXListRole ? (CFEqual(el, list) ? area : window) : nil
-                    case kAXTopLevelUIElementAttribute: return window
+                    // macOS 27.4: a text field there doesn't say which window it is in (no top-level element), but the app does.
+                    case kAXFocusedWindowAttribute: return CFEqual(el, app) ? window : nil
                     default: return CFEqual(el, window) ? id as CFString : nil
                     }
                 }?.kind

@@ -216,7 +216,8 @@ final class FinderKeys {
 
     private func findPicker(_ focused: AXUIElement) -> FilePicker? {
         lastIsList = false
-        return pickerWindow(focused) { [self] el, name in
+        guard let app = pickerApp?.el else { return nil }
+        return pickerWindow(focused, in: app) { [self] el, name in
             let value = attr(el, name).1
             if name == kAXRoleAttribute, CFEqual(el, focused) { lastIsList = value as? String != kAXTextFieldRole }
             return value
