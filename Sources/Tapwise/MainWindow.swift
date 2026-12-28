@@ -140,8 +140,8 @@ struct RootView: View {
     }
 
     private func label(_ p: SettingsPage) -> some View {
-        // Fixed colors: macOS would turn a selected row's text white.
-        Label { Text(p.rawValue).foregroundStyle(Color(nsColor: .labelColor)) } icon: {
+        // Fixed colors: macOS would turn a selected row's text white. Fixed weight: it could leave the last page's name bold.
+        Label { Text(p.rawValue).fontWeight(p == nav.value ? .semibold : .regular).foregroundStyle(Color(nsColor: .labelColor)) } icon: {
             Image(systemName: p.symbol).foregroundStyle(p == nav.value ? Theme.green : Theme.quiet)
         }
     }

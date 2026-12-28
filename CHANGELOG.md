@@ -4,6 +4,9 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+### Fixed
+- Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
+
 ### Changed
 - README: a new picture at the top, in the same calm look as the website.
 - Website: search engines now get the same questions and answers as the front page shows.
