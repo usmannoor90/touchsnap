@@ -9,6 +9,8 @@ All notable changes. Each version's section becomes its GitHub release notes
 - In a gradient, each color has its own opacity.
 
 ### Changed
+- The Go to Path box grows out of its button and goes back into it when it closes. Going into a folder and out of it turns the list like a page, the mark glides from row to row, and a wrong path shakes. You can type at once, as before.
+- The settings window moves too: pages, colors, tiles and looks change smoothly. With Reduce Motion on in macOS, things only fade.
 - The Appearance, Shelf and Go to Path pages now have the same look settings in the same order, with a live picture on top.
 - Liquid Glass is Apple's own glass now, Clear or Frosted, without a gray shade under it. This replaces **Center**. Opacity shows only when there is a color to make thinner. The colors you picked stay.
 - Go to Path says what is wrong with a path that leads nowhere, for example: There is no “Photso” in “Documents”. It also lists what is in the last folder that is there. Return opens nothing by itself then, so a wrong path no longer leads somewhere else.
@@ -16,6 +18,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ### Fixed
 - The Right-Click Menu page opens without a short wait.
+- After you pick another color, the ring no longer stays around a ready look that isn't yours any more.
 
 ## [2.23.1] - 2026-12-28
 ### Fixed

@@ -98,6 +98,7 @@ struct PictureTile<Picture: View>: View {
             .foregroundStyle(picked ? Theme.page : .primary)
             .frame(maxWidth: .infinity).padding(.vertical, 13)
             .background(Color.primary.opacity(picked ? 0.92 : 0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .moves(with: picked)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -120,11 +121,12 @@ struct Swatch: View {
             VStack(spacing: 6) {
                 Circle().fill(fill).frame(width: 34, height: 34)
                     .overlay { Circle().strokeBorder(check == .white ? Color.white.opacity(0.35) : .primary.opacity(0.2)) }
-                    .overlay { if picked { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(check).shadow(radius: check == .white ? 1 : 0) } }
+                    .overlay { Image(systemName: "checkmark").font(.callout.bold()).foregroundStyle(check).shadow(radius: check == .white ? 1 : 0).scaleEffect(picked ? 1 : 0.4).opacity(picked ? 1 : 0) }
                     .padding(4)
-                    .overlay { Circle().strokeBorder(.primary, lineWidth: 2).opacity(picked ? 1 : 0) }
+                    .overlay { Circle().strokeBorder(.primary, lineWidth: 2).scaleEffect(picked ? 1 : 0.8).opacity(picked ? 1 : 0) }
                 SwatchName(title: title, picked: picked)
             }
+            .moves(with: picked)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressStyle())
@@ -150,6 +152,7 @@ struct OwnSwatch: View {
                 .accessibilityLabel("Use my color")
                 .accessibilityAddTraits(picked ? .isSelected : [])
         }
+        .moves(with: picked)
     }
 }
 

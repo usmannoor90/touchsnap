@@ -907,7 +907,7 @@ struct CutPillView: View {
 }
 
 /// Apple's soft hand-off: content blurs, fades and settles in as the shape changes.
-private struct BlurFade: ViewModifier {
+struct BlurFade: ViewModifier {
     let on: Bool
     func body(content: Content) -> some View {
         content.blur(radius: on ? 0 : 8).opacity(on ? 1 : 0).scaleEffect(on ? 1 : 0.94, anchor: .top)

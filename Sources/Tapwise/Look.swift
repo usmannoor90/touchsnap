@@ -40,6 +40,8 @@ struct LookStyle: DynamicProperty {
     var opacity: Double { look.opacity.valid(storedOpacity) }
     var opacity2: Double { look.opacity2.valid(storedOpacity2) }
     var direction: Int { Int(look.direction.valid(storedDirection)) }
+    /// Changes with one click. Not the opacity: that follows the slider under the finger.
+    var kind: [Double] { [Double(style), color, color2, Double(own), Double(own2), Double(direction), frosted ? 1 : 0] }
     var solid: Bool { contrast == .increased }
     /// No color at all is behind some of the words, only what the glass shows.
     var bare: Bool { style != 3 && !noGlass && !solid && (color == ShelfLook.none || style == 2 && color2 == ShelfLook.none) }
@@ -77,7 +79,9 @@ struct LookGlass<S: InsettableShape>: View {
     let look: LookStyle
     let shape: S
 
-    var body: some View {
+    var body: some View { ZStack { glass }.moves(with: look.kind) }
+
+    @ViewBuilder private var glass: some View {
         let edge = shape.strokeBorder(.white.opacity(0.16))
         switch look.style {
         case _ where look.solid: shape.fill(look.plain).overlay(edge)

@@ -8,8 +8,11 @@ import UniformTypeIdentifiers
 final class PathBar: NSObject, NSWindowDelegate {
     static let shared = PathBar()
     let model = PathBarModel()
-    private var panel: NSPanel?
+    private var panel: PathPanel?
+    private var leaving: PathPanel?  // closed, and on its way back into the button
+    private var settle: DispatchWorkItem?
     private var top: CGFloat = 0  // stays put while the list grows and shrinks
+    private var left: CGFloat = 0
     private var opened = 0.0, clickedAway = 0.0  // when, for a second click on the button
     private var app: NSRunningApplication?  // in front when the box opened: Finder, or the one with the open or save window
 
@@ -72,23 +75,26 @@ final class PathBar: NSObject, NSWindowDelegate {
 
     private func open(folder: String, under mouse: NSPoint, window: CGRect?, of app: NSRunningApplication?) {
         close()
+        leaving?.close()  // both show the same model
         self.app = app
         model.begin(in: folder)
         model.changed = { [weak self] in self?.lookUp() }
         let area = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?.visibleFrame ?? .zero
         let across = Self.across(mouse: mouse.x, window: window.map { $0.minX...$0.maxX }, screen: area.minX...area.maxX)
         top = min(max(mouse.y - 26, area.minY + PathBarView.height(rows: PathBarModel.limit, problem: true) + 8), area.maxY - 8)
-        let p = PathPanel(contentRect: NSRect(x: across.x, y: top, width: across.width, height: 0),
+        (left, model.width, model.button) = (across.x, across.width, mouse.x - across.x)
+        let p = PathPanel(contentRect: .zero,
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
         p.isOpaque = false
         p.backgroundColor = .clear
+        p.hasShadow = false  // the box draws its own, so it follows the movement
         p.isReleasedWhenClosed = false
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
         p.appearance = Look.path.isDark ? NSAppearance(named: .darkAqua) : nil  // without a color: like the Mac
         p.title = "Go to Path"
-        let content = NSHostingView(rootView: PathBarView(model: model))
+        let content = NSHostingView(rootView: PathBarBox(model: model))
         content.sizingOptions = []  // fit() sets the window's size
         p.contentView = content
         p.delegate = self
@@ -96,9 +102,13 @@ final class PathBar: NSObject, NSWindowDelegate {
         opened = ProcessInfo.processInfo.systemUptime
         AppDelegate.boxWasOpen = true
         pathBarOpen = true  // Return, Delete and ⌘V are the box's now, not the file list's
-        fit()
+        change {}
         p.makeKeyAndOrderFront(nil)
-        DispatchQueue.main.async { Self.showEnd(in: p) }  // the text field has the keyboard by then
+        DispatchQueue.main.async { [self] in
+            Self.showEnd(in: p)  // the text field has the keyboard by then
+            guard panel === p else { return }
+            change { model.shown = true }
+        }
     }
 
     /// Where the box goes from left to right: under the button, but not over the edge of Finder's window. A small window gets a smaller box.
@@ -118,10 +128,23 @@ final class PathBar: NSObject, NSWindowDelegate {
     func close() {
         pathBarOpen = false
         model.asked += 1  // an answer still on its way is for nobody
-        panel?.delegate = nil
-        panel?.close()
+        guard let p = panel else { return }
         panel = nil
+        settle?.cancel()
+        p.delegate = nil
+        p.gone = true
+        p.ignoresMouseEvents = true
+        // The keyboard goes back to Finder now, not after the movement: only taking a window away does that.
+        if p.isKeyWindow { p.orderOut(nil); p.orderFrontRegardless() }
+        leaving = p
+        withAnimation(Theme.motion(reduced: Self.still)) { model.shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (Self.still ? 0.15 : 0.3)) { [weak self] in
+            p.close()
+            if self?.leaving === p { self?.leaving = nil }
+        }
     }
+
+    private static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
     /// The keys are the file list's again, unless the box was opened once more meanwhile.
     func handedOver() { pathBarOpen = panel != nil }
@@ -134,9 +157,23 @@ final class PathBar: NSObject, NSWindowDelegate {
         close()
     }
 
-    private func fit() {
-        let h = PathBarView.height(rows: model.matches.count, problem: model.problem != nil)
-        if let p = panel { p.setFrame(NSRect(x: p.frame.minX, y: top - h, width: p.frame.width, height: h), display: true) }
+    /// Changes what the box shows, and it moves there. Its window is big enough at once and trimmed at the end, like the shelf's.
+    private func change(_ what: () -> Void) {
+        guard let panel else { return what() }
+        let before = panel.frame.height
+        withAnimation(Theme.motion(reduced: Self.still)) { what() }
+        let end = frame
+        panel.setFrame(before > end.height ? NSRect(x: end.minX, y: end.maxY - before, width: end.width, height: before) : end, display: true)
+        settle?.cancel()
+        let w = DispatchWorkItem { [weak self, weak panel] in if let self, let panel, panel === self.panel { panel.setFrame(self.frame, display: true) } }
+        settle = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: w)
+    }
+
+    /// The window: the box, and the room around it.
+    private var frame: NSRect {
+        let m = PathBarBox.margin, h = model.height
+        return NSRect(x: left - m.leading, y: top - h - m.bottom, width: model.width + m.leading + m.trailing, height: h + m.top + m.bottom)
     }
 
     /// What the text leads to and may still become. The disk is asked away from the main thread: a network drive can be slow.
@@ -164,8 +201,7 @@ final class PathBar: NSObject, NSWindowDelegate {
             DispatchQueue.main.async { [self, matches, problem] in
                 guard asked == model.asked, let panel else { return }
                 let before = model.problem
-                model.answer(target: target, matches: matches, empty: empty, problem: problem)
-                fit()
+                change { model.answer(target: target, matches: matches, empty: empty, problem: problem) }
                 if let problem, problem != before { Self.say(problem) }
                 guard panel === self.panel, !panel.isKeyWindow else { return }
                 // macOS asked and was answered: go on typing. Unless another app was opened meanwhile.
@@ -216,6 +252,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         guard !model.reading, model.matches.indices.contains(i), model.matches[i].match.folder else { return }
         let match = model.matches[i].match
         write(match.text)
+        model.way = .trailing
         model.ready { [model] in Self.say("\(match.name), \(model.count)") }
     }
 
@@ -225,6 +262,7 @@ final class PathBar: NSObject, NSWindowDelegate {
             guard let (text, from) = model.outside else { return }
             write(text)
             model.cameFrom = from
+            model.way = .leading
             model.ready { [model] in Self.say("\(FileManager.default.displayName(atPath: rcFolderAround(from.path, home: NSHomeDirectory()))), \(model.count)") }
         }
     }
@@ -248,8 +286,8 @@ final class PathBar: NSObject, NSWindowDelegate {
         guard let goal = model.goal else {
             let problem = model.problem ?? (rcIsWindowsPath(model.text) ? "This is a Windows path. On a Mac it looks like /Users/you/Documents."
                 : "Nothing is at this path. Check the spelling, or if it was moved.")
-            model.problem = problem
-            fit()
+            change { model.problem = problem }
+            model.wrong += 1
             return Self.say(problem)
         }
         close()
@@ -291,8 +329,8 @@ final class PathBar: NSObject, NSWindowDelegate {
     func popUpMenu(for i: Int?, at point: NSPoint? = nil) {
         guard !model.reading else { return }  // the list is about to change
         if let i { model.picked = i }
-        guard let goal = model.goal, let panel else { return }
-        CloudMenu.shared.popUp(menu(for: goal), at: point ?? NSPoint(x: panel.frame.minX + 60, y: panel.frame.maxY - 64))
+        guard let goal = model.goal, panel != nil else { return }
+        CloudMenu.shared.popUp(menu(for: goal), at: point ?? NSPoint(x: left + 60, y: top - 64))
     }
 
     @objc private func menuAct(_ item: NSMenuItem) { if let what = Act(rawValue: item.tag) { act(what) } }
@@ -308,7 +346,7 @@ final class PathBar: NSObject, NSWindowDelegate {
     func openInMenu() { model.ready { [self] in popUpApps() } }
 
     private func popUpApps() {
-        guard let goal = model.goal, let view = panel?.contentView else { return }
+        guard let goal = model.goal, panel != nil else { return }
         let check = RCOpenCheck()
         let apps = goal.folder ? RCStore.load().apps.filter { rcIsFolder($0.path) && (!$0.smart || check.canOpen($0, kinds: [RCOpenCheck.folder])) }.map { URL(fileURLWithPath: $0.path) }
             : RCOpenCheck.withoutCopies(NSWorkspace.shared.urlsForApplications(toOpen: goal.url))
@@ -323,7 +361,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         if !apps.isEmpty { menu.addItem(.separator()) }
         let choose = menu.addItem(withTitle: "Choose App\u{2026}", action: #selector(chooseApp), keyEquivalent: "")
         choose.target = self
-        menu.popUp(positioning: nil, at: view.convert(NSPoint(x: view.bounds.width - 104, y: 44), from: nil), in: view)  // under the button
+        menu.popUp(positioning: nil, at: NSPoint(x: left + model.width - 104, y: top - model.height + 44), in: nil)  // under the button
     }
 
     @objc private func openIn(_ item: NSMenuItem) {
@@ -441,7 +479,7 @@ struct PathRow {
 final class PathBarModel: ObservableObject {
     /// shortcut: a folder with more shows its first 1,000 and says so; read them in parts if people need to scroll further.
     static let limit = 1000
-    @Published var text = "" { didSet { if text != oldValue { picked = nil; whenRead = []; browsing = false; cameFrom = nil; changed() } } }
+    @Published var text = "" { didSet { if text != oldValue { picked = nil; way = nil; whenRead = []; browsing = false; cameFrom = nil; changed() } } }
     @Published var matches: [PathRow] = []
     private(set) var list = 0  // a new list starts at its top
     private(set) var mixed = false  // the matches are in different folders
@@ -454,6 +492,11 @@ final class PathBarModel: ObservableObject {
     @Published var problem: String?  // why the text leads nowhere; stays until the next answer, so the box doesn't jump while typing
     var folder = ""
     @Published var picker = false  // over an open or save window
+    @Published var shown = false  // grown out of its button
+    @Published var way: Edge?  // where the next list comes from: out of a folder, or into one
+    @Published var wrong = 0  // each one shakes the path
+    var width: CGFloat = 0, button: CGFloat = 0  // the box's, and where in it the button is
+    var height: CGFloat { PathBarView.height(rows: matches.count, problem: problem != nil) }
     var changed: () -> Void = {}
     var asked = 0  // only the answer to the last question counts
     var reading = false
@@ -474,6 +517,8 @@ final class PathBarModel: ObservableObject {
         problem = nil
         browsing = true
         picker = false
+        shown = false
+        way = nil
         reading = false
         whenRead = []
     }
@@ -523,7 +568,8 @@ final class PathBarModel: ObservableObject {
 
 /// Takes the keyboard while Finder stays in front, like Spotlight.
 private final class PathPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
+    var gone = false  // only still moving away
+    override var canBecomeKey: Bool { !gone }
 
     override func cancelOperation(_ sender: Any?) { PathBar.shared.close() }
 
@@ -548,6 +594,55 @@ private final class PathPanel: NSPanel {
     }
 }
 
+/// The box in its window: grows out of the button in Finder, as the shelf does out of the notch, and goes back into it.
+struct PathBarBox: View {
+    static let margin = EdgeInsets(top: 12, leading: 30, bottom: 34, trailing: 30)  // room for the shadow, and none over the button
+    private static let bud = CGSize(width: 40, height: 26)
+    @ObservedObject var model: PathBarModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let look = LookStyle(.path, plain: Theme.page)
+
+    var body: some View {
+        let full = model.shown || reduceMotion  // Reduce Motion: only the words fade
+        let shape = RoundedRectangle(cornerRadius: full ? 28 : Self.bud.height / 2)
+        // The words stay where they are; only the glass changes size. Never fade the glass: it goes flat.
+        PathBarView(model: model)
+            .frame(width: model.width, height: model.height)
+            .modifier(BlurFade(on: model.shown))
+            .mask(alignment: .topLeading) { grown(shape, full) }
+            .background(alignment: .topLeading) { grown(LookGlass(look: look, shape: shape), full) }
+            .background(alignment: .topLeading) {
+                grown(shape.fill(.black).shadow(color: .black.opacity(0.3), radius: 14, y: 8).overlay(shape.blendMode(.destinationOut)).compositingGroup(), full)
+            }
+            .padding(Self.margin)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func grown(_ part: some View, _ full: Bool) -> some View {
+        let bud = Self.bud
+        return part.frame(width: full ? model.width : bud.width, height: full ? model.height : bud.height)
+            .offset(x: full ? 0 : min(max(model.button - bud.width / 2, 0), model.width - bud.width), y: full ? 0 : -Self.margin.top)
+    }
+}
+
+/// Into a folder and out of it, the lists turn like pages. While typing they change at once: there is no time to look at more.
+/// It asks the model itself: a view on its way out keeps the transition it came with.
+private struct Turn: ViewModifier {
+    let model: PathBarModel, comes: Bool, away: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        let way = reduceMotion ? nil : model.way
+        content.offset(x: away && way != nil ? (way == .trailing) == comes ? model.width : -model.width : 0).opacity(away ? 0 : 1)
+            .transaction { if way == nil { $0.animation = nil } }
+    }
+}
+
+/// Shakes its head, as macOS does at a wrong password.
+private struct Shake: GeometryEffect {
+    var animatableData: CGFloat
+    func effectValue(size: CGSize) -> ProjectionTransform { ProjectionTransform(CGAffineTransform(translationX: 6 * sin(animatableData * 6 * .pi), y: 0)) }
+}
+
 struct PathBarView: View {
     static let width: ClosedRange<CGFloat> = 480...560, row: CGFloat = 28
     /// Half a row at the end says there is more to scroll to.
@@ -557,6 +652,7 @@ struct PathBarView: View {
     @ObservedObject var model: PathBarModel
     var live = true  // false: the picture of it in the settings
     @FocusState private var typing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage(Choice.pathReturn.key) private var first = 0.0
     private let look = LookStyle(.path, plain: Theme.page)
     /// The look's own bright one is for its dark colors.
@@ -564,14 +660,13 @@ struct PathBarView: View {
     private var quiet: Color { look.dark ? .primary.opacity(0.75) : Theme.quiet }
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 28)
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Button { PathBar.shared.goOut() } label: {
                     Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
                         .frame(width: 26, height: 26).background(.primary.opacity(0.1), in: Circle()).contentShape(Circle())
                 }
-                .buttonStyle(.plain).disabled(model.outside == nil).opacity(model.outside == nil ? 0.5 : 1)
+                .buttonStyle(PressStyle()).disabled(model.outside == nil).opacity(model.outside == nil ? 0.5 : 1)
                 .help("Go out to the folder around this one (\u{2190})").accessibilityLabel("Go out to the folder around this one")
                 if live {
                     TextField("Type or paste a path", text: $model.text)
@@ -585,17 +680,14 @@ struct PathBarView: View {
             .modifier(lift)
             .padding(.leading, 6).padding(.trailing, 12).frame(height: 38)
             .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            .modifier(Shake(animatableData: CGFloat(model.wrong))).animation(reduceMotion ? nil : .linear(duration: 0.35), value: model.wrong)
             if let problem = model.problem {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(Theme.amber)
                     .lineLimit(1).truncationMode(.middle).frame(height: 16).padding(.horizontal, 10).modifier(lift)
             }
             if !model.matches.isEmpty {
-                ScrollViewReader { list in
-                    ScrollView { LazyVStack(spacing: 0) { ForEach(model.matches.indices, id: \.self) { line($0) } } }
-                        .onChange(of: model.picked) { if let i = $0 { list.scrollTo(i) } }  // the arrow keys
-                        .onAppear { if let i = model.picked { list.scrollTo(i, anchor: .center) } }  // the folder ← came out of
-                }
-                .id(model.list).frame(height: Self.listHeight(model.matches.count))
+                ZStack { rows(model.matches).id(model.list).transition(turn) }
+                    .frame(height: Self.listHeight(model.matches.count), alignment: .top).clipped()
                 Rectangle().fill(.primary.opacity(0.14)).frame(height: 1)
             }
             HStack(spacing: 6) {
@@ -612,7 +704,7 @@ struct PathBarView: View {
                 }
                 Spacer()
                 if !model.picker {
-                    Button { PathBar.shared.openInMenu() } label: { label("Open in", Text(Image(systemName: "chevron.down")).font(.caption.weight(.semibold))) }.buttonStyle(.plain)
+                    Button { PathBar.shared.openInMenu() } label: { label("Open in", Text(Image(systemName: "chevron.down")).font(.caption.weight(.semibold))) }.buttonStyle(PressStyle())
                 }
             }
             .disabled(model.goal == nil).opacity(model.goal == nil ? 0.7 : 1)
@@ -624,25 +716,47 @@ struct PathBarView: View {
                     else if model.outside != nil { hint("\u{2190}", "Out") }
                     hint("esc", "Close")
                     Spacer()
-                    Text(model.count).foregroundStyle(quiet)
+                    Text(model.count).foregroundStyle(quiet).contentTransition(.numericText())
                 }
             }
-            .font(.callout).lineLimit(1).frame(height: 16).padding(.horizontal, 10).modifier(lift)
+            .font(.callout).lineLimit(1).frame(height: 16).padding(.horizontal, 10).modifier(lift).together()
         }
         .foregroundStyle(.primary)
         .padding(22)
         .frame(minWidth: Self.width.lowerBound, maxWidth: Self.width.upperBound)
         .frame(height: Self.height(rows: model.matches.count, problem: model.problem != nil), alignment: .top)
         // Finder's own words are right behind these: frosted up to the edge.
-        .background { LookGlass(look: look, shape: shape) }
+        .background { if !live { LookGlass(look: look, shape: RoundedRectangle(cornerRadius: 28)) } }
         .onAppear { typing = live }
+    }
+
+    private var turn: AnyTransition {
+        .asymmetric(insertion: .modifier(active: Turn(model: model, comes: true, away: true), identity: Turn(model: model, comes: true, away: false)),
+                    removal: .modifier(active: Turn(model: model, comes: false, away: true), identity: Turn(model: model, comes: false, away: false)))
+    }
+
+    private var glide: Animation? { reduceMotion ? nil : .spring(response: 0.2, dampingFraction: 1) }
+
+    /// `all`, not the model's: a list on its way out still shows its own.
+    private func rows(_ all: [PathRow]) -> some View {
+        ScrollViewReader { list in
+            ScrollView {
+                LazyVStack(spacing: 0) { ForEach(all.indices, id: \.self) { line($0, all) } }
+                    .background(alignment: .top) {  // one mark, which glides from row to row
+                        RoundedRectangle(cornerRadius: 8).fill(accent.opacity(model.picked == nil ? 0 : 0.2)).frame(height: Self.row)
+                            .offset(y: CGFloat(model.picked ?? 0) * Self.row).animation(glide, value: model.picked)
+                    }
+            }
+            .onChange(of: model.picked) { i in if let i { withAnimation(glide) { list.scrollTo(i) } } }  // the arrow keys
+            .onAppear { if let i = model.picked { list.scrollTo(i, anchor: .center) } }  // the folder ← came out of
+        }
     }
 
     private var lift: Lift { Lift(by: look.clear ? 1 : 0, color: look.plain) }
 
     /// Click picks it, double-click opens it, as in Finder.
-    private func line(_ i: Int) -> some View {
-        let m = model.matches[i], picked = model.picked == i
+    private func line(_ i: Int, _ all: [PathRow]) -> some View {
+        let m = all[i], picked = model.picked == i
         return HStack(spacing: 10) {
             Image(nsImage: m.icon).resizable().frame(width: 18, height: 18)
             Text(m.match.name).font(.system(size: 14)).lineLimit(1).truncationMode(.middle)
@@ -661,7 +775,6 @@ struct PathBarView: View {
         }
         .modifier(lift)
         .padding(.leading, 10).padding(.trailing, m.match.folder ? 0 : 10).frame(height: Self.row)
-        .background(accent.opacity(picked ? 0.2 : 0), in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
         .onTapGesture {
             guard !model.reading else { return }  // the list is about to change
@@ -671,7 +784,7 @@ struct PathBarView: View {
         }
         .overlay { if live { RightClick { PathBar.shared.popUpMenu(for: i, at: NSEvent.mouseLocation) } } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(m.spoken).accessibilityValue("\(i + 1) of \(model.matches.count)")
+        .accessibilityLabel(m.spoken).accessibilityValue("\(i + 1) of \(all.count)")
         .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { if live, !model.reading { model.picked = i } }
         .accessibilityAction(named: m.match.folder ? "Show what is in it" : "Open") { if m.match.folder { PathBar.shared.goIn(i) } else { model.picked = i; PathBar.shared.act(.open) } }
@@ -687,7 +800,7 @@ struct PathBarView: View {
     }
 
     private func button(_ title: String, _ key: String, _ act: PathBar.Act, main: Bool = false) -> some View {
-        Button { PathBar.shared.act(act) } label: { label(title, Text(key), main: main) }.buttonStyle(.plain).accessibilityLabel(title)
+        Button { PathBar.shared.act(act) } label: { label(title, Text(key), main: main) }.buttonStyle(PressStyle()).accessibilityLabel(title)
     }
 
     private func label(_ title: String, _ key: Text, main: Bool = false) -> some View {
