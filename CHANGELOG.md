@@ -7,6 +7,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Changed
 - README: a new picture at the top, in the same calm look as the website.
 - Website and README: the film of the Try It page shows today's settings.
+- README and website: the films of cut and paste, the right-click menu and Go to Path have the blue desktop and the neutral gray of today's app.
 
 ## [2.23.0] - 2026-12-28
 ### Added
