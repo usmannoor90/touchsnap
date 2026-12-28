@@ -14,7 +14,7 @@ const STEPS = [
 const Film = ({ clip }) => <video className="film" poster={CLIPS[clip].poster} src={CLIPS[clip].file + '.mp4'} muted loop playsInline controls preload="none" aria-label={'Recording of TouchSnap: ' + clip} />;
 
 export default function Story() {
-  const stage = useRef(null), canvas = useRef(null), mac = useRef(null), [mode, setMode] = useState('wait');
+  const stage = useRef(null), canvas = useRef(null), mac = useRef(null), [mode, setMode] = useState(''); // '' while the Mac loads, then 'live' or 'flat'; not 'wait', style.css uses that for two columns
   useEffect(() => {
     const test = document.createElement('canvas'); let gone = false;
     if (!test.getContext('webgl2')) { setMode('flat'); return; }
