@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.23.1] - 2026-12-28
 ### Fixed
 - ⌘G (Go to Path) in other apps' open and save windows also works while you are typing in the name or search field. A save window starts in its name field, so there it did nothing.
 - Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
