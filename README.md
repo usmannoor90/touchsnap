@@ -114,7 +114,7 @@ Another app uses the notch, or you want the shelf closer? Under **Where it opens
 - **Side bar:** at the edge of the screen. Drag it up, down or to the other side.
 - **Floating pill:** drag it anywhere by an empty part. It remembers the spot.
 
-Under **How it looks**, pick Liquid Glass, Blur, Gradient or Solid, and a color: black, one of eight others, your own, or none for clear glass. Without a color, **Center** sets how much the glass hides behind the words, from clear to frosted. A live shelf on the page shows each change at once, and the ⌘X pill looks the same.
+Under **How it looks**, pick Liquid Glass, Blur, Gradient or Solid, and a color: black, one of eight others, your own, or none for clear glass. Or start from one of six ready looks. Liquid Glass can be **Clear** or **Frosted**, each color has its own opacity, and **Use Everywhere** gives the window, the shelf and the Go to Path box the same look. A live shelf on the page shows each change at once, and the ⌘X pill looks the same.
 
 The files stay in their folder until you drag them out; the shelf only remembers them. Dragging out works like a drag in Finder: on the same disk files **move**, so they leave the old folder (⌘Z in Finder undoes it). On another disk they are copied, and holding **⌥** always copies. **×** takes a file off the shelf and never deletes it. If Finder doesn’t move a file, for example because its name is taken and you choose Stop, it stays on the shelf. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is first saved on your Desktop; the shelf says so. The shelf is for files and folders, not text or pictures dragged from a website, and it is empty again after TouchSnap quits.
 

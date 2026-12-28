@@ -53,7 +53,7 @@ struct RootView: View {
     @StateObject private var nav: Box<SettingsPage>
     @StateObject private var setup = SetupState()
     @ObservedObject private var updater = Updater.shared
-    private let look = LookStyle(.window, plain: Theme.page, veil: 0.72)
+    private let look = LookStyle(.window, plain: Theme.page)
     /// nil: the page viewed last.
     init(page: SettingsPage?) {
         if let page { SettingsPage.last = page }  // onChange skips the first value
@@ -109,10 +109,10 @@ struct RootView: View {
         .padding([.horizontal, .bottom], WindowWords.rim).padding(.top, WindowWords.top)
         .clipShape(WindowWords())  // a page scrolls inside its panel
         .ignoresSafeArea()
-        // The less is behind the words, the more is right around them.
-        .shadow(color: look.plain.opacity(0.9 * look.clearness), radius: 1.5).shadow(color: look.plain.opacity(0.9 * look.clearness), radius: 5)
-        .background { WindowWords().stroke(.primary.opacity(0.1)).ignoresSafeArea() }  // where a page ends, in the styles without panels
-        .background { LookGlass(look: look, shape: RoundedRectangle(cornerRadius: 16, style: .continuous), words: AnyShape(WindowWords())).ignoresSafeArea() }
+        // Nothing is behind the words of clear glass: it is right around them.
+        .shadow(color: look.plain.opacity(look.clear ? 0.9 : 0), radius: 1.5).shadow(color: look.plain.opacity(look.clear ? 0.9 : 0), radius: 5)
+        .background { WindowWords().stroke(.primary.opacity(look.glass ? 0 : 0.1)).ignoresSafeArea() }  // where a page ends; Apple's glass stays as it is
+        .background { LookGlass(look: look, shape: RoundedRectangle(cornerRadius: 16, style: .continuous)).ignoresSafeArea() }
         .background { SeeThrough(dark: look.dark) }
         .tint(.primary)  // green is for switches that are on, not for every menu
         .onReceive(SetupState.tick) { _ in setup.refresh() }
@@ -168,7 +168,7 @@ private struct NoSystemHighlight: NSViewRepresentable {
     func updateNSView(_ view: Finder, context: Context) {}
 }
 
-/// The parts of the window with words on them, the list and the page. Around and between them the glass is clear.
+/// The parts of the window with words on them, the list and the page. Each scrolls inside its own.
 private struct WindowWords: Shape {
     static let rim = 20.0, top = 36.0  // the window's buttons sit on the clear strip on top
     static let list = 196.0, gap = 18.0

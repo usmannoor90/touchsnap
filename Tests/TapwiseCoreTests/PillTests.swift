@@ -87,7 +87,7 @@ import Testing
 struct ShelfLookTests {
     /// The shelf's look is stored on users' Macs under these names since 2.20.0; the window must not share them.
     @Test func looksKeepTheirOwnSettings() {
-        #expect(Look.shelf.all.map(\.key) + Look.shelf.ownKeys == ["shelfStyle", "shelfColor", "shelfColor2", "shelfDirection", "shelfDark", "shelfOpacity", "shelfCenter", "shelfOwnColor", "shelfOwnColor2"])
+        #expect(Look.shelf.all.map(\.key) + Look.shelf.ownKeys == ["shelfStyle", "shelfColor", "shelfColor2", "shelfDirection", "shelfOpacity", "shelfOpacity2", "shelfCenter", "shelfOwnColor", "shelfOwnColor2"])
         #expect(Set(Choice.all.map(\.key)).count == Choice.all.count)
         #expect(Look.shelf.color.standard == ShelfLook.black && Look.window.color.standard == ShelfLook.none)
     }
@@ -103,19 +103,30 @@ struct ShelfLookTests {
         }
     }
 
-    /// The slider only gets denser, up to solid, and what was picked in the old Darkness menu is still there and looks as it did.
-    @Test func opacitySliderKeepsOldPicks() {
-        for look in [Look.shelf, .window, .path] {
-            #expect(look.dark.standard == 0.4 && look.opacity.standard == 1)
-            for old in [0.4, 0.6, 0.8] { #expect(look.dark.valid(old) == old) }
-            for black in [true, false] { for veil in [0, 0.72] {
-                let all = look.dark.options.map { lookOpacity($0.value, black: black, veil: veil) }
-                #expect(zip(all, all.dropFirst()).allSatisfy { $0 <= $1 } && all.last! == 1 && all.first! < 0.25)
-            } }
+    /// Until 2.23 glass had a Darkness, a gradient one opacity for both colors, and Center four steps. What was picked still looks the same.
+    @Test func oldPicksCarryOver() {
+        func now(_ old: [String: Double], _ look: Look = .window) -> [String: Double] { look.carriedOver { old[$0] } }
+        #expect(now([:]) == [:], "nothing picked, nothing written")
+        #expect(now(["windowColor": 2]) == ["windowOpacity": 0.87], "a color at the old standard")
+        #expect(now(["shelfDark": 0.6], .shelf) == ["shelfOpacity": 0.6], "the shelf is black without a pick")
+        #expect(now(["windowStyle": 2, "windowColor": 2]) == ["windowOpacity": 1, "windowOpacity2": 1], "a gradient was solid")
+        #expect(now(["pathStyle": 2, "pathOpacity": 0.3], .path) == ["pathOpacity": 0.3, "pathOpacity2": 0.3])
+        #expect(now(["pathDark": 0.1], .path) == ["pathCenter": 0], "no color and nothing behind the words: clear")
+        #expect(now(["shelfCenter": 0.35, "shelfColor": ShelfLook.none], .shelf) == ["shelfCenter": 0], "Light is nearly clear")
+        #expect(now(["shelfCenter": 0.7, "shelfColor": ShelfLook.none], .shelf) == ["shelfCenter": 1])
+        for look in Look.every {  // all that is written can be read again
+            for style in [0.0, 1, 2, 3] { for color in [ShelfLook.none, ShelfLook.black, 3] { for dark in look.opacity.options.map(\.value) {
+                let out = look.carriedOver { [look.style.key: style, look.color.key: color, look.name + "Dark": dark][$0] }
+                #expect(out.allSatisfy { key, v in look.all.first { $0.key == key }!.valid(v) == v }, "\(style) \(color) \(dark) \(out)")
+            } } }
         }
-        #expect(abs(lookOpacity(0.4, black: false, veil: 0.72) - 0.8656) < 1e-9 && abs(lookOpacity(0.6, black: true, veil: 0) - 0.6) < 1e-9)
-        let bare = Look.path.dark.options.map { lookShade($0.value, veil: 0.65) }  // no color: from nothing, over the old shade, to solid
-        #expect(bare.first! == 0 && abs(lookShade(0.4, veil: 0.65) - 0.65) < 1e-9 && abs(bare.last! - 1) < 1e-9 && zip(bare, bare.dropFirst()).allSatisfy { $0 < $1 })
+    }
+
+    /// Every ready look can be stored, and no two are the same.
+    @Test func readyLooksAreValid() {
+        let picks = ReadyLook.all.map { r in Look.window.all.map { r.look[$0, in: .window] } }
+        #expect(Set(picks).count == ReadyLook.all.count && Set(ReadyLook.all.map(\.name)).count == ReadyLook.all.count)
+        for pick in picks { #expect(zip(Look.window.all, pick).allSatisfy { $0.valid($1) == $1 }) }
     }
 
     /// The cream words (85% for the small ones) read on every color, and the icons too, also with the user's own color.

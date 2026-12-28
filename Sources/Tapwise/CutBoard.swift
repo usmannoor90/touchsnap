@@ -558,14 +558,14 @@ struct CutPillView: View {
         let r = model.radius, left = model.left ? 0 : r, right = model.place == .side && !model.left ? 0 : r
         let shape = UnevenRoundedRectangle(topLeadingRadius: model.notch > 0 ? 0 : left, bottomLeadingRadius: left,
                                            bottomTrailingRadius: right, topTrailingRadius: model.notch > 0 ? 0 : right)
-        let bare = look.bare, clearness = look.clearness
+        let bare = look.bare, clear = look.clear
         let lit = model.catching && model.over  // files above it: the edge lights up
         // The content keeps its open layout and fades; only the glass changes size. Never fade the glass: it goes flat.
         content
             .frame(width: model.openSize.width, height: model.openSize.height, alignment: .top)
             // Without a color nothing is dark behind the words: a shadow around them does it.
-            .shadow(color: .black.opacity(bare ? 0.75 + 0.2 * clearness : 0), radius: 1.5).shadow(color: .black.opacity(bare ? 0.6 + 0.35 * clearness : 0), radius: 6)
-            .shadow(color: .black.opacity(0.6 * clearness), radius: 9)
+            .shadow(color: .black.opacity(clear ? 0.95 : bare ? 0.75 : 0), radius: 1.5).shadow(color: .black.opacity(clear ? 0.95 : bare ? 0.6 : 0), radius: 6)
+            .shadow(color: .black.opacity(clear ? 0.6 : 0), radius: 9)
             .modifier(BlurFade(on: model.open))
             .frame(width: model.size.width, height: model.size.height, alignment: model.anchor)
             .clipShape(shape)

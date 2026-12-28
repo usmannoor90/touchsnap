@@ -65,6 +65,10 @@ enum Prefs {
         let standard = Features()
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: all.map { ($0.key, standard[keyPath: $0.path]) } + [(menuIconKey, true), (Updater.dailyKey, true)]))
         for t in all { features[keyPath: t.path] = UserDefaults.standard.bool(forKey: t.key) }
+        if !UserDefaults.standard.bool(forKey: "looksCarriedOver") {
+            for look in Look.every { for (key, value) in look.carriedOver(from: { UserDefaults.standard.object(forKey: $0) as? Double }) { UserDefaults.standard.set(value, forKey: key) } }
+            UserDefaults.standard.set(true, forKey: "looksCarriedOver")
+        }
         for c in Choice.all { c.apply(UserDefaults.standard.object(forKey: c.key) as? Double) }
         Shelf.shared.sync()
     }
@@ -100,7 +104,7 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.shelf.ownKeys + Look.window.ownKeys + Look.path.ownKeys + [ownRippleKey, menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.every.flatMap(\.ownKeys) + [ownRippleKey, menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
         load()
         CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()
