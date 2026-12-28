@@ -5,6 +5,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ## [Unreleased]
 ### Fixed
+- ⌘G (Go to Path) in other apps' open and save windows also works while you are typing in the name or search field. A save window starts in its name field, so there it did nothing.
 - Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
 - Website: while the 3D Mac was still loading, the headline of the front page and the first step stood side by side. Now everything is in its place from the start.
 - Website: in a small window, or on a tablet held sideways, the words on the front page no longer run over the 3D MacBook.
