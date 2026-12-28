@@ -168,6 +168,7 @@ While you type, **← →** move the cursor as usual. **Open in** picks another 
 **In other apps’ upload and save windows:** press **⌘G** there, or right-click and choose **Go to Path…**. Return goes to the folder or selects the file; you still click Open yourself.
 
 **Good to know**
+- A path that leads nowhere? The box names the part that is missing and shows the last folder that is there.
 - Quotes, `~` and `file://` are fine. Windows paths like `C:\…` can’t work on a Mac.
 - No button? In Finder, choose **View → Customize Toolbar…** and drag **Go to Path** in. Drag it out there if you don’t want it. Turning the Right-Click Menu off takes the button away, and macOS does not put it back by itself.
 - The first time, macOS asks whether TouchSnap may control Finder. Say no, and folders open in a new window instead. It may also ask whether TouchSnap may see your Desktop, Documents or Downloads: only to show what is in there while you type.

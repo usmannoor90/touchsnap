@@ -77,7 +77,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         model.changed = { [weak self] in self?.lookUp() }
         let area = (NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main)?.visibleFrame ?? .zero
         let across = Self.across(mouse: mouse.x, window: window.map { $0.minX...$0.maxX }, screen: area.minX...area.maxX)
-        top = min(max(mouse.y - 26, area.minY + PathBarView.height(rows: PathBarModel.limit) + 8), area.maxY - 8)
+        top = min(max(mouse.y - 26, area.minY + PathBarView.height(rows: PathBarModel.limit, problem: true) + 8), area.maxY - 8)
         let p = PathPanel(contentRect: NSRect(x: across.x, y: top, width: across.width, height: 0),
                           styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         p.level = .statusBar
@@ -86,7 +86,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         p.isReleasedWhenClosed = false
         p.hidesOnDeactivate = false
         p.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .ignoresCycle]
-        p.appearance = NSAppearance(named: .darkAqua)  // the shelf's glass
+        p.appearance = Look.path.isDark ? NSAppearance(named: .darkAqua) : nil  // without a color: like the Mac
         p.title = "Go to Path"
         let content = NSHostingView(rootView: PathBarView(model: model))
         content.sizingOptions = []  // fit() sets the window's size
@@ -135,7 +135,7 @@ final class PathBar: NSObject, NSWindowDelegate {
     }
 
     private func fit() {
-        let h = PathBarView.height(rows: model.matches.count)
+        let h = PathBarView.height(rows: model.matches.count, problem: model.problem != nil)
         if let p = panel { p.setFrame(NSRect(x: p.frame.minX, y: top - h, width: p.frame.width, height: h), display: true) }
     }
 
@@ -146,16 +146,27 @@ final class PathBar: NSObject, NSWindowDelegate {
         let text = model.text, folder = model.folder, asked = model.asked, files = features.pathShows == 0
         DispatchQueue.global(qos: .userInitiated).async {
             let home = NSHomeDirectory(), target = rcFindTyped(text, home: home, in: folder)
-            let matches = rcPathMatches(text, home: home, in: folder, limit: PathBarModel.limit, files: files)
-                .map { PathRow(match: $0, icon: NSWorkspace.shared.icon(forFile: $0.url.path)) }
+            func list(_ text: String) -> [PathRow] {
+                rcPathMatches(text, home: home, in: folder, limit: PathBarModel.limit, files: files)
+                    .map { PathRow(match: $0, icon: NSWorkspace.shared.icon(forFile: $0.url.path)) }
+            }
+            var matches = list(text), problem: String?
+            if target == nil, matches.isEmpty, let near = rcNearestFolder(text, home: home, in: folder) {
+                matches = list((near.path as NSString).abbreviatingWithTildeInPath + "/")
+                let name = near.path == home ? "your home folder" : "\u{201C}\(FileManager.default.displayName(atPath: near.path))\u{201D}"
+                problem = (try? FileManager.default.contentsOfDirectory(atPath: near.path)) == nil ? "TouchSnap may not look in \(name)."
+                    : "There is no \u{201C}\(near.missing)\u{201D} in \(name)."
+            }
             // An empty list needs a reason.
             let empty = target?.folder != true || !matches.isEmpty ? nil
                 : (try? FileManager.default.contentsOfDirectory(atPath: target!.url.path)) == nil ? "TouchSnap may not look in here"
                 : files ? "Empty folder" : "No folders in here"
-            DispatchQueue.main.async { [self] in
+            DispatchQueue.main.async { [self, matches, problem] in
                 guard asked == model.asked, let panel else { return }
-                model.answer(target: target, matches: matches, empty: empty)
+                let before = model.problem
+                model.answer(target: target, matches: matches, empty: empty, problem: problem)
                 fit()
+                if let problem, problem != before { Self.say(problem) }
                 guard panel === self.panel, !panel.isKeyWindow else { return }
                 // macOS asked and was answered: go on typing. Unless another app was opened meanwhile.
                 if NSWorkspace.shared.frontmostApplication == app { panel.makeKey() } else { close() }
@@ -177,7 +188,7 @@ final class PathBar: NSObject, NSWindowDelegate {
         case (KEY_PAGE_UP, []): model.ready { [model] in model.move(-Int(features.pathRows)) }
         case (KEY_TAB, []):
             model.ready { [self] in
-                guard model.matches.indices.contains(model.picked ?? 0) else { return }
+                guard model.matches.indices.contains(model.picked ?? 0), model.picked != nil || model.problem == nil else { return }
                 write(model.matches[model.picked ?? 0].match.text)
             }
         // Into and out of folders, as in Finder's columns. Inside the text, or while it is being typed, they move the cursor.
@@ -235,9 +246,10 @@ final class PathBar: NSObject, NSWindowDelegate {
     private func open(_ what: Act) {
         guard panel != nil else { return }  // Return pressed twice
         guard let goal = model.goal else {
-            let problem = rcIsWindowsPath(model.text) ? "This is a Windows path. On a Mac it looks like /Users/you/Documents."
-                : "Nothing is at this path. Check the spelling, or if it was moved."
+            let problem = model.problem ?? (rcIsWindowsPath(model.text) ? "This is a Windows path. On a Mac it looks like /Users/you/Documents."
+                : "Nothing is at this path. Check the spelling, or if it was moved.")
             model.problem = problem
+            fit()
             return Self.say(problem)
         }
         close()
@@ -429,7 +441,7 @@ struct PathRow {
 final class PathBarModel: ObservableObject {
     /// shortcut: a folder with more shows its first 1,000 and says so; read them in parts if people need to scroll further.
     static let limit = 1000
-    @Published var text = "" { didSet { if text != oldValue { problem = nil; picked = nil; whenRead = []; browsing = false; cameFrom = nil; changed() } } }
+    @Published var text = "" { didSet { if text != oldValue { picked = nil; whenRead = []; browsing = false; cameFrom = nil; changed() } } }
     @Published var matches: [PathRow] = []
     private(set) var list = 0  // a new list starts at its top
     private(set) var mixed = false  // the matches are in different folders
@@ -439,7 +451,7 @@ final class PathBarModel: ObservableObject {
     var browsing = false  // the text was put there by the box, not typed: ← goes out of the folder
     var cameFrom: URL?  // the folder just left, picked again in the list around it
     @Published var target: (url: URL, folder: Bool)?  // what the text itself leads to
-    @Published var problem: String?
+    @Published var problem: String?  // why the text leads nowhere; stays until the next answer, so the box doesn't jump while typing
     var folder = ""
     @Published var picker = false  // over an open or save window
     var changed: () -> Void = {}
@@ -469,14 +481,15 @@ final class PathBarModel: ObservableObject {
     /// Runs `what` on the answer to the text as it is now: the one before it may still be in the list.
     func ready(_ what: @escaping () -> Void) { if reading { whenRead.append(what) } else { what() } }
 
-    func answer(target: (url: URL, folder: Bool)?, matches: [PathRow], empty: String? = nil) {
+    func answer(target: (url: URL, folder: Bool)?, matches: [PathRow], empty: String? = nil, problem: String? = nil) {
         self.target = target
+        self.problem = problem
         self.empty = empty
         list += 1
         mixed = Set(matches.map(\.folder)).count > 1
         self.matches = matches
         picked = cameFrom.flatMap { from in matches.firstIndex { $0.match.url.standardizedFileURL.path == from.path } }
-            ?? (target == nil && !matches.isEmpty ? 0 : nil)  // the text leads nowhere yet: Return opens the best match
+            ?? (target == nil && problem == nil && !matches.isEmpty ? 0 : nil)  // the text leads nowhere yet: Return opens the best match
         reading = false
         let waiting = whenRead
         whenRead = []
@@ -539,21 +552,24 @@ struct PathBarView: View {
     static let width: ClosedRange<CGFloat> = 480...560, row: CGFloat = 28
     /// Half a row at the end says there is more to scroll to.
     static func listHeight(_ rows: Int) -> CGFloat { min(CGFloat(rows), features.pathRows) * row }
-    static func height(rows: Int) -> CGFloat { 144 + (rows > 0 ? listHeight(rows) + 21 : 0) }
+    static func height(rows: Int, problem: Bool) -> CGFloat { 144 + (rows > 0 ? listHeight(rows) + 21 : 0) + (problem ? 26 : 0) }
 
     @ObservedObject var model: PathBarModel
     var live = true  // false: the picture of it in the settings
     @FocusState private var typing: Bool
     @AppStorage(Choice.pathReturn.key) private var first = 0.0
-    private let look = LookStyle(.path, veil: 0.65)
+    private let look = LookStyle(.path, plain: Theme.page, veil: 0.65)
+    /// The look's own bright one is for its dark colors.
+    private var accent: Color { look.dark ? look.accent : Theme.green }
+    private var quiet: Color { look.dark ? .primary.opacity(0.75) : Theme.quiet }
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 28)
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Button { PathBar.shared.goOut() } label: {
-                    Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold)).foregroundStyle(look.accent)
-                        .frame(width: 26, height: 26).background(.white.opacity(0.12), in: Circle()).contentShape(Circle())
+                    Image(systemName: "chevron.left").font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
+                        .frame(width: 26, height: 26).background(.primary.opacity(0.1), in: Circle()).contentShape(Circle())
                 }
                 .buttonStyle(.plain).disabled(model.outside == nil).opacity(model.outside == nil ? 0.5 : 1)
                 .help("Go out to the folder around this one (\u{2190})").accessibilityLabel("Go out to the folder around this one")
@@ -568,7 +584,11 @@ struct PathBarView: View {
             }
             .modifier(lift)
             .padding(.leading, 6).padding(.trailing, 12).frame(height: 38)
-            .background(.white.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+            .background(.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+            if let problem = model.problem {
+                Label(problem, systemImage: "exclamationmark.triangle.fill").font(.callout).foregroundStyle(Theme.amber)
+                    .lineLimit(1).truncationMode(.middle).frame(height: 16).padding(.horizontal, 10).modifier(lift)
+            }
             if !model.matches.isEmpty {
                 ScrollViewReader { list in
                     ScrollView { LazyVStack(spacing: 0) { ForEach(model.matches.indices, id: \.self) { line($0) } } }
@@ -576,7 +596,7 @@ struct PathBarView: View {
                         .onAppear { if let i = model.picked { list.scrollTo(i, anchor: .center) } }  // the folder ← came out of
                 }
                 .id(model.list).frame(height: Self.listHeight(model.matches.count))
-                Rectangle().fill(.white.opacity(0.14)).frame(height: 1)
+                Rectangle().fill(.primary.opacity(0.14)).frame(height: 1)
             }
             HStack(spacing: 6) {
                 if model.picker {
@@ -597,30 +617,28 @@ struct PathBarView: View {
             }
             .disabled(model.goal == nil).opacity(model.goal == nil ? 0.7 : 1)
             HStack(spacing: 16) {
-                if let problem = model.problem {
-                    Text(problem).foregroundStyle(Theme.pending)
-                } else if let note = model.note {
+                if let note = model.note {
                     Label(note, systemImage: "checkmark")
                 } else {
                     if !model.matches.isEmpty { hint("\u{2191}\u{2193}", "Choose"); hint("\u{2190}\u{2192}", "Out, in") }
                     else if model.outside != nil { hint("\u{2190}", "Out") }
                     hint("esc", "Close")
                     Spacer()
-                    Text(model.count).foregroundStyle(Theme.cream.opacity(0.75))
+                    Text(model.count).foregroundStyle(quiet)
                 }
             }
             .font(.callout).lineLimit(1).frame(height: 16).padding(.horizontal, 10).modifier(lift)
         }
-        .foregroundStyle(Theme.cream)
+        .foregroundStyle(.primary)
         .padding(22)
         .frame(minWidth: Self.width.lowerBound, maxWidth: Self.width.upperBound)
-        .frame(height: Self.height(rows: model.matches.count), alignment: .top)
-        // Finder's own words are right behind these: frost them and leave the glass clear all around.
-        .background { LookGlass(look: look, shape: shape, words: AnyShape(shape.inset(by: 12))) }
+        .frame(height: Self.height(rows: model.matches.count, problem: model.problem != nil), alignment: .top)
+        // Finder's own words are right behind these: frosted up to the edge.
+        .background { LookGlass(look: look, shape: shape, words: AnyShape(shape)) }
         .onAppear { typing = live }
     }
 
-    private var lift: Lift { Lift(by: look.clearness) }
+    private var lift: Lift { Lift(by: look.clearness, color: look.plain) }
 
     /// Click picks it, double-click opens it, as in Finder.
     private func line(_ i: Int) -> some View {
@@ -631,11 +649,11 @@ struct PathBarView: View {
             Spacer(minLength: 12)
             if model.mixed {  // else it is the folder in the box
                 Text((m.folder as NSString).abbreviatingWithTildeInPath)
-                    .font(.callout).foregroundStyle(Theme.cream.opacity(0.7)).lineLimit(1).truncationMode(.head)
+                    .font(.callout).foregroundStyle(quiet).lineLimit(1).truncationMode(.head)
             }
             if m.match.folder {
                 Button { PathBar.shared.goIn(i) } label: {
-                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.cream.opacity(0.7))
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(quiet)
                         .frame(width: 32, height: Self.row).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).help("Show what is in it (\u{2192})")
@@ -643,7 +661,7 @@ struct PathBarView: View {
         }
         .modifier(lift)
         .padding(.leading, 10).padding(.trailing, m.match.folder ? 0 : 10).frame(height: Self.row)
-        .background(look.accent.opacity(picked ? 0.2 : 0), in: RoundedRectangle(cornerRadius: 8))
+        .background(accent.opacity(picked ? 0.2 : 0), in: RoundedRectangle(cornerRadius: 8))
         .contentShape(Rectangle())
         .onTapGesture {
             guard !model.reading else { return }  // the list is about to change
@@ -663,7 +681,7 @@ struct PathBarView: View {
     private func hint(_ key: String, _ does: String) -> some View {
         HStack(spacing: 5) {
             Text(key).fontWeight(.semibold)
-            Text(does).foregroundStyle(Theme.cream.opacity(0.75))
+            Text(does).foregroundStyle(quiet)
         }
         .accessibilityElement(children: .combine)
     }
@@ -677,17 +695,17 @@ struct PathBarView: View {
             Text(title)
             key.opacity(0.85)
         }
-        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().modifier(Lift(by: main ? 0 : look.clearness)).padding(.horizontal, 12).frame(height: 26)
-        .foregroundStyle(main ? Theme.ink : Theme.cream)
-        .background(main ? look.accent : .white.opacity(0.14), in: Capsule()).contentShape(Capsule())
+        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().modifier(Lift(by: main ? 0 : look.clearness, color: look.plain)).padding(.horizontal, 12).frame(height: 26)
+        .foregroundStyle(!main ? .primary : look.dark ? Theme.ink : .white)
+        .background(!main ? .primary.opacity(0.1) : look.dark ? look.accent : Theme.fill, in: Capsule()).contentShape(Capsule())
     }
 }
 
-/// Light words over clear glass: the clearer the user makes it, the darker right behind them. On the words, not on what is around them, or it smudges.
+/// Words over clear glass: the clearer the user makes it, the more of the box's own color right behind them. On the words, not on what is around them, or it smudges.
 private struct Lift: ViewModifier {
-    let by: Double
+    let by: Double, color: Color
     func body(content: Content) -> some View {
-        content.shadow(color: .black.opacity(0.9 * by), radius: 1.5).shadow(color: .black.opacity(0.7 * by), radius: 5)
+        content.shadow(color: color.opacity(0.9 * by), radius: 1.5).shadow(color: color.opacity(0.7 * by), radius: 5)
     }
 }
 
@@ -722,7 +740,7 @@ struct GoToPathPage: View {
                      summary: "Got a path? Paste it, press Return, and the folder or file opens. Like the address bar in Windows Explorer.",
                      tips: ["Click the Go to Path button in Finder\u{2019}s toolbar, or press \u{2318}G in Finder.",
                             "In another app\u{2019}s upload or save window, press \u{2318}G too, or right-click and choose Go to Path. Return goes to the folder, or selects the file for you.",
-                            "Paste a path, or start typing. Matching folders and files show below.",
+                            "Paste a path, or start typing. Matching folders and files show below. If a path is wrong, the box says which part.",
                             "\u{2191} and \u{2193} choose one, Return opens it.",
                             "\u{2192} or the arrow beside a folder shows what is in it. \u{2190} goes back out.",
                             "Right-click one (or press \u{2303}Return) for your own menu: Copy Path, Cut, New File and more.",
@@ -759,6 +777,7 @@ struct GoToPathPage: View {
 
 /// The real box with made-up files. Only to look at.
 private struct PathBarPreview: View {
+    private let look = LookStyle(.path)
     @StateObject private var model: PathBarModel = {
         let m = PathBarModel()
         m.begin(in: "~/Documents/")
@@ -769,6 +788,8 @@ private struct PathBarPreview: View {
     }()
 
     var body: some View {
-        PathBarView(model: model, live: false).frame(width: 480).lookPreview("How the path box looks now")
+        // Without a color the box follows the Mac, also when this window has a dark color.
+        let dark = look.dark || NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+        PathBarView(model: model, live: false).frame(width: 480).environment(\.colorScheme, dark ? .dark : .light).lookPreview("How the path box looks now")
     }
 }

@@ -167,7 +167,7 @@ struct LookSections<Preview: View>: View {
         } header: {
             if Preview.self != EmptyView.self { Text("How it looks") }  // else the page's own title says it
         }
-        Section(style == 2 ? "First color" : "Color") { LookColors(choice: l.color, clear: style != 3 || l.color.key == Look.window.color.key, ownKey: l.ownKeys[0], own: Prefs.ownLookColors[0]) }
+        Section(style == 2 ? "First color" : "Color") { LookColors(choice: l.color, clear: style != 3 || l.followsMac, ownKey: l.ownKeys[0], own: Prefs.ownLookColors[0]) }
         if style == 2 { Section("Second color") { LookColors(choice: l.color2, clear: true, ownKey: l.ownKeys[1], own: Prefs.ownLookColors[1]) } }
         Section {
             HStack {
