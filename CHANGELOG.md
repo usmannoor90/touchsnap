@@ -3,6 +3,10 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Fixed
+- Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
+
 ## [2.23.0] - 2026-12-28
 ### Added
 - Opacity: a slider for how see-through a color is, from nearly clear to solid, for the TouchSnap window, the shelf and the Go to Path box. Without a color it goes down to 0% for the window and the Go to Path box, so nothing dark is left behind the words. It takes the place of Darkness, also works for a gradient, and the colors you picked before look the same.
