@@ -6,6 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 ### Changed
 - README: a new picture at the top, in the same calm look as the website.
+- Website: search engines now get the same questions and answers as the front page shows.
 - Website and README: the film of the Try It page shows today's settings.
 
 ## [2.23.0] - 2026-12-28

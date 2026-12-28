@@ -1,6 +1,6 @@
 export const SOURCE = 'https://github.com/usmannoor90/touchsnap';
 
-// The same questions are in index.html for search engines: change both.
+// The build also writes them into the page for search engines (server.jsx).
 export const QUESTIONS = [
   ['Why does macOS warn me when I first open TouchSnap?', <>Apple checks apps from developers who pay for its $99-a-year program. TouchSnap is free and not part of it, so macOS can’t confirm who made it. The code is <a href={SOURCE}>public on GitHub</a> if you’d like to read it or build it yourself.</>],
   ['How do I stop my MacBook trackpad from still dragging after I lift my finger?', <>That is the macOS drag release delay. Install TouchSnap, turn off “Use trackpad for dragging”, and tap-tap-drag with TouchSnap: the item drops the instant you lift. <a href="mac-trackpad-drag-delay/">Why macOS does this, and every way to fix it</a>.</>],
