@@ -72,7 +72,7 @@ struct RootView: View {
                             // The tag goes outside: a badge hides one inside, and the page couldn't be opened.
                             // Our own highlight: macOS's follows the Mac's accent color.
                             row(p).tag(p).listRowBackground(RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(p == page ? Theme.picked : .clear).padding(.horizontal, 10))
+                                .fill(p == page ? Theme.picked : .clear).moves(with: page).padding(.horizontal, 10))
                         }
                     } header: {
                         if !group.rawValue.isEmpty { Text(group.rawValue).foregroundStyle(Theme.quiet) }
@@ -85,7 +85,7 @@ struct RootView: View {
             .frame(width: WindowWords.list)
             // Native grouped forms (like System Settings): the system draws the
             // sections, so they follow light/dark, accent color and Liquid Glass.
-            Group {
+            ZStack { Group {
                 switch page {
                 case .general: GeneralPage(setup: setup) { nav.value = .tryIt }
                 case .tapping: TappingPage()
@@ -101,7 +101,7 @@ struct RootView: View {
                 case .appearance: AppearancePage()
                 case .about: AboutPage()
                 }
-            }
+            }.id(page).transition(.arrive) }.moves(with: page)
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
             .frame(maxWidth: .infinity)
@@ -509,7 +509,7 @@ struct FeatureCard<Demo: View>: View {
         VStack(alignment: .leading, spacing: 12) {
             // The description says what the demo shows, so VoiceOver skips the demo.
             demo.saturation(on ? 1 : 0).opacity(on ? 1 : 0.4).accessibilityHidden(true)
-                .animation(.easeInOut(duration: 0.2), value: on)
+                .moves(with: on)
             FeatureRow(toggle)
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)

@@ -108,6 +108,7 @@ struct LookSections<Preview: View>: View {
 
     var body: some View {
         let l = look.look, style = look.style, now = LookPick(l)
+        let _ = (look.kind, look.opacity, look.opacity2)  // `now` reads the settings itself: this draws the ring anew when one changes
         Section {
             preview
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 6), spacing: 10) {
@@ -171,7 +172,7 @@ struct LookSections<Preview: View>: View {
             Prefs.set(l.color, Double(RippleColor.green.rawValue))
             Prefs.set(l.color2, Double(RippleColor.violet.rawValue))
         }
-        Prefs.set(l.style, style)
+        withAnimation(Theme.motion(reduced: NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)) { Prefs.set(l.style, style) }  // rows come and go
     }
 
     private func note(_ text: String) -> some View { Text(text).font(.callout).foregroundStyle(Theme.quiet) }
@@ -188,10 +189,11 @@ struct LookTile: View {
             VStack(spacing: 6) {
                 LookPicture(pick: pick).frame(height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .padding(3).overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(.primary, lineWidth: 2).opacity(picked ? 1 : 0) }
+                    .padding(3).overlay { RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(.primary, lineWidth: 2).scaleEffect(picked ? 1 : 0.94).opacity(picked ? 1 : 0) }
                 Text(name).font(.callout.weight(picked ? .semibold : .regular)).foregroundStyle(picked ? Color.primary : Theme.quiet).lineLimit(1).minimumScaleFactor(0.8)
             }
             .contentShape(Rectangle())
+            .moves(with: picked)
         }
         .buttonStyle(PressStyle())
         .help(help ?? name)

@@ -143,7 +143,12 @@ final class Updater: ObservableObject {
 struct UpdateRow: View {
     @ObservedObject var updater = Updater.shared
 
-    var body: some View {
+    var body: some View { VStack(alignment: .leading) { state.transition(.arrive) }.moves(with: step) }
+
+    /// The same while a download counts up.
+    private var step: String { if case .downloading = updater.state { return "downloading" } else { return "\(updater.state)" } }
+
+    @ViewBuilder private var state: some View {
         switch updater.state {
         case .idle:
             Button("Check for Updates") { updater.check() }

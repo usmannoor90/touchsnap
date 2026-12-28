@@ -146,6 +146,23 @@ struct TapBackdrop: View {
     }
 }
 
+private struct Moves<V: Equatable>: ViewModifier {
+    let value: V
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View { content.animation(Theme.motion(reduced: reduceMotion), value: value) }
+}
+
+/// A new page comes up a little; the old one makes room at once, so words never lie over words.
+private struct Arrive: ViewModifier {
+    let here: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View { content.offset(y: here || reduceMotion ? 0 : 14).opacity(here ? 1 : 0) }
+}
+
+extension AnyTransition {
+    static let arrive = asymmetric(insertion: .modifier(active: Arrive(here: false), identity: Arrive(here: true)), removal: .identity)
+}
+
 /// Answers a press the moment it starts.
 struct PressStyle: ButtonStyle {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -176,6 +193,14 @@ extension View {
     /// Play turns into pause, instead of swapping.
     @ViewBuilder func morphingSymbol() -> some View {
         if #available(macOS 14.0, *) { contentTransition(.symbolEffect(.replace)) } else { self }
+    }
+
+    /// Moves to how it looks with the new `value`, everywhere at the same pace.
+    func moves(with value: some Equatable) -> some View { modifier(Moves(value: value)) }
+
+    /// What moves in here moves as one: a new word goes along with the ones that were there.
+    @ViewBuilder func together() -> some View {
+        if #available(macOS 14.0, *) { geometryGroup() } else { self }
     }
 
     /// The one main action on a page.
