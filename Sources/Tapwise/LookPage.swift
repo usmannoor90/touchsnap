@@ -31,10 +31,10 @@ struct LookPick: Codable, Equatable {
         return p
     }
 
-    /// The user's own colors stay when this look doesn't use them.
-    func use(for look: Look) {
+    /// The user's own colors stay when this look doesn't use them. `all`: those too, to put a look back as it was.
+    func use(for look: Look, all: Bool = false) {
         for c in look.all { if let v = values[Self.part(c, look)] { Prefs.set(c, c.valid(v)) } }
-        for (key, hex) in zip(look.ownKeys, seen.own) where hex >= 0 { UserDefaults.standard.set(hex, forKey: key) }
+        for (key, hex) in zip(look.ownKeys, all ? own : seen.own) where hex >= 0 { UserDefaults.standard.set(hex, forKey: key) }
     }
 }
 
@@ -150,8 +150,8 @@ struct LookSections<Preview: View>: View {
                 let done = before.value?.used == now
                 RowText("Use this look everywhere", done ? "Done. They all look the same now." : "Also for \(others).").accessibilityElement(children: .combine)
                 Spacer()
-                if done { Button("Undo") { before.value?.all.forEach { $1.use(for: $0) }; before.value = nil } }
-                else { Button("Use Everywhere") { before.value = (now, Look.every.map { ($0, LookPick($0)) }); Look.every.forEach(now.use) } }
+                if done { Button("Undo") { before.value?.all.forEach { $1.use(for: $0, all: true) }; before.value = nil } }
+                else { Button("Use Everywhere") { before.value = (now, Look.every.map { ($0, LookPick($0)) }); Look.every.forEach { now.use(for: $0) } } }
             }
             HStack {
                 RowText("Reset the look", "Puts the \(name) back to \(standard).").accessibilityElement(children: .combine)

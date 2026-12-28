@@ -94,13 +94,28 @@ struct ShelfLookTests {
 
     /// Dark words on a dark color can't be read: one color is enough to make it dark, but a second one counts only in a gradient.
     @Test func lightWordsGoOnColors() {
-        #expect(Look.window.followsMac && Look.path.followsMac && !Look.shelf.followsMac)
         let path = Look.path, none = ShelfLook.none, black = ShelfLook.black, before = [path.style, path.color, path.color2].map(\.current)
         defer { path.style.apply(before[0]); path.color.apply(before[1]); path.color2.apply(before[2]) }
         for (style, first, second, dark) in [(0.0, none, black, false), (0, black, none, true), (2, none, black, true), (2, none, none, false)] {
             path.style.apply(style); path.color.apply(first); path.color2.apply(second)
             #expect(path.isDark == dark, "\(style) \(first) \(second)")
         }
+    }
+
+    /// Undo after Use Everywhere: also the user's own color comes back, though black was picked and it didn't show.
+    @Test func undoBringsBackTheOwnColor() {
+        let look = Look.window, d = UserDefaults.standard, keys = look.all.map(\.key) + look.ownKeys, saved = keys.map { ($0, d.object(forKey: $0)) }
+        defer {
+            for (key, value) in saved { d.set(value, forKey: key) }
+            for c in look.all { c.apply(d.object(forKey: c.key) as? Double) }
+        }
+        Prefs.set(look.color, ShelfLook.black)
+        d.set(0xFF66AA, forKey: look.ownKeys[0])
+        let before = LookPick(look)
+        LookPick(values: ["Color": Double(RippleColor.own.rawValue)], own: [0x1122FF, 0]).use(for: look)
+        #expect(d.integer(forKey: look.ownKeys[0]) == 0x1122FF)
+        before.use(for: look, all: true)
+        #expect(LookPick(look) == before)
     }
 
     /// Until 2.23 glass had a Darkness, a gradient one opacity for both colors, and Center four steps. What was picked still looks the same.

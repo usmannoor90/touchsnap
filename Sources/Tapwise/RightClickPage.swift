@@ -603,10 +603,17 @@ struct RightClickPage: View {
 
     /// The user may have switched the extension in System Settings: show that.
     private func syncWithSystem() {
-        guard let on = RCExtension.isOn else { registered.value = false; return }
-        registered.value = true
-        if on { refused.value = false }
-        if on != settings.value.enabled { update { $0.enabled = on } }
+        let before = settings.value.enabled
+        DispatchQueue.global(qos: .userInitiated).async {  // asking takes a moment, and the page shouldn't wait
+            let now = RCExtension.isOn
+            DispatchQueue.main.async {
+                guard settings.value.enabled == before else { return }  // switched here meanwhile: this answer is old
+                registered.value = now != nil
+                guard let on = now else { return }
+                if on { refused.value = false }
+                if on != before { update { $0.enabled = on } }
+            }
+        }
     }
 }
 
