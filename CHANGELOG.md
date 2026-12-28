@@ -6,6 +6,8 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 ### Fixed
 - Settings window: only the name of the open page is bold in the list. The name of the page you left could stay bold too.
+- Website: while the 3D Mac was still loading, the headline of the front page and the first step stood side by side. Now everything is in its place from the start.
+- Website: in a small window, or on a tablet held sideways, the words on the front page no longer run over the 3D MacBook.
 
 ### Changed
 - README: a new picture at the top, in the same calm look as the website.

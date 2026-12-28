@@ -203,16 +203,18 @@ export default function mountMac(canvas, { progress, onMove, onReady, still }) {
     if (!settled && now - started > 2500 && dt < 0.05) { slow = dt > 0.024 ? slow + 1 : Math.max(0, slow - 1); if (slow > 60) { settled = ratio < 1; ratio = settled ? 1 : 0.65; slow = 0; resize(); } }
     const goal = progress(); p = still ? Math.round(goal) : Math.abs(goal - p) > 1.5 ? goal : damp(p, goal, 9, dt); onMove(p);
     if (!still) open = damp(open, now - started > 250 ? 1 : 0, 2.6, dt);
-    const shots = w / h < 1 ? tall : wide, i = Math.min(shots.length - 2, Math.floor(p)), k = ease(clamp((p - i - 0.3) / 0.4)), A = shots[i], B = shots[i + 1];
+    const shots = w / h <= 1 ? tall : wide, i = Math.min(shots.length - 2, Math.floor(p)), k = ease(clamp((p - i - 0.3) / 0.4)), A = shots[i], B = shots[i + 1];
     const wanted = (k > 0.5 ? B : A).clip;
     if (wanted !== current) { before = current; current = wanted; change = 0; clips[current].video.currentTime = 0; clips[current].last = 0; play(current); }
     change = Math.min(1, change + dt / 0.45);
     u.a.value = picture(clips[before]); u.b.value = picture(clips[current]); u.blend.value = ease(change); u.drawn.value.set(before === 'taps' ? 0 : 1, current === 'taps' ? 0 : 1); u.bright.value = clamp((open - 0.25) / 0.5);
     follow(clips[current], dt);
 
+    // Beside the words, a window squarer than 16:10 needs a smaller Mac, or it grows into them.
+    const far = s => s.far * Math.max(1, (shots === tall || s === wide[0] ? 1.02 : 1.6) / camera.aspect);
     lean.x = damp(lean.x, mouse.x, 4, dt); lean.y = damp(lean.y, mouse.y, 4, dt);
     mac.rotation.y = mix(A.turn, B.turn, k) + lean.x * 0.05; lid.rotation.x = mix(Math.PI / 2 - 0.004, -0.33, open);
-    point.set(...A.from.map((v, n) => mix(v, B.from[n], k))); point.y -= lean.y * 0.05; point.normalize().multiplyScalar(mix(A.far, B.far, k) * Math.max(1, 1.02 / camera.aspect));
+    point.set(...A.from.map((v, n) => mix(v, B.from[n], k))); point.y -= lean.y * 0.05; point.normalize().multiplyScalar(mix(far(A), far(B), k));
     const look = A.look.map((v, n) => mix(v, B.look[n], k)); camera.position.set(point.x + look[0], point.y + look[1], point.z + look[2]); camera.lookAt(...look);
     camera.setViewOffset(w, h, -mix(A.shift[0], B.shift[0], k) * w, mix(A.shift[1], B.shift[1], k) * h, w, h);
 
