@@ -3,6 +3,11 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Go to Path says what is wrong with a path that leads nowhere, for example: There is no “Photso” in “Documents”. It also lists what is in the last folder that is there. Return opens nothing by itself then, so a wrong path no longer leads somewhere else.
+- The Go to Path box follows your Mac's light and dark mode when it has no color, and the page behind it no longer shines through at its edge. A color you picked stays as it is.
+
 ## [2.23.1] - 2026-12-28
 ### Fixed
 - ⌘G (Go to Path) in other apps' open and save windows also works while you are typing in the name or search field. A save window starts in its name field, so there it did nothing.

@@ -84,6 +84,10 @@ public struct Look {
     public var all: [Choice] { [style, color, color2, direction, dark, opacity, center] }
 
     public static let shelf = Look("shelf", \.shelfLook), window = Look("window", \.windowLook), path = Look("path", \.pathLook)
+    /// Without a color these follow light and dark mode; the shelf is always dark.
+    public var followsMac: Bool { color.key != Look.shelf.color.key }
+    /// Has a color, a dark shade: light words go on it.
+    public var isDark: Bool { color.current != ShelfLook.none || style.current == 2 && color2.current != ShelfLook.none }
 
     private init(_ name: String, _ path: WritableKeyPath<Features, LookValues>) {
         style = Choice(key: name + "Style", title: "Style", detail: "", symbol: "square.on.square",

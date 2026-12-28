@@ -654,6 +654,18 @@ public func rcFindTyped(_ text: String, home: String, in folder: String) -> (url
     return nil
 }
 
+/// For a path that leads nowhere: the last folder in it that is there, and the name that is not in it.
+/// nil for a word alone, a web address, or a path through a file.
+public func rcNearestFolder(_ text: String, home: String, in folder: String) -> (path: String, missing: String)? {
+    // The last one has no backslashes from Terminal.
+    guard text.contains("/"), let typed = rcTypedPaths(text.trimmingCharacters(in: QUOTES), home: home, in: folder).last, !typed.contains("://") else { return nil }
+    var path = URL(fileURLWithPath: typed).standardizedFileURL.path, missing = ""
+    while path != "/", rcOpensInFinder(path) == nil { (path, missing) = ((path as NSString).deletingLastPathComponent, (path as NSString).lastPathComponent) }
+    return !missing.isEmpty && rcOpensInFinder(path) == true ? (path, missing) : nil
+}
+
+private let QUOTES = CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}"))
+
 /// A file or folder a half-typed path may mean.
 public struct RCPathMatch: Equatable {
     public let url: URL
@@ -669,7 +681,7 @@ public struct RCPathMatch: Equatable {
 /// What a half-typed path may mean, best first: what is in the folder it names, then the names next to it that go
 /// on from it, folders before files. A word alone is looked up in the home folder too. Nothing typed: the home folder.
 public func rcPathMatches(_ text: String, home: String, in folder: String, limit: Int, files: Bool = true) -> [RCPathMatch] {
-    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\"'\u{201C}\u{201D}\u{2018}\u{2019}")))  // the closing quote may still come
+    let typed = text.trimmingCharacters(in: QUOTES)  // the closing quote may still come
     let paths = rcTypedPaths(typed.isEmpty ? "~/" : typed, home: home, in: folder)
     return paths.lazy.map { matches(of: $0, typed: typed, home: home, in: folder, limit: limit, files: files) }.first { !$0.isEmpty } ?? []
 }

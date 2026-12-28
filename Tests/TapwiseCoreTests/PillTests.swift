@@ -92,6 +92,17 @@ struct ShelfLookTests {
         #expect(Look.shelf.color.standard == ShelfLook.black && Look.window.color.standard == ShelfLook.none)
     }
 
+    /// Dark words on a dark color can't be read: one color is enough to make it dark, but a second one counts only in a gradient.
+    @Test func lightWordsGoOnColors() {
+        #expect(Look.window.followsMac && Look.path.followsMac && !Look.shelf.followsMac)
+        let path = Look.path, none = ShelfLook.none, black = ShelfLook.black, before = [path.style, path.color, path.color2].map(\.current)
+        defer { path.style.apply(before[0]); path.color.apply(before[1]); path.color2.apply(before[2]) }
+        for (style, first, second, dark) in [(0.0, none, black, false), (0, black, none, true), (2, none, black, true), (2, none, none, false)] {
+            path.style.apply(style); path.color.apply(first); path.color2.apply(second)
+            #expect(path.isDark == dark, "\(style) \(first) \(second)")
+        }
+    }
+
     /// The slider only gets denser, up to solid, and what was picked in the old Darkness menu is still there and looks as it did.
     @Test func opacitySliderKeepsOldPicks() {
         for look in [Look.shelf, .window, .path] {

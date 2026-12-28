@@ -875,6 +875,21 @@ struct RCCutBroadcastTests {
     #expect(tab("/no/such/pla") == [] && tab("~/nothing") == [] && tab("~/Do it.txt") == [])
 }
 
+@Test func aWrongPathShowsWhereItStops() throws {
+    let fm = FileManager.default
+    let home = fm.temporaryDirectory.appendingPathComponent("near-\(UUID().uuidString)").standardizedFileURL.path
+    defer { try? fm.removeItem(atPath: home) }
+    try fm.createDirectory(atPath: home + "/My Folder/Work", withIntermediateDirectories: true)
+    fm.createFile(atPath: home + "/a.txt", contents: nil)
+    func near(_ s: String) -> [String]? {
+        rcNearestFolder(s, home: home, in: home + "/My Folder").map { [$0.path.replacingOccurrences(of: home, with: "HOME"), $0.missing] }
+    }
+    #expect(near("~/My Foldr/Work/x") == ["HOME", "My Foldr"])
+    #expect(near(#"~/My\ Folder/Wrk/"#) == ["HOME/My Folder", "Wrk"] && near("\"~/My Folder/Wrk") == ["HOME/My Folder", "Wrk"])
+    #expect(near("Work/x") == ["HOME/My Folder/Work", "x"] && near("/no-such-place/x") == ["/", "no-such-place"])
+    for none in ["", "xyz", "~/My Folder", "~/a.txt/x", "https://apple.com/x"] { #expect(near(none) == nil) }
+}
+
 /// Finder shows apps' folders in iCloud Drive, but on the disk they are beside it.
 @Test func iCloudDriveShowsTheAppsFolders() throws {
     let fm = FileManager.default
@@ -967,8 +982,12 @@ struct RCCutBroadcastTests {
     #expect(m.goal?.url.path == "/a/b")
     m.move(-1)
     #expect(m.goal?.url.path == "/a/b")
+    m.answer(target: nil, matches: rows, problem: "There is no x")
+    #expect(m.goal == nil, "a wrong path: Return opens nothing from the list")
+    m.move(1)
+    #expect(m.goal?.url.path == "/a/b")
     m.answer(target: nil, matches: [])
-    #expect(m.goal == nil)
+    #expect(m.goal == nil && m.problem == nil)
     // Keys pressed before the answer wait for it, in order, but not once the text changed.
     m.reading = true
     m.ready { m.move(1) }
