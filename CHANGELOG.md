@@ -4,7 +4,13 @@ All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
 ## [Unreleased]
+### Added
+- Six ready looks for the window, the shelf and the Go to Path box: Clear Glass, Frosted Glass, Midnight, Aurora, Sunset and Deep Sea. **Use Everywhere** gives all three the same look, and Undo takes it back.
+- In a gradient, each color has its own opacity.
+
 ### Changed
+- The Appearance, Shelf and Go to Path pages now have the same look settings in the same order, with a live picture on top.
+- Liquid Glass is Apple's own glass now, Clear or Frosted, without a gray shade under it. This replaces **Center**. Opacity shows only when there is a color to make thinner. The colors you picked stay.
 - Go to Path says what is wrong with a path that leads nowhere, for example: There is no “Photso” in “Documents”. It also lists what is in the last folder that is there. Return opens nothing by itself then, so a wrong path no longer leads somewhere else.
 - The Go to Path box follows your Mac's light and dark mode when it has no color, and the page behind it no longer shines through at its edge. A color you picked stays as it is.
 

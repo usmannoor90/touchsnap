@@ -558,7 +558,7 @@ struct PathBarView: View {
     var live = true  // false: the picture of it in the settings
     @FocusState private var typing: Bool
     @AppStorage(Choice.pathReturn.key) private var first = 0.0
-    private let look = LookStyle(.path, plain: Theme.page, veil: 0.65)
+    private let look = LookStyle(.path, plain: Theme.page)
     /// The look's own bright one is for its dark colors.
     private var accent: Color { look.dark ? look.accent : Theme.green }
     private var quiet: Color { look.dark ? .primary.opacity(0.75) : Theme.quiet }
@@ -634,11 +634,11 @@ struct PathBarView: View {
         .frame(minWidth: Self.width.lowerBound, maxWidth: Self.width.upperBound)
         .frame(height: Self.height(rows: model.matches.count, problem: model.problem != nil), alignment: .top)
         // Finder's own words are right behind these: frosted up to the edge.
-        .background { LookGlass(look: look, shape: shape, words: AnyShape(shape)) }
+        .background { LookGlass(look: look, shape: shape) }
         .onAppear { typing = live }
     }
 
-    private var lift: Lift { Lift(by: look.clearness, color: look.plain) }
+    private var lift: Lift { Lift(by: look.clear ? 1 : 0, color: look.plain) }
 
     /// Click picks it, double-click opens it, as in Finder.
     private func line(_ i: Int) -> some View {
@@ -695,7 +695,7 @@ struct PathBarView: View {
             Text(title)
             key.opacity(0.85)
         }
-        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().modifier(Lift(by: main ? 0 : look.clearness, color: look.plain)).padding(.horizontal, 12).frame(height: 26)
+        .font(.callout.weight(.medium)).lineLimit(1).fixedSize().modifier(Lift(by: look.clear && !main ? 1 : 0, color: look.plain)).padding(.horizontal, 12).frame(height: 26)
         .foregroundStyle(!main ? .primary : look.dark ? Theme.ink : .white)
         .background(!main ? .primary.opacity(0.1) : look.dark ? look.accent : Theme.fill, in: Capsule()).contentShape(Capsule())
     }
@@ -766,7 +766,7 @@ struct GoToPathPage: View {
                     .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             }
             Section("Customize") { FeatureRow(Prefs.pathKey); ForEach(Choice.path, id: \.key) { ChoiceRow($0) } }
-            LookSections(look: .path, veil: 0.65, name: "path box", standard: "clear Liquid Glass") { PathBarPreview() }
+            LookSections(look: .path, name: "box", standard: "Frosted Glass") { PathBarPreview() }
         }
         .onAppear {
             // Asks another program: not on the main thread.

@@ -272,7 +272,7 @@ struct ShelfPage: View {
                 Text("Dragging out works like a drag in Finder: on the same disk files move, so they leave the old folder. On another disk they are copied, and holding \u{2325} always copies. The shelf says which one it was. A file that macOS would soon delete, like a new screenshot dragged from its small preview, is saved on your Desktop first. Emptying the shelf, or quitting TouchSnap, never touches the files.")
                     .font(.callout).foregroundStyle(Theme.quiet).fixedSize(horizontal: false, vertical: true)
             }
-            LookSections(look: .shelf, name: "shelf", standard: "black Liquid Glass") { ShelfPreview() }
+            LookSections(look: .shelf, name: "shelf", standard: "black glass") { ShelfPreview() }
         }
     }
 
