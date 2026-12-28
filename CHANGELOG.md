@@ -8,6 +8,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - README: a new picture at the top, in the same calm look as the website.
 - Website: search engines now get the same questions and answers as the front page shows.
 - Website and README: the film of the Try It page shows today's settings.
+- README and website: the films of cut and paste, the right-click menu and Go to Path have the blue desktop and the neutral gray of today's app.
 
 ## [2.23.0] - 2026-12-28
 ### Added
