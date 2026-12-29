@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.24.0] - 2026-12-29
 ### Added
 - Six ready looks for the window, the shelf and the Go to Path box: Clear Glass, Frosted Glass, Midnight, Aurora, Sunset and Deep Sea. **Use Everywhere** gives all three the same look, and Undo takes it back.
 - In a gradient, each color has its own opacity.
