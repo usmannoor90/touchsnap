@@ -3,6 +3,14 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Website: the menu opens when you point at it, and shows what TouchSnap does for the trackpad, Finder and the shelf, one after the other. Phones have a menu now too.
+- Website: the size on disk is up to date, 17 MB.
+
+### Fixed
+- Website: with a file on the shelf, a link in the menu stopped halfway down the page.
+
 ## [2.24.0] - 2026-12-29
 ### Added
 - Six ready looks for the window, the shelf and the Go to Path box: Clear Glass, Frosted Glass, Midnight, Aurora, Sunset and Deep Sea. **Use Everywhere** gives all three the same look, and Undo takes it back.
