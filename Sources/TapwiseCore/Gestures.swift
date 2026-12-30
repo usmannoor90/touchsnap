@@ -139,6 +139,7 @@ struct Env {
             CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .scrollWheel))
     }
     var post: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?) -> Void = postMouseEvent
+    var postWithFlags: (CGEventType, CGPoint, CGMouseButton, Int64, CGPoint?, CGEventFlags) -> Void = postMouseEvent
     /// How long a tap here should hold its press in case a drag follows, 0 = not at all: a
     /// screen-selection tool covers this point, it is on the Desktop, or Mission Control is open.
     var holdTapAt: (CGPoint) -> Double = tapHoldTime
@@ -172,14 +173,31 @@ struct Env {
 var env = Env()
 private let dragPasteboard = NSPasteboard(name: .drag)
 
+/// macOS 27.3.1 can leave WindowServer's menu-tracking state stuck (pointer
+/// confined to a small area, no menu drawn, Esc ignored) when a bare
+/// rightMouseDown + rightMouseUp pair is posted back-to-back at .cghidEventTap.
+/// A synthetic Control+left-click uses the same native secondary-click path as
+/// a physical Control-click: instant, no selection change, no pointer trap.
+public var activeTouchFingers = 0
+
+func postControlClick(at loc: CGPoint) {
+    env.postWithFlags(.leftMouseDown, loc, .left, 1, nil, .maskControl)
+    env.postWithFlags(.leftMouseUp, loc, .left, 1, nil, .maskControl)
+}
+
 func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton = .left,
                     _ clickState: Int64 = 1, _ delta: CGPoint? = nil) {
+    postMouseEvent(type, loc, button, clickState, delta, [])
+}
+
+func postMouseEvent(_ type: CGEventType, _ loc: CGPoint, _ button: CGMouseButton,
+                    _ clickState: Int64, _ delta: CGPoint?, _ extraFlags: CGEventFlags) {
     guard let ev = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: loc, mouseButton: button)
     else { return }
     ev.setIntegerValueField(.mouseEventClickState, value: clickState)
     ev.setIntegerValueField(.eventSourceUserData, value: SYNTHETIC_TAG)
     // Carry held modifier keys so Cmd/Shift/Option/Ctrl + tap work like a click.
-    ev.flags = CGEventSource.flagsState(.hidSystemState).intersection(POSTED_FLAGS)
+    ev.flags = CGEventSource.flagsState(.hidSystemState).intersection(POSTED_FLAGS).union(extraFlags)
     if let delta {
         ev.setIntegerValueField(.mouseEventDeltaX, value: Int64(delta.x.rounded()))
         ev.setIntegerValueField(.mouseEventDeltaY, value: Int64(delta.y.rounded()))
@@ -475,6 +493,7 @@ final class Gestures {
             if fingers.filter({ (contacts[$0.identifier]?.density ?? 0) >= PALM_EDGE_MAX_DENSITY }).count > 1 { multiFrames += 1 }
             // A brief phantom second contact counts as one finger.
             let effective = (n == 1 || multiFrames >= MULTI_MIN_FRAMES) ? n : 1
+            activeTouchFingers = effective
             if !touching {
                 touchBegan(effective, fingers.compactMap { contacts[$0.identifier]?.since }.min() ?? now)
                 // Already down (state 4) when data comes back: a finger that was resting, not a tap. 65 measured touches all began in 1-3.
@@ -484,6 +503,8 @@ final class Gestures {
             // A real press is handled entirely by macOS; we must not add a
             // second click (that would toggle checkboxes twice, etc.).
             // Our own held or dragging press also reads as the button being down.
+            // Two-finger physical clicks are converted to Control+click in
+            // PressGuard (real button events, so no button-state desync).
             if !isDragging && heldTapPos == nil && !physicalClick && env.physicalButtonDown() {
                 physicalClick = true
                 dragStartPos = nil
@@ -491,6 +512,7 @@ final class Gestures {
                 log.debug("physical click, leaving it to macOS")
             }
         } else if touching {
+            activeTouchFingers = 0
             // Its contact is still on the pad, so it turned out to be a palm; or it was only the faint edge of one.
             touchEnded(now, palm: all.contains { tips[$0.identifier] != nil }
                 || tips.values.allSatisfy { $0.density < PALM_EDGE_MAX_DENSITY })
@@ -710,8 +732,7 @@ final class Gestures {
             && maxFingers == 2
             && duration < RIGHT_TAP_MAX_DURATION
             && maxCentroidTravel < RIGHT_TAP_MAX_CENTROID_TRAVEL {
-            env.post(.rightMouseDown, cur, .right, 1, nil)
-            env.post(.rightMouseUp, cur, .right, 1, nil)
+            postControlClick(at: cur)
             lastMultitouchTime = now
             forgetTaps()
             recordGesture(.rightClick)

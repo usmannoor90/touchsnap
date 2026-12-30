@@ -483,6 +483,27 @@ extension Engine_ {
             #expect(!pc.dropped(now: t0 + 8.2) && pc.posted == t0 + 8, "not judged before 0.5 s")
         }
 
+        private func mouse(_ type: CGEventType) -> CGEvent {
+            let ev = CGEvent(mouseEventSource: nil, mouseType: type,
+                             mouseCursorPosition: CGPoint(x: 100, y: 100), mouseButton: .left)!
+            ev.flags = []
+            return ev
+        }
+
+        @Test func twoFingerPhysicalPressBecomesControlClick() {
+            let g = PressGuard()
+            activeTouchFingers = 2
+            defer { activeTouchFingers = 0; g.controlClickUntil = 0 }
+            let down = g.handle(.leftMouseDown, mouse(.leftMouseDown))
+            #expect(down != nil && down!.flags.contains(.maskControl), "two-finger press becomes Control+click")
+            #expect(g.handle(.rightMouseDown, mouse(.rightMouseDown)) == nil, "native delayed right-down swallowed")
+            activeTouchFingers = 0
+            let up = g.handle(.leftMouseUp, mouse(.leftMouseUp))
+            #expect(up != nil && up!.flags.contains(.maskControl), "matching release stays Control+click")
+            let next = g.handle(.leftMouseDown, mouse(.leftMouseDown))
+            #expect(next != nil && !next!.flags.contains(.maskControl), "next one-finger click is untouched")
+        }
+
         @Test func clickSeenWhilePostingIsNotAMiss() {
             // Race: the tap can see our click before CGEventPost returns. That is
             // a hit, not a miss (this false alarm once caused a needless restart every few minutes).
