@@ -9,6 +9,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Website: the size on disk is up to date, 17 MB.
 
 ### Fixed
+- After Show or Hide Hidden Files, or after opening a new Finder tab with Go to Path, the next tap could act as if ⌘ was held.
 - Website: with a file on the shelf, a link in the menu stopped halfway down the page.
 
 ## [2.24.0] - 2026-12-29

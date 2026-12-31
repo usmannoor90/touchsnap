@@ -1010,3 +1010,8 @@ struct RCCutBroadcastTests {
     m.answer(target: here, matches: rows)
     #expect(opened == 1)
 }
+
+/// With ⌘ still on the key that goes up, macOS thinks it is held, and the next tap is a ⌘-click.
+@Test func aPressedShortcutIsLetGo() {
+    #expect(RightClickActions.keyPress(47, [.maskCommand, .maskShift]).map { $0.flags.contains(.maskCommand) } == [true, false])
+}

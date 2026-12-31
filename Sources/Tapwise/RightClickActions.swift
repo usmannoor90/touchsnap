@@ -105,11 +105,16 @@ final class RightClickActions {
 
     /// Presses a shortcut in the app in front.
     static func press(_ key: Int64, _ flags: CGEventFlags) {
+        keyPress(key, flags).forEach { $0.post(tap: .cghidEventTap) }
+    }
+
+    /// Let go without the flags: macOS remembers the last ones, and the next tap would be a ⌘-click (measured).
+    static func keyPress(_ key: Int64, _ flags: CGEventFlags) -> [CGEvent] {
         let src = CGEventSource(stateID: .hidSystemState)
-        for down in [true, false] {
+        return [true, false].compactMap { down in
             let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(key), keyDown: down)
-            e?.flags = flags
-            e?.post(tap: .cghidEventTap)
+            e?.flags = down ? flags : []
+            return e
         }
     }
 
