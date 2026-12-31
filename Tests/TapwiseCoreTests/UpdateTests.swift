@@ -64,4 +64,14 @@ struct UpdateTests {
         #expect(!signedLikeMe(URL(fileURLWithPath: "/System/Applications/Calculator.app")), "Apple's signature, another app")
         #expect(!signedLikeMe(URL(fileURLWithPath: "/etc/hosts")), "not signed at all")
     }
+
+    /// Calculator stands in for a download whose name and version are right, but not its signature.
+    @Test func aDownloadIsCheckedBeforeItIsInstalled() throws {
+        let app = URL(fileURLWithPath: "/System/Applications/Calculator.app"), id = "com.apple.calculator"
+        let version = try #require(Bundle(url: app)?.infoDictionary?["CFBundleShortVersionString"] as? String)
+        #expect(whyNotInstall(app, id: id, version: version)?.contains("signed by TouchSnap") == true)
+        #expect(whyNotInstall(app, id: id, version: "0.0")?.contains("TouchSnap 0.0") == true, "another version")
+        #expect(whyNotInstall(app, id: "io.github.usmannoor90.Tapwise", version: version)?.contains("TouchSnap \(version)") == true, "another app")
+        #expect(whyNotInstall(URL(fileURLWithPath: "/etc/hosts"), id: id, version: version) != nil, "no app at all")
+    }
 }

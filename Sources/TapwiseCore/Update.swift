@@ -50,6 +50,15 @@ public func updateOffer(fromRelease json: Data, current: String, asset: String =
     return UpdateOffer(version: version, zip: zip, notes: r.body ?? "", page: r.html_url)
 }
 
+/// Everything a downloaded app must pass before it takes this one's place: nil, or what is wrong with it.
+public func whyNotInstall(_ app: URL, id: String?, version: String) -> String? {
+    guard let bundle = Bundle(url: app), bundle.bundleIdentifier == id,
+          bundle.infoDictionary?["CFBundleShortVersionString"] as? String == version
+    else { return "The download isn\u{2019}t TouchSnap \(version)." }
+    guard signedLikeMe(app) else { return "The download isn\u{2019}t signed by TouchSnap, so it wasn\u{2019}t installed." }
+    return nil
+}
+
 /// The new app must meet this copy's own signing requirement (same app id and
 /// certificate). A development build signed ad hoc never matches, so it never updates.
 public func signedLikeMe(_ app: URL) -> Bool {

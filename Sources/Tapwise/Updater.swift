@@ -120,11 +120,8 @@ final class Updater: ObservableObject {
         do { try unzip.run() } catch { return "Couldn\u{2019}t unpack the update." }
         unzip.waitUntilExit()
         let new = dir.appendingPathComponent("TouchSnap.app")
-        guard unzip.terminationStatus == 0, let bundle = Bundle(url: new),
-              bundle.bundleIdentifier == Bundle.main.bundleIdentifier,
-              bundle.infoDictionary?["CFBundleShortVersionString"] as? String == version
-        else { return "The download isn\u{2019}t TouchSnap \(version)." }
-        guard signedLikeMe(new) else { return "The download isn\u{2019}t signed by TouchSnap, so it wasn\u{2019}t installed." }
+        guard unzip.terminationStatus == 0 else { return "Couldn\u{2019}t unpack the update." }
+        if let problem = whyNotInstall(new, id: Bundle.main.bundleIdentifier, version: version) { return problem }
         do {
             _ = try FileManager.default.replaceItemAt(Bundle.main.bundleURL, withItemAt: new)
         } catch {
