@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.24.1] - 2026-12-31
 ### Changed
 - Website: the menu opens when you point at it, and shows what TouchSnap does for the trackpad, Finder and the shelf, one after the other. Phones have a menu now too.
 - Website: the size on disk is up to date, 17 MB.
