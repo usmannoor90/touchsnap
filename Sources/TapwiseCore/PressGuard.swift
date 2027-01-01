@@ -394,6 +394,10 @@ final class PressGuard {
     @Locked var port: CFMachPort?
     @Locked var finderKeys: FinderKeys?
     var swallowUp = false
+    /// While a two-finger physical click is in progress, tag its real button
+    /// events with Control so macOS treats them as an instant right-click
+    /// without changing selection or desyncing the button state.
+    var controlClickUntil = 0.0
     var timeouts: [Double] = []
     var turnedOff = false  // macOS turned the tap off: maybe the permission is gone (see TrustWatch)
     var failed = false  // set by the tap thread, handled by the supervisor
@@ -405,7 +409,8 @@ final class PressGuard {
 
     @discardableResult
     func start() -> Bool {
-        var mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue)
+        var mask = CGEventMask(1 << CGEventType.leftMouseDown.rawValue | 1 << CGEventType.leftMouseUp.rawValue
+                               | 1 << CGEventType.rightMouseDown.rawValue | 1 << CGEventType.rightMouseUp.rawValue)
         if features.finderKeys || features.finderCut || features.pathKey {
             mask |= CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
         }
@@ -497,6 +502,27 @@ final class PressGuard {
         if event.getIntegerValueField(.eventSourceUserData) == SYNTHETIC_TAG {
             if type == .leftMouseDown { postCheck.seen = env.monotonic() }
             return event  // one of ours
+        }
+        // Native right-button events from a two-finger gesture would compete
+        // with our synthetic Control+click (and on 27.3.1 can trap the pointer).
+        if features.rightClick && activeTouchFingers >= 2,
+           type == .rightMouseDown || type == .rightMouseUp {
+            log.debug("native two-finger right button swallowed")
+            return nil
+        }
+        // A two-finger physical press emits a hardware left click. Retag it as
+        // Control+click (real down/up, so subsequent one-finger clicks stay intact).
+        if features.rightClick && type == .leftMouseDown,
+           activeTouchFingers >= 2 || env.monotonic() < controlClickUntil {
+            controlClickUntil = env.monotonic() + 0.5
+            event.flags.insert(.maskControl)
+            log.debug("two-finger physical press retagged as Control+click")
+            return event
+        }
+        if type == .leftMouseUp && env.monotonic() < controlClickUntil {
+            event.flags.insert(.maskControl)
+            controlClickUntil = 0
+            return event
         }
         if type == .leftMouseDown {
             if anyDragActive() {

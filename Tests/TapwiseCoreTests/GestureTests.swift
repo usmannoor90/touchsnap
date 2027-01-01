@@ -57,6 +57,13 @@ final class Fake {
                 ev.append("\(names[type]!)\(clickState)")
             }
         }
+        env.postWithFlags = { [unowned self] type, p, b, c, d, flags in
+            if flags.contains(.maskControl) {
+                let names: [CGEventType: String] = [.leftMouseDown: "Cdown", .leftMouseUp: "Cup"]
+                if let name = names[type] { self.ev.append("\(name)\(c)"); return }
+            }
+            env.post(type, p, b, c, d)
+        }
         return Gestures()
     }
 
@@ -107,7 +114,7 @@ func fingertip(_ id: Int32 = 0, _ x: Float = 0.5, _ y: Float = 0.5, size: Float 
 let TAP = ["Ldown1", "Lup1"]
 let DOUBLE = TAP + ["Ldown2", "Lup2"]
 let DRAG = ["Ldown1", "drag", "Lup1"]
-let RIGHT = ["Rdown1", "Rup1"]
+let RIGHT = ["Cdown1", "Cup1"]
 let ONE: [(Int32, Float, Float)] = [(0, 0.5, 0.5)]
 let PHANTOM: [(Int32, Float, Float)] = [(0, 0.5, 0.5), (9, 0.52, 0.5)]
 let TWO: [(Int32, Float, Float)] = [(0, 0.4, 0.5), (1, 0.6, 0.5)]
