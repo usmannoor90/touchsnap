@@ -1,9 +1,48 @@
 import Foundation
 import Metal
 import Testing
+@testable import Tapwise
 @testable import TapwiseCore
 
+/// Settings that never reach the disk: a real store leaves a file in Library/Preferences, also after it is removed.
+private final class InMemory: UserDefaults {
+    private var kept: [String: Any] = [:]
+    override func object(forKey key: String) -> Any? { kept[key] }
+    override func set(_ value: Any?, forKey key: String) { kept[key] = value }
+    override func set(_ value: Bool, forKey key: String) { kept[key] = value }
+    override func set(_ value: Int, forKey key: String) { kept[key] = value }
+    override func removeObject(forKey key: String) { kept[key] = nil }
+}
+
 struct SettingsLogicTests {
+    /// A backup brings back what was saved, and a wrong or foreign file changes nothing it shouldn't.
+    @Test func aBackupBringsTheSettingsBack() throws {
+        let old = InMemory(), new = InMemory()
+        old.set(false, forKey: "tapDrag")
+        old.set(0x123456, forKey: "rippleOwnColor")
+        old.set("secret", forKey: "somethingElse")
+        var menu = RCSettings.default
+        menu.addApp(name: "TextEdit", path: "/System/Applications/TextEdit.app")
+        let file = try Prefs.backup(of: old, menu: menu)
+        #expect(!String(decoding: file, as: UTF8.self).contains("secret"))
+
+        new.set(5, forKey: "shelfSpot1")  // not in the backup: back to its standard
+        #expect(try Prefs.restore(file, to: new) == menu)
+        #expect(new.object(forKey: "tapDrag") as? Bool == false)
+        #expect(new.object(forKey: "rippleOwnColor") as? Int == 0x123456)
+        #expect(new.object(forKey: "shelfSpot1") == nil)
+
+        let foreign = try PropertyListSerialization.data(fromPropertyList: ["settings": ["somethingElse": 1, "tapDrag": ["a list"]],
+                                                                             "rightClickMenu": JSONEncoder().encode(menu)], format: .xml, options: 0)
+        _ = try Prefs.restore(foreign, to: new)
+        #expect(new.object(forKey: "somethingElse") == nil && !(new.object(forKey: "tapDrag") is [String]))
+
+        new.set(true, forKey: "tapDrag")
+        #expect(throws: (any Error).self) { try Prefs.restore(Data("no list".utf8), to: new) }
+        #expect(throws: (any Error).self) { try Prefs.restore(PropertyListSerialization.data(fromPropertyList: ["other": 1], format: .xml, options: 0), to: new) }
+        #expect(new.object(forKey: "tapDrag") as? Bool == true)
+    }
+
     /// Each of these is forgotten, or in somebody's way, when the app starts again.
     @Test func startsFreshOnlyWhenNothingIsLost() {
         func can(working: Bool = true, updating: Bool = false, boxOpen: Bool = false, cut: Int = 0, shelved: Int = 0,
