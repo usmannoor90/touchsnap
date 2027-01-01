@@ -209,7 +209,7 @@ struct ShelfDemo: View {
             let open = ramp(t, 0.6, 0.85) - ramp(t, 3.9, 4.2)
             let shelf: CGRect
             switch place {
-            case .notch: shelf = CGRect(x: size.width / 2 - 34 - 14 * open, y: -12, width: 68 + 28 * open, height: 24 + 42 * open)
+            case .notch: shelf = CGRect(x: size.width / 2 - 34 - 14 * CGFloat(open), y: -12, width: 68 + 28 * open, height: 24 + 42 * open)
             case .side: shelf = CGRect(x: size.width - 70 * open, y: size.height / 2 - 34, width: 82, height: 68)
             case .floating: shelf = CGRect(x: size.width / 2 - 48, y: size.height - 66 * open, width: 96, height: 54)
             }
