@@ -352,6 +352,9 @@ public func rcIsFolder(_ path: String) -> Bool {
     return FileManager.default.fileExists(atPath: path, isDirectory: &d) && d.boolValue
 }
 
+/// The user's real home folder: in the sandboxed extension NSHomeDirectory() is its container.
+public let rcRealHome = String(cString: getpwuid(getuid())!.pointee.pw_dir)
+
 /// Requests come over a channel any local program can post to. Refuse any that
 /// touch system or Library folders (login items, app containers), after
 /// resolving ".." and symlinks. The user's cloud files live in Library too: those are fine.
@@ -565,12 +568,13 @@ public func rcUniqueURL(in dir: URL, base: String, ext: String?, exists: (URL) -
 }
 
 public enum RCError: LocalizedError {
-    case notAFolder(String), intoItself(String), appFolder, unsupported
+    case notAFolder(String), intoItself(String), appFolder, drive, unsupported
     public var errorDescription: String? {
         switch self {
         case .notAFolder(let p): return "\u{201C}\(p)\u{201D} is not a folder that exists."
         case .intoItself(let p): return "\u{201C}\((p as NSString).lastPathComponent)\u{201D} can\u{2019}t go inside itself."
         case .appFolder: return "This iCloud folder belongs to an app, which would lose its files."
+        case .drive: return "This is a whole drive, and moving it would empty it. Open it and move what is inside."
         case .unsupported: return "TouchSnap can't do that here."
         }
     }
@@ -756,6 +760,7 @@ public func rcMove(_ items: [URL], into dir: URL, home: String = NSHomeDirectory
         let from = item.deletingLastPathComponent().resolvingSymlinksInPath().path + "/" + item.lastPathComponent
         if (from as NSString).deletingLastPathComponent == to { moved.append(item); continue }
         if rcIsCloudAppFolder(from, home: home) { failed.append((item, RCError.appFolder)); continue }
+        if (try? item.resourceValues(forKeys: [.isVolumeKey]))?.isVolume == true { failed.append((item, RCError.drive)); continue }
         if to == from || to.hasPrefix(from + "/") { failed.append((item, RCError.intoItself(item.path))); continue }
         guard let attrs = try? fm.attributesOfItem(atPath: item.path) else {
             failed.append((item, CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: item.path]))); continue

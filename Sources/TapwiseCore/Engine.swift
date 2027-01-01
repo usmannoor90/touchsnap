@@ -377,7 +377,7 @@ public final class Engine {
         try? FileManager.default.createDirectory(atPath: (LOCK_PATH as NSString).deletingLastPathComponent,
                                                  withIntermediateDirectories: true)
         let fd = open(LOCK_PATH, O_CREAT | O_RDWR, 0o644)
-        guard fd >= 0 else { return false }
+        guard fd >= 0 else { return true }  // no lock file possible: working taps matter more than a second copy
         if flock(fd, LOCK_EX | LOCK_NB) != 0 {
             close(fd)
             return false

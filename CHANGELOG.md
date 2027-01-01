@@ -7,7 +7,14 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Changed
 - Copy Diagnostics also says which Mac you have and how big its trackpad is, so a bug report tells us more.
 - Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The settings window and the open and save windows are opened there for real.
-- README: says honestly that nobody has told us yet how a Magic Trackpad works.
+- A new version is only published when the tests pass on all of these Macs.
+- Website: says honestly that nobody has told us yet how a Magic Trackpad works.
+
+### Fixed
+- Cut and Paste Here on a whole drive, like a USB stick, moved everything off it. TouchSnap leaves drives alone now and says so.
+- An update that needs a newer macOS than yours is no longer installed.
+- macOS 13: the two-finger tap tile and the Prism ripple have an icon.
+- TouchSnap said another copy was running when it only couldn't make a file in the Caches folder.
 
 ## [2.24.1] - 2026-12-31
 ### Changed

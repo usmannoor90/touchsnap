@@ -154,7 +154,10 @@ struct ShelfLookTests {
         }
         func contrast(_ a: Int, _ b: Int) -> Double { (max(light(a), light(b)) + 0.05) / (min(light(a), light(b)) + 0.05) }
         func over(_ top: Int, _ under: Int) -> Int {
-            [16, 8, 0].reduce(0) { $0 | Int(Double(top >> $1 & 255) * 0.85 + Double(under >> $1 & 255) * 0.15) << $1 }
+            [16, 8, 0].reduce(0) { sum, shift in  // in steps: Xcode 26.3 gives up on it as one sum
+                let a = Double((top >> shift) & 255), b = Double((under >> shift) & 255)
+                return sum | (Int(a * 0.85 + b * 0.15) << shift)
+            }
         }
         #expect(ShelfLook.shade(ShelfLook.black, own: 0, deep: true) == 0)
         for own in [0xFF0000, 0x0000FF, 0xFFFF00, 0x000000, 0xFFFFFF, 0xE0457B] {

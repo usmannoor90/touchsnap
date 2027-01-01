@@ -26,7 +26,7 @@ enum Prefs {
                 symbol: "hand.draw", path: \.tapDrag),
         Toggle_(key: "rightClick", title: "Two-finger tap to right-click", short: "Right-click",
                 detail: "Tap with two fingers to open the menu. Ignored at the end of a scroll.",
-                symbol: "hand.point.up.left.and.text", path: \.rightClick),
+                symbol: "hand.point.up.left", path: \.rightClick),
     ]
     static let system = [
         Toggle_(key: "finderKeys", title: "Return opens, Delete goes back", short: "Return, Delete",

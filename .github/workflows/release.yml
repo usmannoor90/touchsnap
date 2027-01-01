@@ -28,6 +28,7 @@ jobs:
       - run: sw_vers && uname -m && swift test
 
   build:
+    needs: other-macs  # no release while another macOS fails
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4

@@ -142,7 +142,7 @@ struct Env {
     /// How long a tap here should hold its press in case a drag follows, 0 = not at all: a
     /// screen-selection tool covers this point, it is on the Desktop, or Mission Control is open.
     var holdTapAt: (CGPoint) -> Double = tapHoldTime
-    var onDesktop: (CGPoint) -> Bool = { isDesktop(windowsOnScreen(), at: $0) }
+    var onDesktop: (CGPoint) -> Bool = { isDesktop(windowsOnScreen().map { ($0.layer, $0.owner, $0.bounds) }, at: $0) }
     /// Asks, off the touch thread, whether what's at this point is already
     /// selected; answers later on the state lock (see Selection.swift).
     var askSelected: (CGPoint, @escaping (Bool) -> Void) -> Void = askSelectedAt
@@ -242,28 +242,22 @@ func isFullScreen(_ windows: [(layer: Int, pid: Int32, bounds: CGRect)], pid: In
 
 /// Is app `pid` full screen on the main display, on the desktop now on screen?
 public func appIsFullScreen(_ pid: Int32) -> Bool {
-    guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
-    else { return false }
-    let windows = list.compactMap { w -> (layer: Int, pid: Int32, bounds: CGRect)? in
-        guard let layer = w[kCGWindowLayer as String] as? Int, let owner = w[kCGWindowOwnerPID as String] as? Int32,
-              let d = w[kCGWindowBounds as String] as? NSDictionary, let b = CGRect(dictionaryRepresentation: d) else { return nil }
-        return (layer, owner, b)
-    }
-    return isFullScreen(windows, pid: pid, display: CGDisplayBounds(CGMainDisplayID()))
+    isFullScreen(windowsOnScreen().map { ($0.layer, $0.pid, $0.bounds) }, pid: pid, display: CGDisplayBounds(CGMainDisplayID()))
 }
 
-private func windowsOnScreen() -> [(layer: Int, owner: String, bounds: CGRect)] {
+/// Every window on the screen, front to back, in CGEvent coordinates. The only place that asks macOS for them.
+public func windowsOnScreen() -> [(id: Int, pid: pid_t, layer: Int, owner: String, bounds: CGRect)] {
     let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
     return list.compactMap { w in
-        guard let layer = w[kCGWindowLayer as String] as? Int,
-              let d = w[kCGWindowBounds as String] as? NSDictionary,
+        guard let id = w[kCGWindowNumber as String] as? Int, let pid = w[kCGWindowOwnerPID as String] as? pid_t,
+              let layer = w[kCGWindowLayer as String] as? Int, let d = w[kCGWindowBounds as String] as? NSDictionary,
               let b = CGRect(dictionaryRepresentation: d) else { return nil }
-        return (layer, w[kCGWindowOwnerName as String] as? String ?? "", b)
+        return (id, pid, layer, w[kCGWindowOwnerName as String] as? String ?? "", b)
     }
 }
 
 func tapHoldTime(_ p: CGPoint) -> Double {
-    let windows = windowsOnScreen(), screens = activeDisplayBounds()
+    let windows = windowsOnScreen().map { (layer: $0.layer, owner: $0.owner, bounds: $0.bounds) }, screens = activeDisplayBounds()
     if windows.contains(where: { isSelectionOverlay(layer: $0.layer, owner: $0.owner, bounds: $0.bounds, at: p, screens: screens) })
         || isDesktop(windows, at: p) { return HELD_ARM_WINDOW }
     // Only the usual tap-tap-drag rhythm: a tap there opens a window, and waiting longer felt slow.

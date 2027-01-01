@@ -51,10 +51,15 @@ public func updateOffer(fromRelease json: Data, current: String, asset: String =
 }
 
 /// Everything a downloaded app must pass before it takes this one's place: nil, or what is wrong with it.
-public func whyNotInstall(_ app: URL, id: String?, version: String) -> String? {
+public func whyNotInstall(_ app: URL, id: String?, version: String, on macOS: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String? {
     guard let bundle = Bundle(url: app), bundle.bundleIdentifier == id,
           bundle.infoDictionary?["CFBundleShortVersionString"] as? String == version
     else { return "The download isn\u{2019}t TouchSnap \(version)." }
+    // An app this macOS can't open must not replace one that works.
+    if let needs = bundle.infoDictionary?["LSMinimumSystemVersion"] as? String,
+       updateIsNewer(needs, than: "\(macOS.majorVersion).\(macOS.minorVersion).\(macOS.patchVersion)") {
+        return "TouchSnap \(version) needs macOS \(needs) or later. This version keeps working."
+    }
     guard signedLikeMe(app) else { return "The download isn\u{2019}t signed by TouchSnap, so it wasn\u{2019}t installed." }
     return nil
 }

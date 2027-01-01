@@ -358,6 +358,14 @@ private final class Handler: NSObject, RCMenuHandler {
         #expect(r.moved.isEmpty && r.failed.isEmpty)
     }
 
+    /// The file manager moves nothing: without the check this would be the Mac's own drive.
+    @Test func aWholeDriveIsNeverMoved() throws {
+        class Still: FileManager { override func moveItem(at a: URL, to b: URL) throws { throw CocoaError(.featureUnsupported) } }
+        let r = rcMove([URL(fileURLWithPath: "/System/Volumes/Data")], into: try tempDir(), fm: Still())
+        #expect(r.moved.isEmpty && r.copied.isEmpty)
+        #expect(r.failed.first?.1.localizedDescription == RCError.drive.localizedDescription)
+    }
+
     /// Edge's updater keeps spare copies that open files too, and deletes them later.
     @Test func spareCopiesOfAnAppAreNotOffered() {
         let edge = URL(fileURLWithPath: "/Applications/Edge.app"), spare = URL(fileURLWithPath: "/Users/me/Library/EdgeUpdater/1/Edge.app")

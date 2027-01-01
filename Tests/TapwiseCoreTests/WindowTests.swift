@@ -5,7 +5,7 @@ import Testing
 @testable import TapwiseCore
 
 /// Real windows, for the macOS versions nobody here has. Only on GitHub's Macs: the pages read and may save the user's own settings.
-@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["CI"] != nil)) @MainActor struct WindowTests {
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] != nil)) @MainActor struct WindowTests {
     private func wait(_ seconds: Double) { RunLoop.main.run(until: Date() + seconds) }
 
     /// All words in a window, asked for as VoiceOver does.
@@ -24,9 +24,13 @@ import Testing
             let w = NSWindow(contentViewController: NSHostingController(rootView: RootView(page: page)))
             w.isReleasedWhenClosed = false
             w.orderFrontRegardless()
-            wait(0.7)
-            let all = (axValue(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).flatMap { words($0) }
-            #expect(all.count > 20, "\(page.rawValue): the list of pages alone has fewer")
+            let enough = SettingsPage.allCases.count + 10  // the list of pages alone has fewer
+            var all: [String] = []
+            for _ in 0..<25 where all.count <= enough {  // a busy Mac answers late
+                wait(0.2)
+                all = (axValue(app, kAXWindowsAttribute) as? [AXUIElement] ?? []).flatMap { words($0) }
+            }
+            #expect(all.count > enough, "\(page.rawValue) has only \(all.count) words")
             w.orderOut(nil)
         }
     }
