@@ -11,7 +11,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 
 ### Changed
 - Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
-- Website and README: the official badges of MacBase, MacPip, SourceForge, Awesome and OpenSSF Baseline, as our own copies, so these sites don't see who visits. The website also has the one of Mac App Index. There they are stickers on a trackpad that you can drag around. On phones "Back to top" is no longer cut off.
+- Website and README: the official badges of MacBase, MacPip, SourceForge, Awesome and OpenSSF Baseline, as our own copies, so these sites don't see who visits. The website also has the one of Mac App Index. There they are stickers on a trackpad that you can drag around. A tap-drag on one only moves it; a click opens its page. On phones "Back to top" is no longer cut off.
 - The website's share picture and the README banner show the Finder window in its real dark grey.
 
 ## [2.24.2] - 2027-01-01
