@@ -13,6 +13,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The open and save windows are opened there for real, and the settings window on the Macs with an Apple chip.
 - A new version is only published when the tests pass on all of these Macs.
 - Website: says honestly that nobody has told us yet how a Magic Trackpad works.
+- Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
 
 ### Fixed
 - Intel MacBook Pros with two graphics chips: the tap ripple uses the one that needs less power.

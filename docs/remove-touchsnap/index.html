@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to remove TouchSnap from your Mac completely</title>
+<meta name="description" content="Quit TouchSnap, turn macOS’s own Tap to click back on, move the app to the Trash, and delete the small files it leaves behind.">
+<meta name="theme-color" content="#f4f5f6">
+<link rel="canonical" href="https://usmannoor90.github.io/touchsnap/remove-touchsnap/">
+<link rel="icon" href="../logo.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="TouchSnap">
+<meta property="og:title" content="How to remove TouchSnap completely">
+<meta property="og:description" content="Quit TouchSnap, turn macOS’s own Tap to click back on, move the app to the Trash, and delete the small files it leaves behind.">
+<meta property="og:image" content="https://usmannoor90.github.io/touchsnap/og.png">
+<meta property="og:url" content="https://usmannoor90.github.io/touchsnap/remove-touchsnap/">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":"How to remove TouchSnap from your Mac completely","dateModified":"2027-01-01","author":{"@type":"Person","name":"usmannoor90","url":"https://github.com/usmannoor90"},"image":"https://usmannoor90.github.io/touchsnap/og.png","mainEntityOfPage":"https://usmannoor90.github.io/touchsnap/remove-touchsnap/"}
+</script>
+<link rel="stylesheet" href="../guide.css">
+<script src="../guide.js" defer></script>
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="brand" href="../"><img src="../logo.png" alt="">TouchSnap</a>
+  <a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download</a>
+</nav>
+<main>
+<header class="hero">
+<div>
+<p class="meta">Help · Updated 1 January 2027, for TouchSnap 2.24.1</p>
+<h1>Remove TouchSnap completely</h1>
+<p class="lead">Sorry to see you go. Most of it is done in two minutes. The last part, deleting the small files it leaves behind, is up to you.</p>
+</div>
+<div class="pic" role="img" aria-label="Quit TouchSnap, turn Tap to click on, move the app to the Trash"><div class="card keys"><div><span>1</span><b>Quit</b></div><div><span>2</span><b>Tap to click on</b></div><div><span>3</span><b>Move to Trash</b></div></div></div>
+</header>
+<div class="cols">
+<aside><nav class="toc" aria-label="On this page"><b>On this page</b>
+<a class="h2" href="#only-need-a-break">Only need a break?</a>
+<a class="h2" href="#remove-the-app">Remove the app</a>
+<a class="h2" href="#delete-what-it-saved">Delete what it saved</a>
+<a class="h2" href="#with-homebrew">With Homebrew</a>
+<a class="h2" href="#what-else-changed-on-your-mac">What else changed on your Mac</a>
+</nav></aside>
+<article>
+<div class="box">
+<p><strong>The one step people forget:</strong> turn macOS’s own <em>Tap to click</em> back on. TouchSnap asked you to turn it off, so without TouchSnap your taps do nothing. Until then, press the trackpad down to click.</p>
+</div>
+
+<h2 id="only-need-a-break">Only need a break?</h2>
+<p>Click TouchSnap in the menu bar and choose Pause. macOS handles the trackpad as usual until you resume. Taps then need macOS’s own <em>Tap to click</em> too.</p>
+
+<h2 id="remove-the-app">Remove the app</h2>
+<ol>
+<li>Open TouchSnap’s window and, on <strong>General</strong>, switch off <em>Start TouchSnap at login</em>.</li>
+<li>Click TouchSnap in the menu bar and choose <strong>Quit</strong>.</li>
+<li>Open <strong>System Settings → Trackpad</strong> and turn on <strong>Tap to click</strong>.</li>
+<li>If you used tap to drag before: <strong>System Settings → Accessibility → Pointer Control → Trackpad Options</strong>, and turn on <em>Use trackpad for dragging</em>.</li>
+<li>Move <strong>TouchSnap</strong> from the Applications folder to the Trash.</li>
+<li>Open <strong>System Settings → Privacy &amp; Security → Accessibility</strong> (System &amp; App Protection Override on macOS 27.3 and later), pick TouchSnap and click <strong>−</strong>.</li>
+</ol>
+
+<h2 id="delete-what-it-saved">Delete what it saved</h2>
+<p>TouchSnap saves your switches, your looks and your right-click menu in your home folder, under Tapwise, the app’s first name. In Finder, press <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>G</kbd>, paste a line, and move what you find to the Trash:</p>
+<pre><code>~/Library/Application Support/Tapwise
+~/Library/Preferences/io.github.usmannoor90.Tapwise.plist
+~/Library/Caches/io.github.usmannoor90.Tapwise.lock</code></pre>
+<p>Keep the first two if you may come back. macOS adds a few folders of its own for the app. They hold nothing you need:</p>
+<pre><code>~/Library/Caches/io.github.usmannoor90.Tapwise
+~/Library/HTTPStorages/io.github.usmannoor90.Tapwise
+~/Library/Containers/io.github.usmannoor90.Tapwise.FinderExtension
+~/Library/Application Scripts/io.github.usmannoor90.Tapwise.FinderExtension</code></pre>
+
+<h2 id="with-homebrew">With Homebrew</h2>
+<p>This removes the app and the first three files. Do steps 3, 4 and 6 above by hand.</p>
+<pre><code>brew uninstall --zap --cask touchsnap</code></pre>
+
+<h2 id="what-else-changed-on-your-mac">What else changed on your Mac</h2>
+<p>If your double-click speed was too fast for double-taps, TouchSnap made it a little slower, and it stays that way. You can change it in <strong>System Settings → Accessibility → Pointer Control</strong>. TouchSnap has no account and no server, so there’s nothing else to delete.</p>
+<p>Did something not work? A short <a href="https://github.com/usmannoor90/touchsnap/issues">note on GitHub</a> helps us fix it for the next person.</p>
+</article>
+</div>
+</main>
+<footer>
+<h2>Other guides</h2>
+<ul class="guides">
+<li><a href="../mac-trackpad-drag-delay/"><b>Fix the Mac drag delay</b><span>Why a file stays stuck after you lift your finger, and four ways to stop it.</span></a></li>
+<li><a href="../cut-and-paste-files-mac/"><b>Cut and paste files</b><span>Move files with the keyboard, with ⌥⌘V or like on Windows.</span></a></li>
+<li><a href="../mac-finder-enter-open-backspace-back/"><b>Enter and Backspace in Finder</b><span>The keys that open a file and go back to the last folder.</span></a></li>
+<li><a href="../mac-finder-new-file-right-click/"><b>New File on right-click</b><span>Make an empty file, with and without an app.</span></a></li>
+<li><a href="../select-files-different-folders-mac/"><b>Select files from different folders</b><span>Gather files from several folders, and move them in one go.</span></a></li>
+</ul>
+<div class="last">
+<img src="../logo.png" width="72" height="72" alt="">
+<p><b>TouchSnap</b><br>Your trackpad, without the wait. Free and open source.</p>
+<a class="btn" href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip">Download for Mac</a>
+<a class="btn ghost" href="../">See what it does</a>
+</div>
+<p class="small"><a href="../bettertouchtool-or-touchsnap/">BetterTouchTool or TouchSnap?</a><a href="../mac-drag-lock/">Drag lock on a Mac</a><a href="../remove-touchsnap/">Remove TouchSnap</a><a href="../press/">Press kit</a><a href="../#faq">Questions</a><a href="https://github.com/usmannoor90/touchsnap/issues">Report a problem</a><a href="../privacy/">Privacy and terms</a><a href="https://github.com/usmannoor90/touchsnap">Source code</a></p>
+<div class="name" aria-hidden="true">TouchSnap</div>
+</footer>
+</body>
+</html>
