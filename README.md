@@ -8,6 +8,11 @@ And Finder gets the tools you miss from Windows.</p>
 
 <p align="center"><a href="https://github.com/usmannoor90/touchsnap/releases/latest/download/TouchSnap.zip"><b>Download for Mac</b></a> · free and open source · macOS 13 or later · <a href="https://usmannoor90.github.io/touchsnap/">Website</a> · <a href="https://www.patreon.com/TouchSnap">☕ Support on Patreon</a></p>
 
+<p align="center"><a href="https://macbase.app/apps/touchsnap?ref=badge"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/macbase-badge.svg"><img src="docs/media/macbase-badge-light.svg" height="48" alt="Featured on MacBase"></picture></a>&nbsp;&nbsp;
+<a href="https://macpip.com/apps/touchsnap?ref=badge"><img src="docs/media/macpip-badge.svg" height="48" alt="TouchSnap is listed on MacPip"></a>&nbsp;&nbsp;
+<a href="https://sourceforge.net/projects/touchsnap/"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/sourceforge-badge.svg"><img src="docs/media/sourceforge-badge-light.svg" height="28" alt="TouchSnap on SourceForge"></picture></a>&nbsp;&nbsp;
+<a href="https://github.com/jaywcjlove/awesome-swift-macos-apps"><img src="docs/media/awesome-badge.svg" height="28" alt="Mentioned in Awesome Swift macOS Apps"></a></p>
+
 <p align="center"><img src="docs/tapwise-demo.gif" width="640" alt="TouchSnap's Try It board, played by scripted taps: a tap, a double-tap, a two-finger right-click and a tap-tap-drag of the knight that drops the moment the finger lifts, each with its own water ripple"></p>
 
 ## What it does
