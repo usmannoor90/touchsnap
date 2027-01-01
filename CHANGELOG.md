@@ -9,11 +9,14 @@ All notable changes. Each version's section becomes its GitHub release notes
 - About & Help has buttons for the website and for what is new in each version.
 
 ### Changed
+- Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
+
+## [2.24.2] - 2027-01-01
+### Changed
 - Copy Diagnostics also says which Mac you have and how big its trackpad is, so a bug report tells us more.
 - Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The open and save windows are opened there for real, and the settings window on the Macs with an Apple chip.
 - A new version is only published when the tests pass on all of these Macs.
 - Website: says honestly that nobody has told us yet how a Magic Trackpad works.
-- Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
 
 ### Fixed
 - Return and Delete in Finder could stop working for up to 5 seconds when Finder was busy, mostly on slower Macs. TouchSnap asks Finder again right away now.
