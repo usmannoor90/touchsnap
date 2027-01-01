@@ -26,6 +26,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && uname -m && swift test
+      - name: Show where it crashed
+        if: failure()
+        run: |
+          sleep 15  # macOS writes the report a little later
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do [ -e "$f" ] && python3 scripts/crash-place.py "$f"; done; true
 
   build:
     needs: other-macs  # no release while another macOS fails
