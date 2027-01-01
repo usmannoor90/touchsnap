@@ -127,6 +127,14 @@ extension Engine_ {
             #expect(g.handle(.keyDown, held(0)).map(code) == 0, "other held keys repeat as usual")
         }
 
+        // After a slow answer TouchSnap forgets Finder. It then waited up to 5 s before it looked again, and Return renamed.
+        @Test func asksFinderAgainRightAfterASlowAnswer() {
+            let fk = FinderKeys()
+            #expect(fk.finder() != nil)
+            fk.app = nil
+            #expect(fk.finder() != nil)
+        }
+
         // Spotlight over an upload window: the file list keeps its focus there, so the
         // remembered answer must still check for a launcher, or Delete can't erase in Spotlight.
         @Test func launcherOverAFilePicker() {

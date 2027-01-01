@@ -48,11 +48,11 @@ before="$(opens_after 36)"
 open /Applications/TouchSnap.app
 sleep 10
 after=""
-for _ in 1 2 3 4 5; do after="$after$(opens_after 36), "; done
+for _ in 1 2 3 4 5 6 7 8 9 10; do after="$after$(opens_after 36), "; done
 finder="$(opens_after "125 using command down")"  # last, so TouchSnap gets the first and slowest opening
-log show --last 2m --info --predicate "subsystem == \"$id\"" --style compact | tail -20
+log show --last 2m --info --predicate "subsystem == \"$id\"" --style compact | tail -40
 ps -axo pid,etime,%cpu,rss,comm | grep "[T]ouchSnap.app/Contents/MacOS" || { echo "::error::TouchSnap isn't running any more"; exit 1; }
-echo "$(uname -m), macOS $(sw_vers -productVersion): the folder opens with Return without TouchSnap: $before, with TouchSnap, five times: ${after}with Finder's own Command-Down: $finder"
+echo "$(uname -m), macOS $(sw_vers -productVersion): the folder opens with Return without TouchSnap: $before, with TouchSnap, ten times: ${after}with Finder's own Command-Down: $finder"
 [ "$before" = never ] && [[ "$after" != *never* ]] && exit
 echo "::error::Return in Finder didn't do what it should"
 select_inside "$dir"

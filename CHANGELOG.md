@@ -11,6 +11,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Website: says honestly that nobody has told us yet how a Magic Trackpad works.
 
 ### Fixed
+- Return and Delete in Finder could stop working for up to 5 seconds when Finder was busy, mostly on slower Macs. TouchSnap asks Finder again right away now.
 - Intel MacBook Pros with two graphics chips: the tap ripple uses the one that needs less power.
 - Cut and Paste Here on a whole drive, like a USB stick, moved everything off it. TouchSnap leaves drives alone now and says so.
 - An update that needs a newer macOS than yours is no longer installed.
