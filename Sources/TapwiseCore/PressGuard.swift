@@ -121,8 +121,7 @@ final class FinderKeys {
     private var lastFocused: AXUIElement?, lastPanel: FilePicker?, lastIsList = false
     var busy = false  // the app in front was too slow to answer
     private var stopped = false
-    private var app: AXUIElement?
-    private var nextLookup = 0.0
+    var app: AXUIElement?
 
     func start() {
         let t = Thread { [self] in
@@ -146,11 +145,8 @@ final class FinderKeys {
         inPicker = false
     }
 
-    private func finder() -> AXUIElement? {
+    func finder() -> AXUIElement? {
         if let app { return app }
-        let now = env.monotonic()
-        if now < nextLookup { return nil }
-        nextLookup = now + 5
         guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder")
             .first?.processIdentifier else { return nil }
         let a = AXUIElementCreateApplication(pid)
@@ -173,7 +169,10 @@ final class FinderKeys {
         return FinderKeys.decide(
             frontmost: {
                 let (err, front) = attr(app, "AXFrontmost")
-                if err != .success { self.app = nil }  // Finder restarted or is not answering
+                if err != .success {  // Finder restarted or is too slow: look for it again next time, without a pause
+                    self.app = nil
+                    log.info("Finder didn't answer (\(err.rawValue)): Return and Delete are normal keys until it does")
+                }
                 return (front as? Bool) ?? false
             },
             launcherOpen: FinderKeys.launcherOpen,

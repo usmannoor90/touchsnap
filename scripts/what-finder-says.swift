@@ -21,7 +21,7 @@ for limit in [0.1, 0.1, 0.1, 3] as [Float] {  // TouchSnap waits 0.1 s
 var taps = [CGEventTapInformation](repeating: .init(), count: 32), count: UInt32 = 0
 CGGetEventTapList(32, &taps, &count)
 for t in taps.prefix(Int(count)) {
-    print("watcher of \(NSRunningApplication(processIdentifier: t.tappingProcess)?.localizedName ?? "pid \(t.tappingProcess)"): on \(t.enabled), events \(String(t.eventsOfInterest, radix: 16)), slowest \(t.maxUsecLatency) µs")
+    print("watcher of \(NSRunningApplication(processIdentifier: t.tappingProcess)?.localizedName ?? "pid \(t.tappingProcess)"): on \(t.enabled), events \(String(t.eventsOfInterest, radix: 16))")
 }
 for w in CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? [] {
     print("window \(w[kCGWindowOwnerName as String] ?? "?"), layer \(w[kCGWindowLayer as String] ?? "?"), height \((w[kCGWindowBounds as String] as? [String: Any])?["Height"] ?? "?")")

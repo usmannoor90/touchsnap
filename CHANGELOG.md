@@ -16,6 +16,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
 
 ### Fixed
+- Return and Delete in Finder could stop working for up to 5 seconds when Finder was busy, mostly on slower Macs. TouchSnap asks Finder again right away now.
 - Intel MacBook Pros with two graphics chips: the tap ripple uses the one that needs less power.
 - Cut and Paste Here on a whole drive, like a USB stick, moved everything off it. TouchSnap leaves drives alone now and says so.
 - An update that needs a newer macOS than yours is no longer installed.
