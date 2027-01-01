@@ -53,6 +53,8 @@ Now tap something. It clicks instantly.
 <summary><b>Updating, and coming from LiftDrop or Tapwise</b></summary>
 
 - **Update:** TouchSnap window → **About & Help** → **Check for Updates** → **Update and Restart**. TouchSnap also looks once a day and shows a new version in its menu and in the window’s sidebar; nothing installs by itself, and you can switch the daily check off on the same page. Or `brew upgrade --cask touchsnap`.
+- **Another Mac:** **About & Help** → **Settings backup** → **Save…** puts your switches, looks and right-click menu in one file. **Restore…** brings them back on the other Mac.
+- **Remove it:** [every step, and the files it leaves](https://usmannoor90.github.io/touchsnap/remove-touchsnap/).
 - **Accessibility stays allowed** across updates since 2.0.2. Coming from 2.0.0 or 2.0.1, remove TouchSnap in Privacy & Security → Accessibility (System & App Protection Override on macOS 27.3 and later) with **−** and allow it again.
 - **From LiftDrop:** Check for Updates as usual. The update renames the app to TouchSnap and keeps your settings, permission and Start at Login. With Homebrew, run `brew trust --cask usmannoor90/tap/touchsnap` once, then `brew upgrade --cask` moves you over.
 - **From Tapwise:** just open TouchSnap. It keeps your settings and permission, quits Tapwise and moves it to the Trash.
@@ -191,7 +193,7 @@ The menu itself shows whether TouchSnap is working, with a Pause button and a ti
 | | **General**: the setup steps (with a count in the sidebar until they're done), status, Pause, Start at Login, the menu-bar icon and Reset to Defaults |
 | Trackpad | **Tapping** · **Dragging** · **Right-Click** · **Tap Ripple** · **Try It** |
 | Finder | **Keys** · **Cut & Paste** · **Shelf** · **Right-Click Menu** · **Go to Path** |
-| TouchSnap | **Appearance** (how this window looks) · **About & Help** (version, updates, Diagnostics for bug reports, Support TouchSnap) |
+| TouchSnap | **Appearance** (how this window looks) · **About & Help** (version, updates, Settings backup, Diagnostics for bug reports, Support TouchSnap) |
 
 **Make it yours:** under **Customize**, **Tapping** has the double-tap speed and how long taps are ignored after typing; **Tap Ripple** shows a ripple wherever you tap, like water, a soap bubble or a glass drop, no two alike, with your own color, animation, size and speed (off at first); **Shelf** has its place, style, color and opacity; **Go to Path** has the ⌘G switch, what Return does, what the list shows, its size, style, color and opacity; **Appearance** gives the window itself the same choices, from clear Liquid Glass to a plain page; **Dragging** has the long-drag key and the time to start a drag. **General → Reset to Defaults** puts every switch and choice back, but leaves Start at Login and your right-click menu alone.
 
