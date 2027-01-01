@@ -28,24 +28,34 @@ select_inside() {
 }
 press() { osascript -e "tell application \"System Events\" to key code $1" > /dev/null; }
 shown() { osascript -e 'tell application "Finder" to get name of (target of front Finder window as alias)'; }
-# Selects a folder, presses Return and prints the folder Finder shows then. Escape ends a rename.
-press_return() { select_inside "$1"; press 36; sleep 2; shown; press 53; }
+# Selects a folder, presses a key once and prints how long Finder takes to show that folder: GitHub's Intel Mac is slow.
+opens_after() {
+  select_inside "$dir"
+  press "$1"
+  local start=$SECONDS
+  while [ $((SECONDS - start)) -lt 10 ]; do
+    [ "$(shown)" != inside ] || { echo "$((SECONDS - start)) s"; return; }
+    sleep 0.5
+  done
+  press 53  # ends a rename
+  echo never
+}
 
 dir="$(mktemp -d "$HOME/try-XXXX")"
 mkdir "$dir/inside"
 
-before="$(press_return "$dir")"
+finder="$(opens_after "125 using command down")"
+before="$(opens_after 36)"
 open /Applications/TouchSnap.app
 sleep 10
-after="$(press_return "$dir")"
+after="$(opens_after 36)"
 log show --last 2m --info --predicate "subsystem == \"$id\"" --style compact | tail -20
 ps -axo pid,etime,%cpu,rss,comm | grep "[T]ouchSnap.app/Contents/MacOS" || { echo "::error::TouchSnap isn't running any more"; exit 1; }
-echo "$(uname -m), macOS $(sw_vers -productVersion): Return showed '$before' without TouchSnap and '$after' with it"
-[ "$before" != inside ] && [ "$after" = inside ] && exit
+echo "$(uname -m), macOS $(sw_vers -productVersion): the folder opens with Finder's own Command-Down after: $finder, with Return without TouchSnap: $before, with TouchSnap: $after"
+[ "$before" = never ] && [ "$after" != never ] && exit
 echo "::error::Return in Finder didn't do what it should"
 select_inside "$dir"
 echo "--- before a second Return"; swift scripts/what-finder-says.swift
 press 36; sleep 1
 echo "--- after it"; swift scripts/what-finder-says.swift
-sleep 5; echo "Finder shows '$(shown)' now"
 exit 1
