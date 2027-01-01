@@ -3,7 +3,7 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
-## [Unreleased]
+## [2.24.2] - 2027-01-01
 ### Changed
 - Copy Diagnostics also says which Mac you have and how big its trackpad is, so a bug report tells us more.
 - Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The open and save windows are opened there for real, and the settings window on the Macs with an Apple chip.
