@@ -56,7 +56,7 @@ struct RipplePage: View {
         .padding(.vertical, 4)
     }
 
-    private static let symbols = ["water.waves", "rainbow", "wind", "circle.circle", "drop.fill", "rays", "bubbles.and.sparkles", "sun.max.fill"]
+    private static let symbols = ["water.waves", "camera.filters", "wind", "circle.circle", "drop.fill", "rays", "bubbles.and.sparkles", "sun.max.fill"]
 
     private func animation(_ title: String, _ value: Double) -> some View {
         let picked = Choice.rippleStyle.valid(style) == value

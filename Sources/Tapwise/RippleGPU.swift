@@ -14,7 +14,8 @@ final class RippleGPU {
     }
     private struct Wave { let start: Double, time: Double; var look: Uniforms }
 
-    private static let device = MTLCreateSystemDefaultDevice()
+    /// Intel MacBook Pros with two graphics chips: the default is the strong one, and it would stay awake all day for a small ripple.
+    private static let device = MTLCopyAllDevices().first(where: \.isLowPower) ?? MTLCreateSystemDefaultDevice()
     private static let queue = device?.makeCommandQueue()
     private static let work = DispatchQueue(label: "TouchSnap.ripple", qos: .userInteractive)
     private static var pipeline: MTLRenderPipelineState?  // main thread only

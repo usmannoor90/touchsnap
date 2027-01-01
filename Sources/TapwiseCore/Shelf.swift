@@ -125,23 +125,11 @@ public func shelfStaying(_ dragged: [URL], answer: NSDragOperation, byFinder: Bo
 
 /// The app whose window (or desktop) is under this point, in CGEvent coordinates. Menus, the pill and a dragged picture don't count.
 public func appUnder(_ p: CGPoint) -> pid_t? {
-    let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-    let window = list.first { w in
-        guard let layer = w[kCGWindowLayer as String] as? Int, layer <= 0, let d = w[kCGWindowBounds as String] as? NSDictionary,
-              let b = CGRect(dictionaryRepresentation: d) else { return false }
-        return b.contains(p)
-    }
-    return window?[kCGWindowOwnerPID as String] as? pid_t
+    windowsOnScreen().first { $0.layer <= 0 && $0.bounds.contains(p) }?.pid
 }
 
 /// An app's window in front, in CGEvent coordinates. Tiny ones are tooltips and the like. Of Finder's tabs, the one
 /// that shows: AppleScript knows it by the same `id`, but calls the first tab the front one.
 public func frontWindow(of pid: pid_t) -> (id: Int, bounds: CGRect)? {
-    let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-    return list.lazy.filter { $0[kCGWindowLayer as String] as? Int == 0 && $0[kCGWindowOwnerPID as String] as? pid_t == pid }
-        .compactMap { w in
-            guard let id = w[kCGWindowNumber as String] as? Int, let b = w[kCGWindowBounds as String] as? NSDictionary else { return nil }
-            return CGRect(dictionaryRepresentation: b).map { (id, $0) }
-        }
-        .first { $0.1.width > 200 && $0.1.height > 100 }
+    windowsOnScreen().first { $0.layer == 0 && $0.pid == pid && $0.bounds.width > 200 && $0.bounds.height > 100 }.map { ($0.id, $0.bounds) }
 }

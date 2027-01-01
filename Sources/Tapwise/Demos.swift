@@ -207,11 +207,12 @@ struct ShelfDemo: View {
             }
             // The shelf sits where the user wants it, and opens for as long as a file is on its way or on it.
             let open = ramp(t, 0.6, 0.85) - ramp(t, 3.9, 4.2)
+            let wide = CGFloat(open)  // Xcode 26.3 can't tell the number types apart in these sums
             let shelf: CGRect
             switch place {
-            case .notch: shelf = CGRect(x: size.width / 2 - 34 - 14 * open, y: -12, width: 68 + 28 * open, height: 24 + 42 * open)
-            case .side: shelf = CGRect(x: size.width - 70 * open, y: size.height / 2 - 34, width: 82, height: 68)
-            case .floating: shelf = CGRect(x: size.width / 2 - 48, y: size.height - 66 * open, width: 96, height: 54)
+            case .notch: shelf = CGRect(x: size.width / 2 - 34 - 14 * wide, y: -12, width: 68 + 28 * wide, height: 24 + 42 * wide)
+            case .side: shelf = CGRect(x: size.width - 70 * wide, y: size.height / 2 - 34, width: 82, height: 68)
+            case .floating: shelf = CGRect(x: size.width / 2 - 48, y: size.height - 66 * wide, width: 96, height: 54)
             }
             let inner = place == .notch ? CGRect(x: shelf.minX + 8, y: 17, width: shelf.width - 16, height: 30)
                 : CGRect(x: shelf.minX + 8, y: shelf.minY + 8, width: place == .side ? 54 : shelf.width - 16, height: shelf.height - 16)

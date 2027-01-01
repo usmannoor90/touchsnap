@@ -57,8 +57,7 @@ final class Shelf: NSObject, ObservableObject, NSDraggingSource {
     /// macOS shows what is dragged in a window of its own level. None: the other app has let go already.
     private func dragIsOnScreen() -> Bool {
         let level = Int(CGWindowLevelForKey(.draggingWindow))
-        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-        return windows.contains { $0[kCGWindowLayer as String] as? Int == level }
+        return windowsOnScreen().contains { $0.layer == level }
     }
 
     fileprivate func endDrag() {

@@ -53,6 +53,9 @@ private let MTDeviceIsBuiltIn = mt("MTDeviceIsBuiltIn", (@convention(c) (UnsafeM
 let multitouchAvailable = MTDeviceCreateList != nil && MTRegisterContactFrameCallback != nil
     && MTUnregisterContactFrameCallback != nil && MTDeviceStart != nil && MTDeviceStop != nil
     && MTDeviceGetFamilyID != nil && MTDeviceIsBuiltIn != nil
+// Not among those: only the diagnostics ask for the size.
+private let MTDeviceGetSensorSurfaceDimensions = mt("MTDeviceGetSensorSurfaceDimensions",
+    (@convention(c) (UnsafeMutableRawPointer, UnsafeMutablePointer<Int32>, UnsafeMutablePointer<Int32>) -> Int32).self)
 
 // Device pointer -> Gestures. Each trackpad gets its own state so two
 // trackpads (built-in + Magic Trackpad) can't confuse each other.
@@ -97,6 +100,19 @@ func describe(_ dev: UnsafeMutableRawPointer) -> (family: Int32, builtIn: Bool, 
     var family: Int32 = 0
     _ = MTDeviceGetFamilyID!(dev, &family)
     return (family, MTDeviceIsBuiltIn!(dev), MOUSE_FAMILY_IDS.contains(family))
+}
+
+/// A pad's size for the diagnostics, such as ", 125 x 77 mm"; macOS tells it in hundredths of a millimetre.
+func padSize(_ dev: UnsafeMutableRawPointer) -> String {
+    var w: Int32 = 0, h: Int32 = 0
+    _ = MTDeviceGetSensorSurfaceDimensions?(dev, &w, &h)
+    return w > 0 && h > 0 ? String(format: ", %.0f x %.0f mm", Double(w) / 100, Double(h) / 100) : ""
+}
+
+/// Such as MacBookPro18,3.
+func macModel() -> String {
+    var name = [CChar](repeating: 0, count: 64), size = 64
+    return sysctlbyname("hw.model", &name, &size, nil, 0) == 0 ? String(cString: name) : "unknown"
 }
 
 func stopDevices() {
@@ -308,6 +324,7 @@ public final class Engine {
     public func diagnostics() -> [(String, String)] {
         var rows: [(String, String)] = [
             ("Version", Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"),
+            ("Mac", macModel()),
             ("macOS", ProcessInfo.processInfo.operatingSystemVersionString),
             ("Accessibility", AXIsProcessTrusted() ? "granted" : "NOT granted"),
             ("Trackpad access", multitouchAvailable ? "ok" : "MISSING: this macOS changed MultitouchSupport"),
@@ -318,9 +335,10 @@ public final class Engine {
             rows.append(("Finder keys", "paused: macOS said they were slowing typing; back after TouchSnap restarts"))
         }
         let list = createDeviceList()
-        let devices = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map(describe) }
-        for d in devices {
-            rows.append(("Device", "\(d.isMouse ? "mouse (ignored)" : d.builtIn ? "built-in trackpad" : "external trackpad"), family \(d.family)"))
+        let found = withExtendedLifetime(list) { TapwiseCore.devices(in: list).map { (describe($0), padSize($0)) } }
+        let devices = found.map(\.0)
+        for (d, size) in found {
+            rows.append(("Device", "\(d.isMouse ? "mouse (ignored)" : d.builtIn ? "built-in trackpad" : "external trackpad"), family \(d.family)\(d.isMouse ? "" : size)"))
         }
         if devices.allSatisfy(\.isMouse) { rows.append(("Device", "no trackpad found")) }
         for c in Choice.all where c.current != c.standard {
@@ -359,7 +377,7 @@ public final class Engine {
         try? FileManager.default.createDirectory(atPath: (LOCK_PATH as NSString).deletingLastPathComponent,
                                                  withIntermediateDirectories: true)
         let fd = open(LOCK_PATH, O_CREAT | O_RDWR, 0o644)
-        guard fd >= 0 else { return false }
+        guard fd >= 0 else { return true }  // no lock file possible: working taps matter more than a second copy
         if flock(fd, LOCK_EX | LOCK_NB) != 0 {
             close(fd)
             return false

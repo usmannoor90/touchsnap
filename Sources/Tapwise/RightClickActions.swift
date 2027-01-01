@@ -53,8 +53,7 @@ final class RightClickActions {
         // Clicks come from Finder or from another app's file picker (an upload or
         // save window), signed by the extension, or from our own menu (CloudMenu).
         // Never in system or Library folders.
-        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        guard rcRequestAllowed(req, home: home) else {
+        guard rcRequestAllowed(req, home: rcRealHome) else {
             // Say so: a silent refusal looks like a broken menu.
             Self.alert("TouchSnap can\u{2019}t do that here", "TouchSnap leaves system folders, like Library, and apps\u{2019} own iCloud folders alone.")
             // The extension already counted on it: tell it what is really cut.
@@ -69,7 +68,7 @@ final class RightClickActions {
                 DispatchQueue.main.async {
                     switch result {
                     // A file picker shows the new item itself: don't pull Finder forward.
-                    case .success(let url): if inFinder && rcRevealInWindow(url.deletingLastPathComponent(), home: home) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                    case .success(let url): if inFinder && rcRevealInWindow(url.deletingLastPathComponent(), home: rcRealHome) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     case .failure(let e): Self.alert("Couldn't create the item", e.localizedDescription)
                     }
                 }
@@ -187,7 +186,7 @@ final class RightClickActions {
             DispatchQueue.main.async {
                 self.movesRunning -= 1
                 // The user may be typing elsewhere by now: only show them if Finder is still in front.
-                if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !(r.moved + r.copied).isEmpty && rcRevealInWindow(dir, home: String(cString: getpwuid(getuid())!.pointee.pw_dir)) { NSWorkspace.shared.activateFileViewerSelecting(r.moved + r.copied) }
+                if NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.finder" && !(r.moved + r.copied).isEmpty && rcRevealInWindow(dir, home: rcRealHome) { NSWorkspace.shared.activateFileViewerSelecting(r.moved + r.copied) }
                 CutBoard.shared.movedByPasteHere(r.moved.count, moreRunning: self.movesRunning > 0)
                 CutBoard.shared.pasteFailed(r.failed.map(\.0))
                 if !r.copied.isEmpty {

@@ -70,6 +70,7 @@ struct UpdateTests {
         let app = URL(fileURLWithPath: "/System/Applications/Calculator.app"), id = "com.apple.calculator"
         let version = try #require(Bundle(url: app)?.infoDictionary?["CFBundleShortVersionString"] as? String)
         #expect(whyNotInstall(app, id: id, version: version)?.contains("signed by TouchSnap") == true)
+        #expect(whyNotInstall(app, id: id, version: version, on: .init(majorVersion: 10, minorVersion: 9, patchVersion: 5))?.contains("needs macOS") == true, "this Mac is too old")
         #expect(whyNotInstall(app, id: id, version: "0.0")?.contains("TouchSnap 0.0") == true, "another version")
         #expect(whyNotInstall(app, id: "io.github.usmannoor90.Tapwise", version: version)?.contains("TouchSnap \(version)") == true, "another app")
         #expect(whyNotInstall(URL(fileURLWithPath: "/etc/hosts"), id: id, version: version) != nil, "no app at all")

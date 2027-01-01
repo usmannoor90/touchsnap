@@ -96,9 +96,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
     // MARK: Settings and drives
 
     private func loadSettings() {
-        // The real home folder: NSHomeDirectory() points into the sandbox container.
-        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        let url = URL(fileURLWithPath: home).appendingPathComponent(RCNames.settingsPath)
+        let url = URL(fileURLWithPath: rcRealHome).appendingPathComponent(RCNames.settingsPath)
         settings = (try? Data(contentsOf: url)).flatMap { try? JSONDecoder().decode(RCSettings.self, from: $0) } ?? .default
     }
 
@@ -217,8 +215,7 @@ final class TapwiseFinderSync: FIFinderSync, RCMenuHandler {
 
     /// A file in the app's settings folder, from the real home (ours is the sandbox's).
     private static func privateFile(_ path: String) -> String? {
-        let home = String(cString: getpwuid(getuid())!.pointee.pw_dir)
-        return try? String(contentsOf: URL(fileURLWithPath: home).appendingPathComponent(path), encoding: .utf8)
+        return try? String(contentsOf: URL(fileURLWithPath: rcRealHome).appendingPathComponent(path), encoding: .utf8)
     }
 
     private func flush() {

@@ -49,12 +49,7 @@ func askAbout<T>(_ p: CGPoint, fallback: T, ourWindow: (CGPoint) -> Bool = ourWi
 
 /// Also true for a window of ours behind others: asking on the main thread is right for those too.
 private func ourWindowIsAt(_ p: CGPoint) -> Bool {
-    let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
-    return list.contains { w in
-        guard w[kCGWindowOwnerPID as String] as? Int32 == getpid(), let d = w[kCGWindowBounds as String] as? NSDictionary,
-              let b = CGRect(dictionaryRepresentation: d) else { return false }
-        return b.contains(p)
-    }
+    windowsOnScreen().contains { $0.pid == getpid() && $0.bounds.contains(p) }
 }
 
 func axValue(_ el: AXUIElement, _ name: String) -> CFTypeRef? {
