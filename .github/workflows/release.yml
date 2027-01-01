@@ -10,6 +10,23 @@ permissions:
   contents: write
 
 jobs:
+  # The oldest macOS with an Intel chip and the newest that GitHub has; "build" tests on macOS 26.
+  other-macs:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15-intel, xcode: /Applications/Xcode_26.3.app }  # its own Xcode is too old for Liquid Glass
+          - { os: xcode-27, xcode: /Applications/Xcode.app }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      DEVELOPER_DIR: ${{ matrix.xcode }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sw_vers && uname -m && swift test
+
   build:
     runs-on: macos-26
     steps:

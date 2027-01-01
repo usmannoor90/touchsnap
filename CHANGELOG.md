@@ -3,6 +3,12 @@
 All notable changes. Each version's section becomes its GitHub release notes
 (see [RELEASING.md](RELEASING.md)). Versions follow [semver](https://semver.org).
 
+## [Unreleased]
+### Changed
+- Copy Diagnostics also says which Mac you have and how big its trackpad is, so a bug report tells us more.
+- Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The settings window and the open and save windows are opened there for real.
+- README: says honestly that nobody has told us yet how a Magic Trackpad works.
+
 ## [2.24.1] - 2026-12-31
 ### Changed
 - Website: the menu opens when you point at it, and shows what TouchSnap does for the trackpad, Finder and the shelf, one after the other. Phones have a menu now too.

@@ -278,7 +278,7 @@ Yes. You drag with tap-tap-drag, and nothing stays locked after you lift. For a 
 
 <details><summary><b>Does it work with a Magic Trackpad?</b></summary>
 
-Yes, built-in trackpads and Magic Trackpads. A Magic Mouse is ignored.
+It should, but nobody has told us yet that they tried one. Built-in trackpads work. If you use a Magic Trackpad, please [tell us](https://github.com/usmannoor90/touchsnap/issues/new) how it goes. A Magic Mouse is ignored.
 </details>
 
 <details><summary><b>Is it safe and free?</b></summary>
