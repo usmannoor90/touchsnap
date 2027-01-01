@@ -300,7 +300,7 @@ It reads touches through Apple's private MultitouchSupport framework, which a fu
 
 ## For developers
 
-How it's built, the gesture timings and safeguards, the Finder extension, tests and releases: **[DEVELOPERS.md](DEVELOPERS.md)**.
+How it's built, the gesture timings and safeguards, the Finder extension, tests and releases: **[DEVELOPERS.md](DEVELOPERS.md)**. Want to help? **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## Feedback
 

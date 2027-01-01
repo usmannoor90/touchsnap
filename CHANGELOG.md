@@ -7,6 +7,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ### Added
 - **Settings backup** in About & Help: save all your switches, looks and the right-click menu in one file, and restore it on another Mac.
 - About & Help has buttons for the website and for what is new in each version.
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to report a bug or send a change.
 
 ### Changed
 - Website: new pages compare TouchSnap with BetterTouchTool, explain drag lock on a Mac, show how to remove TouchSnap completely, and hold texts and pictures for articles. The links at the end of the front page are sorted in five columns.
