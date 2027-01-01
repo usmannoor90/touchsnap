@@ -783,6 +783,33 @@ final class PlaygroundView: NSView {
 struct AboutPage: View {
     @AppStorage(Updater.dailyKey) private var daily = true
     @StateObject private var diagnostics = Box(Engine.shared.diagnostics())
+    @StateObject private var backupNote = Box<String?>(nil)
+
+    private func saveBackup() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.propertyList]
+        panel.nameFieldStringValue = "TouchSnap Settings"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try Prefs.backup(menu: RCStore.load()).write(to: url, options: .atomic)
+            backupNote.value = "Saved as \u{201C}\(url.lastPathComponent)\u{201D}."
+        } catch { RightClickActions.alert("Couldn\u{2019}t save your settings", error.localizedDescription) }
+    }
+
+    private func restoreBackup() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.propertyList]
+        panel.prompt = "Restore"
+        panel.message = "Choose a file you saved with TouchSnap. It replaces the settings you have now."
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let menu = try Prefs.restore(Data(contentsOf: url))
+            if menu.enabled { RCExtension.set(true) }  // macOS has its own switch for it, off on a new Mac
+            RCStore.save(menu)
+            Prefs.loadEverywhere()
+            backupNote.value = "Your settings are back."
+        } catch { RightClickActions.alert("Couldn\u{2019}t restore your settings", "\u{201C}\(url.lastPathComponent)\u{201D} isn\u{2019}t a settings file from TouchSnap. Nothing was changed.") }
+    }
 
     var body: some View {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
@@ -804,7 +831,8 @@ struct AboutPage: View {
                 Text("TouchSnap makes your Mac trackpad tap like a Windows Precision Touchpad: instant clicks, double-taps that open folders, tap-tap-drag that drops the moment you lift, and two-finger right-click. Every timing was tuned on real touches, so tapping a chess piece and moving the cursor never drags it.")
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    Button("GitHub Page") { NSWorkspace.shared.open(URL(string: repoURL)!) }
+                    Button("Website") { NSWorkspace.shared.open(URL(string: "https://usmannoor90.github.io/touchsnap/")!) }
+                    Button("GitHub") { NSWorkspace.shared.open(URL(string: repoURL)!) }
                     Button("Report a Problem") { NSWorkspace.shared.open(URL(string: "\(repoURL)/issues/new")!) }
                     Button("Support TouchSnap \u{2615}") { NSWorkspace.shared.open(URL(string: "https://www.patreon.com/TouchSnap")!) }
                         .help("TouchSnap is free. A coffee on Patreon helps keep it updated.")
@@ -812,11 +840,25 @@ struct AboutPage: View {
             }
 
             Section("Updates") {
-                UpdateRow()
+                HStack(alignment: .top) {
+                    UpdateRow()
+                    Spacer()
+                    Button("What\u{2019}s New") { NSWorkspace.shared.open(URL(string: "\(repoURL)/releases")!) }
+                }
                 Toggle(isOn: $daily) {
                     RowText("Check once a day", "Asks GitHub for the newest version. A new one shows in TouchSnap\u{2019}s menu and sidebar; nothing installs by itself.")
                 }
                 .greenSwitch()
+            }
+
+            Section("Settings backup") {
+                HStack {
+                    RowText("Take your settings to another Mac", backupNote.value ?? "One file with every switch, your looks and your right-click menu. Start at Login isn\u{2019}t in it.")
+                        .accessibilityElement(children: .combine)
+                    Spacer()
+                    Button("Save\u{2026}") { saveBackup() }
+                    Button("Restore\u{2026}") { restoreBackup() }
+                }
             }
 
             // Permission, devices and settings at a glance, for bug reports.

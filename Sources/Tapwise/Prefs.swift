@@ -104,7 +104,34 @@ enum Prefs {
 
     /// Every switch and choice back to how TouchSnap came. The right-click menu has its own reset.
     static func resetAll() {
-        for key in all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.every.flatMap(\.ownKeys) + [ownRippleKey, menuIconKey, Updater.dailyKey] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in keys { UserDefaults.standard.removeObject(forKey: key) }
+        loadEverywhere()
+    }
+
+    /// Where every switch and choice is saved.
+    private static let keys = all.map(\.key) + Choice.all.map(\.key) + ShelfPlace.allCases.map(spotKey) + Look.every.flatMap(\.ownKeys)
+        + [ownRippleKey, menuIconKey, Updater.dailyKey]
+
+    /// All settings and the right-click menu in one property list, for a new Mac.
+    static func backup(of d: UserDefaults = .standard, menu: RCSettings) throws -> Data {
+        let saved = (keys + [MenuIconSection.ownKey]).compactMap { key in d.object(forKey: key).map { (key, $0) } }
+        return try PropertyListSerialization.data(fromPropertyList: ["settings": Dictionary(uniqueKeysWithValues: saved),
+                                                                     "rightClickMenu": JSONEncoder().encode(menu)], format: .xml, options: 0)
+    }
+
+    /// Puts a backup back. Only names and kinds of values TouchSnap saves itself are taken from the file; what isn't in it gets its standard.
+    static func restore(_ data: Data, to d: UserDefaults = .standard) throws -> RCSettings {
+        guard let file = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let settings = file["settings"] as? [String: Any], let menu = file["rightClickMenu"] as? Data else { throw CocoaError(.fileReadCorruptFile) }
+        let rightClick = try JSONDecoder().decode(RCSettings.self, from: menu)  // before anything changes
+        for key in keys + [MenuIconSection.ownKey] {
+            if let value = settings[key], value is NSNumber || value is String { d.set(value, forKey: key) } else { d.removeObject(forKey: key) }
+        }
+        return rightClick
+    }
+
+    /// After many settings changed at once.
+    static func loadEverywhere() {
         load()
         CutBoard.shared.pillSwitched()
         (NSApp.delegate as? AppDelegate)?.updateIcon()
