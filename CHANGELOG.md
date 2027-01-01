@@ -6,7 +6,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 ## [Unreleased]
 ### Changed
 - Copy Diagnostics also says which Mac you have and how big its trackpad is, so a bug report tells us more.
-- Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The settings window and the open and save windows are opened there for real.
+- Every change is now tested on macOS 15 with an Intel chip and on macOS 27 too, not only on macOS 26. The open and save windows are opened there for real, and the settings window on the Macs with an Apple chip.
 - A new version is only published when the tests pass on all of these Macs.
 - Website: says honestly that nobody has told us yet how a Magic Trackpad works.
 

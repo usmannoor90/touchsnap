@@ -4,6 +4,12 @@ import Testing
 @testable import Tapwise
 @testable import TapwiseCore
 
+#if arch(x86_64)
+private let intel = true
+#else
+private let intel = false
+#endif
+
 /// Real windows, for the macOS versions nobody here has. Only on GitHub's Macs: the pages read and may save the user's own settings.
 @Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] != nil)) @MainActor struct WindowTests {
     private func wait(_ seconds: Double) { RunLoop.main.run(until: Date() + seconds) }
@@ -16,7 +22,7 @@ import Testing
     }
 
     /// The settings window crashed in Accessibility on a Mac with macOS 27.3.1 (pull request 109).
-    @Test func everyPageOpensAndCanBeRead() {
+    @Test(.disabled(if: intel, "Apple's own drawing code crashes on GitHub's virtual Intel Mac: its graphics chip has no architecture")) func everyPageOpensAndCanBeRead() {
         NSApplication.shared.setActivationPolicy(.accessory)
         NSApp.finishLaunching()  // before that macOS says the app has no windows
         let app = AXUIElementCreateApplication(getpid())
