@@ -11,6 +11,7 @@ All notable changes. Each version's section becomes its GitHub release notes
 - Website: says honestly that nobody has told us yet how a Magic Trackpad works.
 
 ### Fixed
+- Intel MacBook Pros with two graphics chips: the tap ripple uses the one that needs less power.
 - Cut and Paste Here on a whole drive, like a USB stick, moved everything off it. TouchSnap leaves drives alone now and says so.
 - An update that needs a newer macOS than yours is no longer installed.
 - macOS 13: the two-finger tap tile and the Prism ripple have an icon.

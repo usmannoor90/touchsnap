@@ -27,6 +27,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: sw_vers && uname -m && swift test
+      - name: Start the finished app and use it in Finder
+        run: scripts/try-app-on-github.sh
       - name: Show where it crashed
         if: failure()
         run: |

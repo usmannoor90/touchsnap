@@ -22,6 +22,8 @@
 	<string>13.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>To open a path you type in the Finder window you are in. Without it, the path opens in a new window.</string>
 	<key>NSDesktopFolderUsageDescription</key>
