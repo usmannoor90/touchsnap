@@ -14,8 +14,7 @@ sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "INSERT OR REPL
 defaults write $id welcomed -bool true
 defaults write $id finderKeys -bool true
 
-# Selects a folder, presses Return and prints the folder Finder shows then.
-press_return() {
+select_inside() {
   osascript -e 'on run {p}
     tell application "Finder"
       close every window
@@ -25,13 +24,13 @@ press_return() {
       select folder "inside" of (POSIX file p as alias)
       delay 1
     end tell
-    tell application "System Events" to key code 36
-    delay 2
-    tell application "Finder" to set shown to name of (target of front Finder window as alias)
-    tell application "System Events" to key code 53
-    return shown
   end run' "$1"
 }
+press() { osascript -e "tell application \"System Events\" to key code $1" > /dev/null; }
+shown() { osascript -e 'tell application "Finder" to get name of (target of front Finder window as alias)'; }
+# Selects a folder, presses Return and prints the folder Finder shows then. Escape ends a rename.
+press_return() { select_inside "$1"; press 36; sleep 2; shown; press 53; }
+
 dir="$(mktemp -d "$HOME/try-XXXX")"
 mkdir "$dir/inside"
 
@@ -42,4 +41,11 @@ after="$(press_return "$dir")"
 log show --last 2m --info --predicate "subsystem == \"$id\"" --style compact | tail -20
 ps -axo pid,etime,%cpu,rss,comm | grep "[T]ouchSnap.app/Contents/MacOS" || { echo "::error::TouchSnap isn't running any more"; exit 1; }
 echo "$(uname -m), macOS $(sw_vers -productVersion): Return showed '$before' without TouchSnap and '$after' with it"
-[ "$before" != inside ] && [ "$after" = inside ] || { echo "::error::Return in Finder didn't do what it should"; exit 1; }
+[ "$before" != inside ] && [ "$after" = inside ] && exit
+echo "::error::Return in Finder didn't do what it should"
+select_inside "$dir"
+echo "--- before a second Return"; swift scripts/what-finder-says.swift
+press 36; sleep 1
+echo "--- after it"; swift scripts/what-finder-says.swift
+sleep 5; echo "Finder shows '$(shown)' now"
+exit 1
